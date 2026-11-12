@@ -4,6 +4,7 @@ pub mod media_query;
 pub mod microdata;
 pub use crate::schema::relaxng::datatypes::mime;
 pub mod temporal;
+pub mod time_text;
 pub mod tokens;
 pub mod urls;
 pub mod usemap;

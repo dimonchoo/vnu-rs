@@ -13,6 +13,7 @@ thiserror.workspace = true
 html5ever.workspace = true
 tendril.workspace = true
 unicode-normalization = "0.1"
+regex.workspace = true
 vnu-relaxng = { path = "../vnu-relaxng" }
 
 [build-dependencies]

@@ -24,6 +24,7 @@ pub use aria::AriaRule;
 pub use content_model::ContentModelRule;
 pub use custom_elements::CustomElementsRule;
 pub use datatypes::DatatypesRule;
+pub use datatypes::time_text::TimeTextRule;
 pub use document::{
     CspRule, DuplicateIdRule, HeadTitleRule, HtmlLangRule, MetadataRule, RdfaRule,
     XmlStylesheetRule,
@@ -64,6 +65,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(SelectRule::default()),
         Box::new(LabelRule::default()),
         Box::new(DatatypesRule::default()),
+        Box::new(TimeTextRule::default()),
         Box::new(ObsoleteRule),
         Box::new(ScriptingRule::default()),
         Box::new(MediaRule::default()),

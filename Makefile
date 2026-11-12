@@ -63,7 +63,7 @@ docker-stop:
 	docker rm -f vnu-rs 2>/dev/null || true
 
 oracle-up:
-	docker run -d --rm --name vnu-java-oracle -p 127.0.0.1:8899:8888 ghcr.io/validator/validator:latest
+	docker run -d --rm --name vnu-java-oracle -p 127.0.0.1:8899:8888 -e JAVA_TOOL_OPTIONS=-Dnu.validator.datatype.warn=true ghcr.io/validator/validator:latest
 
 oracle-down:
 	docker stop vnu-java-oracle

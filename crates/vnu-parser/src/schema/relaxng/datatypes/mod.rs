@@ -8,10 +8,12 @@
 //! Only the types the schema uses are ported; any other local name accepts every
 //! string.
 
+mod datetime;
 pub mod mime;
 mod numbers;
 mod simple;
 
+use vnu_core::VNuMessage;
 use vnu_relaxng::{
     AnyStringDatatype, BuiltinDatatypeLibraryFactory, Datatype, DatatypeException,
     DatatypeLibraryFactory, DatatypeRef,
@@ -81,6 +83,35 @@ pub(crate) fn is_whitespace(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\u{c}' | '\n' | '\r')
 }
 
+/// `TextContentChecker.errBadTextContent` for the text of a `time` element without
+/// `datetime`, located at its end tag.
+pub fn text_content_datatype_error(
+    element: &str,
+    text: &str,
+    line: usize,
+    col: usize,
+) -> Option<VNuMessage> {
+    let e = datetime::TIME_DATETIME_TYPE.check(text).err()?;
+    let message = e.message.unwrap_or_default();
+    // `e.getMessage().split(": ")[1]`
+    let detail = message.split(": ").nth(1).unwrap_or("");
+    Some(if e.warning {
+        VNuMessage::warning(
+            format!("Double-check the text content of element “{element}”: {detail}"),
+            line,
+            col,
+        )
+    } else {
+        VNuMessage::error(
+            format!(
+                "The text content of element “{element}” was not in the required format: {detail}"
+            ),
+            line,
+            col,
+        )
+    })
+}
+
 pub struct Html5DatatypeLibraryFactory;
 
 impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
@@ -88,6 +119,7 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
         if dt.library != HTML5_DATATYPES {
             return BuiltinDatatypeLibraryFactory.create_datatype(dt);
         }
+        use datetime::*;
         use numbers::*;
         use simple::*;
         match dt.name.as_str() {
@@ -115,6 +147,13 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
             "circle" => Box::new(Html5(Circle)),
             "rectangle" => Box::new(Html5(Rectangle)),
             "polyline" => Box::new(Html5(Polyline)),
+            "date" => Box::new(Html5(DATE_TYPE)),
+            "datetime-tz" => Box::new(Html5(DATETIME_TZ_TYPE)),
+            "datetime-local" => Box::new(Html5(DATETIME_LOCAL_TYPE)),
+            "time-datetime" => Box::new(Html5(TIME_DATETIME_TYPE)),
+            "time" => Box::new(Html5(Time)),
+            "month" => Box::new(Html5(Month)),
+            "week" => Box::new(Html5(Week)),
             "mime-type" => Box::new(MimeType),
             _ => Box::new(AnyStringDatatype),
         }
