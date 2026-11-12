@@ -61,12 +61,8 @@ pub fn case_passes(key: &str, expected: Option<&str>, report: &VNuReport, strict
             _ => {}
         }
     }
-    // TestRunner compares getDisplayMessage(), falling back to getMessage(); info
-    // messages (the "Typo for" ones) always by getMessage().
+    // TestRunner compares getDisplayMessage(), falling back to getMessage().
     let first_equals = |m: Option<&VNuMessage>| match (m, expected) {
-        (Some(m), Some(exp)) if m.msg_type == MessageType::Info && m.sub_type.is_none() => {
-            normalize(&m.message) == normalize(exp)
-        }
         (Some(m), Some(exp)) => normalize(&display_wording(&m.message)) == normalize(exp),
         _ => false,
     };

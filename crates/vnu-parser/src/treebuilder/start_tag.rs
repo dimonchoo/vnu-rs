@@ -213,6 +213,9 @@ impl TreeBuilder {
                 Step::Reprocess
             }
             META | BASE | LINK_OR_BASEFONT_OR_BGSOUND => {
+                if t.en.group() == META {
+                    self.check_meta_charset(&t.attrs);
+                }
                 self.append_void_element_to_current_may_foster(&t.en, t.attrs.clone());
                 t.self_closing = false;
                 t.void_element = true;

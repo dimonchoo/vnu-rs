@@ -143,7 +143,9 @@ impl SchemaValidator {
         for e in self.errors.drain(..) {
             let text = messages::message_text(v, &e);
             let warning = messages::is_role_directory_warning(v, &e) || messages::is_warning(&e);
-            out.push(if warning {
+            out.push(if messages::is_typo_info(&e) {
+                VNuMessage::info(text, line, col)
+            } else if warning {
                 VNuMessage::warning(text, line, col)
             } else {
                 VNuMessage::error(text, line, col)

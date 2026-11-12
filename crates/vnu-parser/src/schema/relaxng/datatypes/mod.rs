@@ -8,9 +8,13 @@
 //! Only the types the schema uses are ported; any other local name accepts every
 //! string.
 
+mod charset_data;
 mod datetime;
+mod language;
 pub mod mime;
+mod misc;
 mod numbers;
+mod rel_value;
 mod simple;
 
 use vnu_core::VNuMessage;
@@ -76,6 +80,38 @@ pub(crate) fn bad_literal(
 pub(crate) fn warning(mut e: DatatypeException) -> DatatypeException {
     e.warning = true;
     e
+}
+
+/// The order in which a `java.util.HashMap<String, _>` (or `HashSet<String>`) with
+/// `capacity` buckets, filled with `keys` in insertion order (all distinct),
+/// iterates: by bucket, then by insertion within a bucket. The table doubles past a
+/// 0.75 load factor.
+pub(crate) fn java_hash_order<'a>(
+    keys: impl Iterator<Item = &'a str>,
+    mut capacity: usize,
+) -> Vec<usize> {
+    let hashes: Vec<u32> = keys
+        .map(|k| {
+            let h = k
+                .encode_utf16()
+                .fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(i32::from(c)))
+                as u32;
+            h ^ (h >> 16)
+        })
+        .collect();
+    while hashes.len() * 4 > capacity * 3 {
+        capacity *= 2;
+    }
+    let mut order: Vec<usize> = (0..hashes.len()).collect();
+    order.sort_by_key(|&i| hashes[i] as usize & (capacity - 1));
+    order
+}
+
+/// True when `label` (lowercase) is a WHATWG encoding label (`CharsetData`).
+pub fn is_encoding_label(label: &str) -> bool {
+    charset_data::LABELS
+        .binary_search_by(|(l, _)| (*l).cmp(label))
+        .is_ok()
 }
 
 /// `AbstractDatatype.isWhitespace`.
@@ -154,26 +190,18 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
             "time" => Box::new(Html5(Time)),
             "month" => Box::new(Html5(Month)),
             "week" => Box::new(Html5(Week)),
-            "mime-type" => Box::new(MimeType),
+            "language" => Box::new(Html5(language::Language)),
+            "charset" => Box::new(Html5(misc::Charset)),
+            "meta-charset" => Box::new(Html5(misc::MetaCharset)),
+            "sandbox-allow-list" => Box::new(Html5(misc::SandboxAllowList)),
+            "integrity-metadata" => Box::new(Html5(misc::IntegrityMetadata)),
+            "custom-element-name" => Box::new(Html5(misc::CustomElementName)),
+            "content-security-policy" => Box::new(Html5(misc::ContentSecurityPolicy)),
+            "rel-value" => Box::new(Html5(rel_value::RelValue)),
+            "mime-type" => Box::new(Html5(mime::MimeType)),
+            "script-type" => Box::new(Html5(mime::ScriptType)),
+            "mime-type-list" => Box::new(Html5(mime::MimeTypeList)),
             _ => Box::new(AnyStringDatatype),
         }
-    }
-}
-
-/// `nu.validator.datatype.MimeType`, validity only: the detail messages come with
-/// the datatype port (stage 4).
-pub struct MimeType;
-
-impl Datatype for MimeType {
-    fn check_valid(&self, s: &str) -> Result<(), DatatypeException> {
-        if mime::is_valid_mime_type(s) {
-            Ok(())
-        } else {
-            Err(DatatypeException::default())
-        }
-    }
-
-    fn create_value(&self, s: &str) -> Option<String> {
-        self.is_valid(s).then(|| s.to_string())
     }
 }

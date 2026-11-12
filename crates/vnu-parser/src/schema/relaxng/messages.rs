@@ -2,6 +2,7 @@
 //! writes it for HTML documents (`html` is true, so names never get a namespace
 //! label). Code segments become “…” as in the JSON output.
 
+use super::datatypes::java_hash_order;
 use std::borrow::Cow;
 use vnu_relaxng::{DatatypeErrors, Name, PatternValidator, ValidationError};
 
@@ -98,7 +99,7 @@ impl Text<'_> {
         if !typo_info {
             self.s(":", false);
         }
-        for i in java_hash_map_order(errors.iter().map(|(key, _)| key.as_str())) {
+        for i in java_hash_order(errors.iter().map(|(key, _)| key.as_str()), 16) {
             let e = &errors[i].1;
             if !typo_info {
                 self.s(" ", false);
@@ -117,33 +118,19 @@ impl Text<'_> {
     }
 }
 
-/// The order in which a `java.util.HashMap<String, _>` filled with `keys` (in
-/// insertion order, all distinct) iterates: by bucket, then by insertion within a
-/// bucket. The table starts with 16 buckets and doubles past a 0.75 load factor.
-fn java_hash_map_order<'a>(keys: impl Iterator<Item = &'a str>) -> Vec<usize> {
-    let hashes: Vec<u32> = keys
-        .map(|k| {
-            let h = k
-                .encode_utf16()
-                .fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(i32::from(c)))
-                as u32;
-            h ^ (h >> 16)
-        })
-        .collect();
-    let mut capacity = 16usize;
-    while hashes.len() * 4 > capacity * 3 {
-        capacity *= 2;
-    }
-    let mut order: Vec<usize> = (0..hashes.len()).collect();
-    order.sort_by_key(|&i| hashes[i] as usize & (capacity - 1));
-    order
-}
-
 /// True for `BadAttributeValueException`s that v.Nu reports as warnings
 /// (`isRoleDirectoryWarning`).
 pub fn is_role_directory_warning(v: &PatternValidator, e: &ValidationError) -> bool {
     matches!(e, ValidationError::BadAttributeValue { attribute, value, .. }
         if value == "directory" && v.local_name(*attribute) == "role")
+}
+
+/// True for a bad value whose datatype error is a "Typo for" warning: v.Nu reports
+/// it as an info message.
+pub fn is_typo_info(e: &ValidationError) -> bool {
+    matches!(e, ValidationError::BadAttributeValue { errors, .. }
+        if errors.iter().any(|(_, ex)| ex.warning
+            && ex.message.as_deref().is_some_and(|m| m.contains("Typo for"))))
 }
 
 /// True when the error is reported as a warning ("Potentially bad value").
@@ -333,6 +320,18 @@ pub fn message_text(v: &PatternValidator, e: &ValidationError) -> String {
 /// (no datatype details, never "Potentially"); every other message is returned as
 /// it is.
 pub fn display_wording(message: &str) -> Cow<'_, str> {
+    // A "Typo for" info: TestRunner takes its getMessage(), which keeps the
+    // `RelValue` detail (the only attribute datatype with typo infos).
+    if let Some(rest) = message.strip_prefix("Potentially bad value “") {
+        if let Some(at) = rest.find("” Typo for “") {
+            let (names, typo) = rest.split_at(at + '”'.len_utf8());
+            if names.contains("” for attribute “") && names.contains("” on element “") {
+                return Cow::Owned(format!(
+                    "Bad value “{names}: Bad list of link-type keywords: {typo}"
+                ));
+            }
+        }
+    }
     for prefix in ["Bad value “", "Potentially bad value “"] {
         if let Some(rest) = message.strip_prefix(prefix) {
             if let Some(end) = end_of_names(rest, &["” for attribute “", "” on element “"])

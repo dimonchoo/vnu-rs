@@ -21,6 +21,7 @@ mod end_tag;
 mod formatting;
 mod in_body;
 mod insert;
+mod meta_charset;
 mod names;
 mod stack;
 mod start_other;
