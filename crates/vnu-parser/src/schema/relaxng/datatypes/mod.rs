@@ -1,14 +1,16 @@
 //! The datatype libraries of the HTML schema, as v.Nu's
-//! `Html5DatatypeLibraryFactory` provides them.
+//! `Html5DatatypeLibraryFactory` provides them: a port of `nu.validator.datatype`.
 //!
-//! Stage 3 of the parity plan: only `w:string` (`AsciiCaseInsensitiveString`) is real,
-//! because enumerated attribute values depend on it. Every other datatype of the
-//! `http://whattf.org/datatype-draft` library accepts any string, so attribute values
-//! are still checked by the hand-written rules in `rules/datatypes`. The exception is
-//! `w:mime-type` (validity only, no detail message yet), because `object` needs it to
-//! pick the right branch, like Java does; the hand-written rules share its check.
+//! Every datatype is an [`Html5Datatype`] (`AbstractDatatype`): a name and a
+//! `checkValid` that fails with an `Html5DatatypeException`, built by [`bad`] or
+//! [`bad_literal`] ("Bad <name>: <message>", with the message as segments).
+//! `createValue` returns the literal unless the type says otherwise.
+//! Only the types the schema uses are ported; any other local name accepts every
+//! string.
 
 pub mod mime;
+mod numbers;
+mod simple;
 
 use vnu_relaxng::{
     AnyStringDatatype, BuiltinDatatypeLibraryFactory, Datatype, DatatypeException,
@@ -17,6 +19,68 @@ use vnu_relaxng::{
 
 pub const HTML5_DATATYPES: &str = "http://whattf.org/datatype-draft";
 
+/// `nu.validator.datatype.AbstractDatatype`.
+pub(crate) trait Html5Datatype: Send + Sync {
+    /// `getName()`, used in "Bad <name>: …".
+    fn name(&self) -> &'static str;
+
+    /// `checkValid(CharSequence)`.
+    fn check(&self, s: &str) -> Result<(), DatatypeException>;
+
+    /// `createValue`: the literal itself.
+    fn value(&self, s: &str) -> String {
+        s.to_string()
+    }
+}
+
+struct Html5<T>(T);
+
+impl<T: Html5Datatype> Datatype for Html5<T> {
+    fn check_valid(&self, s: &str) -> Result<(), DatatypeException> {
+        self.0.check(s)
+    }
+
+    fn create_value(&self, s: &str) -> Option<String> {
+        Some(self.0.value(s))
+    }
+}
+
+/// `newDatatypeException(message)`.
+pub(crate) fn bad(name: &str, message: impl Into<String>) -> DatatypeException {
+    let message = message.into();
+    DatatypeException {
+        message: Some(format!("Bad {name}: {message}")),
+        segments: vec![message],
+        warning: false,
+    }
+}
+
+/// `newDatatypeException(head, literal, tail)`.
+pub(crate) fn bad_literal(
+    name: &str,
+    head: &str,
+    literal: impl Into<String>,
+    tail: &str,
+) -> DatatypeException {
+    let literal = literal.into();
+    DatatypeException {
+        message: Some(format!("Bad {name}: {head}“{literal}”{tail}")),
+        segments: vec![head.to_string(), literal, tail.to_string()],
+        warning: false,
+    }
+}
+
+/// The `warning` variants of `newDatatypeException`.
+pub(crate) fn warning(mut e: DatatypeException) -> DatatypeException {
+    e.warning = true;
+    e
+}
+
+/// `AbstractDatatype.isWhitespace`.
+pub(crate) fn is_whitespace(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\u{c}' | '\n' | '\r')
+}
+
 pub struct Html5DatatypeLibraryFactory;
 
 impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
@@ -24,24 +88,36 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
         if dt.library != HTML5_DATATYPES {
             return BuiltinDatatypeLibraryFactory.create_datatype(dt);
         }
+        use numbers::*;
+        use simple::*;
         match dt.name.as_str() {
-            "string" => Box::new(AsciiCaseInsensitiveString),
+            "ID" => Box::new(Html5(Id("id"))),
+            "IDREF" => Box::new(Html5(Id("id reference"))),
+            "IDREFS" => Box::new(Html5(Idrefs)),
+            "string" => Box::new(Html5(AsciiCaseInsensitiveString)),
+            "non-empty-string" => Box::new(Html5(NonEmptyString)),
+            "string-without-line-breaks" => Box::new(Html5(StringWithoutLineBreaks)),
+            "hash-name" => Box::new(Html5(HashName)),
+            "browsing-context" => Box::new(Html5(BrowsingContext)),
+            "browsing-context-or-keyword" => Box::new(Html5(BrowsingContextOrKeyword)),
+            "zero" => Box::new(Html5(Zero)),
+            "simple-color" => Box::new(Html5(SimpleColor)),
+            "color" => Box::new(Html5(AnyValue("color"))),
+            "email-address" => Box::new(Html5(AnyValue("email address"))),
+            "email-address-list" => Box::new(Html5(AnyValue("email address list"))),
+            "keylabellist" => Box::new(Html5(KeyLabelList)),
+            "integer" => Box::new(Html5(Int)),
+            "integer-non-negative" => Box::new(Html5(IntNonNegative)),
+            "integer-positive" => Box::new(Html5(IntPositive)),
+            "float" => Box::new(Html5(FloatingPointExponent)),
+            "float-non-negative" => Box::new(Html5(FloatingPointExponentNonNegative)),
+            "float-positive" => Box::new(Html5(FloatingPointExponentPositive)),
+            "circle" => Box::new(Html5(Circle)),
+            "rectangle" => Box::new(Html5(Rectangle)),
+            "polyline" => Box::new(Html5(Polyline)),
             "mime-type" => Box::new(MimeType),
             _ => Box::new(AnyStringDatatype),
         }
-    }
-}
-
-/// `nu.validator.datatype.AsciiCaseInsensitiveString`.
-pub struct AsciiCaseInsensitiveString;
-
-impl Datatype for AsciiCaseInsensitiveString {
-    fn check_valid(&self, _s: &str) -> Result<(), DatatypeException> {
-        Ok(())
-    }
-
-    fn create_value(&self, s: &str) -> Option<String> {
-        Some(s.to_ascii_lowercase())
     }
 }
 

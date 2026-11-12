@@ -21,11 +21,14 @@ pub struct DatatypeRef {
     pub params: Vec<(String, String)>,
 }
 
-/// `org.relaxng.datatype.DatatypeException`. `warning` stands for v.Nu's
-/// `Html5DatatypeException.isWarning()`.
+/// `org.relaxng.datatype.DatatypeException`. `segments` and `warning` stand for v.Nu's
+/// `Html5DatatypeException.getSegments()` and `isWarning()`: the segments alternate
+/// between plain text and a literal (odd indexes), and are empty for exceptions that
+/// are not `Html5DatatypeException`s.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DatatypeException {
     pub message: Option<String>,
+    pub segments: Vec<String>,
     pub warning: bool,
 }
 
@@ -33,6 +36,7 @@ impl DatatypeException {
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: Some(message.into()),
+            segments: Vec::new(),
             warning: false,
         }
     }
