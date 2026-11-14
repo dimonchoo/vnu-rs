@@ -1508,6 +1508,7 @@ name = "vnu-parser"
 version = "0.1.0"
 dependencies = [
  "html5ever",
+ "idna",
  "memchr",
  "regex",
  "serde",

@@ -16,6 +16,7 @@ mod misc;
 mod numbers;
 mod rel_value;
 mod simple;
+mod url;
 
 use vnu_core::VNuMessage;
 use vnu_relaxng::{
@@ -198,6 +199,11 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
             "custom-element-name" => Box::new(Html5(misc::CustomElementName)),
             "content-security-policy" => Box::new(Html5(misc::ContentSecurityPolicy)),
             "rel-value" => Box::new(Html5(rel_value::RelValue)),
+            "iri-ref" => Box::new(Html5(url::IriRef)),
+            "iri" => Box::new(Html5(url::Iri)),
+            "iri-ref-http-or-https" => Box::new(Html5(url::IriRefHttpOrHttps)),
+            "microdata-property" => Box::new(Html5(url::MicrodataProperty)),
+            "refresh" => Box::new(Html5(url::Refresh)),
             "mime-type" => Box::new(Html5(mime::MimeType)),
             "script-type" => Box::new(Html5(mime::ScriptType)),
             "mime-type-list" => Box::new(Html5(mime::MimeTypeList)),
