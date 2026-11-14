@@ -8,6 +8,7 @@ use crate::schema::relaxng::messages::display_wording;
 use crate::treebuilder::{TokenizerState, TreeEvent};
 use html5ever::tokenizer::Doctype;
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use vnu_core::{MessageSubType, MessageType, VNuMessage};
 
@@ -29,6 +30,9 @@ pub struct StreamingValidator<'a> {
     tree_events: Vec<TreeEvent>,
     /// RELAX NG validation of the tree the builder emits, like Jing behind v.Nu.
     pub schema: SchemaValidator,
+    /// The forbidden code points that occur literally in the source (at most a few
+    /// hundred distinct ones): characters from character references do not count.
+    forbidden_chars: BTreeSet<char>,
 }
 
 impl<'a> StreamingValidator<'a> {
@@ -57,6 +61,7 @@ impl<'a> StreamingValidator<'a> {
             normalizer,
             tag_cursor_line: 0,
             tag_cursor_byte: 0,
+            forbidden_chars: source.chars().filter(|&c| is_forbidden(c)).collect(),
             tree: TreeAdapter::default(),
             tree_events: Vec::new(),
             schema,
@@ -211,6 +216,23 @@ impl<'a> StreamingValidator<'a> {
     ) -> Option<TokenizerState> {
         if self.halted() {
             return None;
+        }
+        // ErrorReportingTokenizer.checkChar for the attribute values, which the
+        // tokenizer reads before the tree builder and the schema see the tag. It
+        // sees the raw stream, so characters that only come from character
+        // references are skipped (approximated by "not in the source"). U+000B and
+        // the other C0 controls are reported by the syntax scan.
+        for (_, value) in &attrs {
+            for c in value.chars() {
+                let cp = c as u32;
+                if self.forbidden_chars.contains(&c) {
+                    self.messages.push(VNuMessage::error(
+                        format!("Forbidden code point U+{cp:04x}."),
+                        line,
+                        col,
+                    ));
+                }
+            }
         }
         let byte_offset = self.line_index.line_offset(line);
         self.scan_policy
@@ -499,4 +521,13 @@ fn drop_duplicates(messages: &mut Vec<VNuMessage>, schema_from: usize, rules_fro
         }
     }
     messages.truncate(keep);
+}
+
+/// The code points `ErrorReportingTokenizer.checkChar` reports as forbidden, except
+/// the C0 controls (reported by the syntax scan).
+fn is_forbidden(c: char) -> bool {
+    let cp = c as u32;
+    (0x7f..=0x9f).contains(&cp)
+        || (0xfdd0..=0xfdef).contains(&cp)
+        || (cp <= 0xffff && cp & 0xfffe == 0xfffe)
 }

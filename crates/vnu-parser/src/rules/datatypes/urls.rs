@@ -12,13 +12,6 @@ pub fn check_url_attr(
     msgs: &mut Vec<VNuMessage>,
 ) {
     match validate_url_syntax(val) {
-        UrlValidationResult::ForbiddenCodePoint(cp) => {
-            msgs.push(VNuMessage::error(
-                format!("Forbidden code point U+{:04x}.", cp),
-                line,
-                col,
-            ));
-        }
         UrlValidationResult::Invalid => {
             msgs.push(VNuMessage::error(
                 format!(

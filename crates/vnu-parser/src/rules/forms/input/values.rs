@@ -6,13 +6,6 @@ use vnu_core::VNuMessage;
 
 fn check_url_attr(val: &str, attr: &str, line: usize, col: usize, msgs: &mut Vec<VNuMessage>) {
     match validate_url_syntax(val) {
-        UrlValidationResult::ForbiddenCodePoint(cp) => {
-            msgs.push(VNuMessage::error(
-                format!("Forbidden code point U+{:04x}.", cp),
-                line,
-                col,
-            ));
-        }
         UrlValidationResult::Invalid => {
             msgs.push(VNuMessage::error(
                 format!(

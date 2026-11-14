@@ -235,21 +235,11 @@ pub fn is_valid_bcp47_lang_tag(val: &str) -> bool {
 pub enum UrlValidationResult {
     Valid,
     Invalid,
-    ForbiddenCodePoint(u32),
 }
 
+/// Forbidden code points are reported with the tokenizer errors
+/// (`engine/dispatch.rs`).
 pub fn validate_url_syntax(val: &str) -> UrlValidationResult {
-    for ch in val.chars() {
-        let cp = ch as u32;
-        if (0xfdd0..=0xfdef).contains(&cp)
-            || cp == 0xfffe
-            || cp == 0xffff
-            || (0x80..=0x9f).contains(&cp)
-        {
-            return UrlValidationResult::ForbiddenCodePoint(cp);
-        }
-    }
-
     let trimmed = val.trim_matches(|c: char| " \t\r\n\x0c".contains(c));
     if trimmed.is_empty() {
         return UrlValidationResult::Invalid;
