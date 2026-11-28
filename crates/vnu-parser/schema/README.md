@@ -1,7 +1,7 @@
 # Vendored RELAX NG schemas
 
 Copied unchanged from `validator/validator` (`schema/`, commit
-26b30abaf6fa9435e6f43bd38911add246b8c4e1, 2026-11-04), keeping its layout:
+a0cdb41cb57feb11d0de4c090d3999f1419bbeee, 2026-11-28), keeping its layout:
 
 - `.drivers/html5-all.rnc`, `.drivers/html5.rnc`, `.drivers/html5-svg-mathml.rnc`,
   `.drivers/legacy.rnc`
