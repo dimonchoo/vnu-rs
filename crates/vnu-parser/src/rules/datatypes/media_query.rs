@@ -26,9 +26,9 @@ const LENGTH_UNITS: &[&str] = &[
 const RESOLUTION_UNITS: &[&str] = &["dpi", "dpcm", "dppx", "x"];
 
 pub fn is_valid_media_query_list(val: &str) -> bool {
-    let trimmed = val.trim();
-    if trimmed.is_empty() {
-        return false;
+    // The CSS validator reads an empty list as `@media  {}`, which is valid.
+    if val.trim().is_empty() {
+        return true;
     }
     // Must not have empty entries (e.g. ",screen", "screen,", "screen,,print")
     for part in val.split(',') {
