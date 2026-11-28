@@ -57,6 +57,9 @@ impl TableGridModel {
     pub fn enter_row_group(&mut self, group_name: &str) {
         if let Some(active) = self.table_stack.last_mut() {
             active.active_row_group = Some(group_name.to_string());
+            // Cells do not span into the next row group.
+            active.grid.clear();
+            active.next_free_col_by_row.clear();
             active.row_group_row_count = 0;
             active.max_row_span_in_group = 0;
         }
@@ -68,6 +71,10 @@ impl TableGridModel {
                 active.active_row_group = Some("tbody".to_string());
             }
             active.current_row_index += 1;
+            // Rows already ended no longer matter, so they do not count toward the size limit.
+            let row = active.current_row_index;
+            active.grid.retain(|&(r, _), _| r >= row);
+            active.next_free_col_by_row.retain(|&r, _| r >= row);
             active.row_group_row_count += 1;
             active.current_row_columns = 0;
             active.current_row_has_cells = false;
@@ -93,8 +100,13 @@ impl TableGridModel {
         active.current_row_has_cells = true;
         let r = active.current_row_index;
 
-        let sim_colspan = colspan.min(64);
-        let sim_rowspan = rowspan.min(64);
+        let sim_colspan = colspan.min(1000);
+        // rowspan="0" spans to the end of the row group; the next row group clears the grid.
+        let sim_rowspan = if rowspan == 0 {
+            1024
+        } else {
+            rowspan.min(1024)
+        };
 
         let next_free = active.next_free_col_by_row.entry(r).or_insert(1);
         let mut c = *next_free;
@@ -113,7 +125,7 @@ impl TableGridModel {
         }
 
         let span_area = sim_colspan.max(1).saturating_mul(sim_rowspan.max(1));
-        if span_area <= 256 && active.grid.len() + span_area <= 4096 {
+        if active.grid.len() + span_area <= 65536 {
             for ro in 0..sim_rowspan.max(1) {
                 if ro > 0 {
                     let row_free = active.next_free_col_by_row.entry(r + ro).or_insert(1);
@@ -145,7 +157,8 @@ impl TableGridModel {
         }
 
         active.columns_with_starting_cells.insert(c);
-        active.current_row_columns += colspan;
+        // Java `RowGroup.insertionPoint`: the right edge of the last cell.
+        active.current_row_columns = c + colspan.max(1) - 1;
         active.max_column_reached = active.max_column_reached.max(c + colspan - 1);
 
         if rowspan > 1 {
@@ -182,7 +195,11 @@ impl TableGridModel {
             }
         }
 
-        let w = active.current_row_columns;
+        // Like Java, the row also takes in cells from earlier rows that continue it.
+        let mut w = active.current_row_columns;
+        while active.grid.contains_key(&(active.current_row_index, w + 1)) {
+            w += 1;
+        }
         if let Some(markup) = active.columns_established_by_markup {
             if w > markup {
                 msgs.push(VNuMessage::error(
