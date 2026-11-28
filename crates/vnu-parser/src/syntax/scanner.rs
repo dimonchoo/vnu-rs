@@ -3,9 +3,29 @@ use super::comments;
 use super::doctypes;
 use super::eof;
 use super::tags;
+use crate::context::LineIndex;
 use vnu_core::VNuMessage;
 
-pub fn scan_syntax(src: &str, msgs: &mut Vec<VNuMessage>) {
+/// Gives `msgs[*stamped..]` the location of `offset` and marks them stamped.
+fn stamp(msgs: &mut [VNuMessage], stamped: &mut usize, line_index: &LineIndex, offset: usize) {
+    if *stamped < msgs.len() {
+        let loc = line_index.location(offset);
+        for m in &mut msgs[*stamped..] {
+            m.first_line = Some(loc.line);
+            m.last_line = Some(loc.line);
+            m.first_column = Some(loc.col);
+            m.last_column = Some(loc.col);
+        }
+        *stamped = msgs.len();
+    }
+}
+
+/// Reports Java's tokenizer errors for `src`. Each message gets the location of the
+/// construct that caused it, so the caller can merge the messages into the token
+/// stream in document order.
+pub fn scan_syntax(src: &str, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>) {
+    let mut stamped = msgs.len();
+    let mut start = 0;
     let bytes = src.as_bytes();
     let len = bytes.len();
     let mut i = 0;
@@ -16,6 +36,8 @@ pub fn scan_syntax(src: &str, msgs: &mut Vec<VNuMessage>) {
     let has_escaped_bogus = src.contains("<\\!");
 
     while i < len {
+        stamp(msgs, &mut stamped, line_index, start);
+        start = i;
         let b = bytes[i];
 
         // 1. Raw byte errors
@@ -124,8 +146,10 @@ pub fn scan_syntax(src: &str, msgs: &mut Vec<VNuMessage>) {
         i += 1;
     }
 
+    stamp(msgs, &mut stamped, line_index, start);
     // End-of-file checks
     eof::check_eof(src, open_comments, close_comments, msgs);
+    stamp(msgs, &mut stamped, line_index, len);
 }
 
 const RAW_TEXT_ELEMENTS: [&str; 9] = [

@@ -133,6 +133,7 @@ impl ValidatorEngine {
         // is reported, tokenizer errors included.
         scan_policy.maybe_scan(
             &html[..halted_at.unwrap_or(html.len())],
+            &self.line_index,
             &mut report.messages,
         );
         self.attach_extracts(html, &mut report.messages);
