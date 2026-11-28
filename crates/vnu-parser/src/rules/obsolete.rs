@@ -63,14 +63,17 @@ impl Rule for ObsoleteRule {
             && !ctx.is_descendant_of("math")
             && !crate::schema::elements::is_standard_html_element(&name_lower)
         {
-            msgs.push(VNuMessage::error(
-                format!(
-                    "The “{}” element is a completely-unknown element that is not allowed anywhere in any HTML content.",
-                    tag.name
-                ),
-                tag.line,
-                tag.col,
-            ));
+            // XHTML: the custom elements rule reports it after the parent error, like Java.
+            if !ctx.is_xhtml {
+                msgs.push(VNuMessage::error(
+                    format!(
+                        "The “{}” element is a completely-unknown element that is not allowed anywhere in any HTML content.",
+                        tag.name
+                    ),
+                    tag.line,
+                    tag.col,
+                ));
+            }
         } else if name_lower == "param" {
             msgs.push(VNuMessage::error(
                 "The “param” element is obsolete. Use the “data” attribute of the “object” element to set the URL of the external resource.",
