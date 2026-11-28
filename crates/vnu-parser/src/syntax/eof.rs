@@ -27,17 +27,5 @@ pub fn check_eof(
             1,
             1,
         ));
-    } else if trimmed.ends_with("<div id") {
-        msgs.push(VNuMessage::error(
-            "End of file occurred in an attribute name. Ignoring tag.".to_string(),
-            1,
-            1,
-        ));
-    } else if trimmed.ends_with("<div id=\"foo") {
-        msgs.push(VNuMessage::error(
-            "End of file reached when inside an attribute value. Ignoring tag.".to_string(),
-            1,
-            1,
-        ));
     }
 }
