@@ -25,6 +25,10 @@ with 17 RELAX NG files added, 98/99.
 After stage 4 (2026-11-28): strict parity 5735/5824 (98.47%, +53, no new failures),
 oracle corpus 114/114 (`href_space` fixed; 15 datatype files added).
 
+After stages 4b and 4c (2026-11-28): the upstream tests at `a0cdb41` have 5865 cases;
+strict parity 5865/5865 (100%), oracle corpus 133/133. `make eval` takes ~330 ms. A
+3000-row table with `rowspan=0` takes 0.34 s (0.88 s before `6bc3c6e`).
+
 Redeploy (2026-11-11): master `7d4d078` (stages 1-3) was rebuilt into the Docker image
 `vnu-rs:latest` and `~/.cargo/bin/vnu`.
 
@@ -39,7 +43,9 @@ Redeploy (2026-11-11): master `7d4d078` (stages 1-3) was rebuilt into the Docker
   (`engine/dispatch.rs`, `drop_duplicates`) until stage 4 deletes them.
 - Fixed in stage 4: datatypes. The schema checks attribute values like Java; the
   hand-written datatype rules run only for XHTML, which skips the schema.
-- Tokenizer errors still come from html5ever plus the `syntax/` rescan (stage 4b).
+- Stage 4b: html5ever's generic parse errors are dropped; tokenizer errors come from the
+  `syntax/` rescan, which scans start tags with Java's tokenizer states and reports in
+  document order. nu's Tokenizer itself is not ported.
 
 ## Stages
 
@@ -96,17 +102,19 @@ Redeploy (2026-11-11): master `7d4d078` (stages 1-3) was rebuilt into the Docker
    - Not done: `w:autocomplete-any`, `w:xml-name`, `w:source-size-list`,
      `w:svg-pathdata` still accept any string; `w:media-query` checks validity only (no
      CSS validator). XSD regexes are compiled per document.
-4b. [ ] Tokenizer error parity: port nu htmlparser's Tokenizer error reporting (wording,
-   positions, order relative to tree-builder errors) instead of html5ever plus the
-   `syntax/` rescan. Forbidden code points in attribute values already go through the
-   tokenizer (`96c8ff5`).
-4c. [ ] Upstream catch-up to `26.11.28.x` (31 commits after `26b30ab`): recopy changed
+4b. [x] Tokenizer error parity (`3e61bda`, `afe3618`, `566ee78`, `bf09f3d`): html5ever's
+   generic errors dropped, the `syntax/` rescan follows Java's tokenizer states and
+   document order. Forbidden code points in attribute values go through the tokenizer
+   (`96c8ff5`). The rest of the upstream failures were rule order and wording fixes
+   (`51b8642`..`3a4b04d`).
+4c. [x] (`f789eb0`, `9a93d51`, `4f25b05`, the ARIA fixes `767a8c6`..`5f4b9b6`) Upstream catch-up to `26.11.28.x` (31 commits after `26b30ab`): recopy changed
    schema files (embed, web-components, web-forms2, rdfa, mathml3-common) and bump the
    README hash; Content MathML names and the RDFa prefix rule for XHTML; the
    `customelementregistry` attribute; the `nobr` adoption-agency fallback; the ARIA
    commits (`14c5cc7`, `7a9e046`, `daf3a7a`, `bfe5915`, `befecfa` + `603670c`).
 5. [ ] Benchmark (509-page audit), rebuild Docker image `vnu-rs:latest` and
-   `~/.cargo/bin/vnu`.
+   `~/.cargo/bin/vnu`. Rebuilt on 2026-11-28 from `2738af0` (the image now needs Rust
+   1.92 for the icu 2.4 crates); the 509-page audit is not run yet.
 
 Each stage: strict parity must not drop, oracle corpus must improve, commit per logical
 step (the repo hook demands rustfmt with `--edition 2024` style and flags hot-path
