@@ -4,7 +4,8 @@ use vnu_core::VNuMessage;
 
 #[derive(Default)]
 pub struct HeadingsRule {
-    section_stack: Vec<(String, bool)>, // (tag_name, has_heading)
+    /// Java `sectioningElementPtrs`: (tag_name, has_heading, start tag line, column).
+    section_stack: Vec<(String, bool, usize, usize)>,
     current_heading: Option<HeadingCapture>,
     has_level_1: bool,
     heading_count: usize,
@@ -37,6 +38,8 @@ impl Rule for HeadingsRule {
             && (b'1'..=b'6').contains(&n.as_bytes()[1]))
             || n.eq_ignore_ascii_case("article")
             || n.eq_ignore_ascii_case("section")
+            || n.eq_ignore_ascii_case("aside")
+            || n.eq_ignore_ascii_case("nav")
             || (self.current_heading.is_some() && n.eq_ignore_ascii_case("img"))
     }
 
@@ -44,8 +47,12 @@ impl Rule for HeadingsRule {
         let mut msgs = Vec::new();
         let name_lower = tag.name.to_ascii_lowercase();
 
-        if name_lower == "article" || name_lower == "section" {
-            self.section_stack.push((name_lower.clone(), false));
+        if matches!(name_lower.as_str(), "article" | "aside" | "nav" | "section") {
+            let labelled = tag
+                .get_attr("aria-label")
+                .is_some_and(|label| !label.is_empty());
+            self.section_stack
+                .push((name_lower.clone(), labelled, tag.line, tag.col));
         }
 
         let heading_level = match name_lower.as_str() {
@@ -80,7 +87,8 @@ impl Rule for HeadingsRule {
             }
             self.last_heading = Some((name_lower.clone(), level));
 
-            for (_, has_heading) in &mut self.section_stack {
+            // Java marks only the innermost sectioning element.
+            if let Some((_, has_heading, _, _)) = self.section_stack.last_mut() {
                 *has_heading = true;
             }
             self.current_heading = Some(HeadingCapture {
@@ -102,8 +110,8 @@ impl Rule for HeadingsRule {
         &mut self,
         _ctx: &ValidationContext,
         name: &str,
-        line: usize,
-        col: usize,
+        _line: usize,
+        _col: usize,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let name_lower = name.to_ascii_lowercase();
@@ -118,24 +126,20 @@ impl Rule for HeadingsRule {
                     ));
                 }
             }
-        } else if name_lower == "article" {
-            if let Some((_, has_heading)) = self.section_stack.pop() {
-                if !has_heading {
-                    msgs.push(VNuMessage::warning(
-                        "Article lacks heading. Consider using “h2”-“h6” elements to add identifying headings to all articles.",
-                        line,
-                        col,
-                    ));
-                }
-            }
-        } else if name_lower == "section" {
-            if let Some((_, has_heading)) = self.section_stack.pop() {
-                if !has_heading {
-                    msgs.push(VNuMessage::warning(
-                        "Section lacks heading. Consider using “h2”-“h6” elements to add identifying headings to all sections, or else use a “div” element instead for any cases where no heading is needed.",
-                        line,
-                        col,
-                    ));
+        } else if matches!(name_lower.as_str(), "article" | "aside" | "nav" | "section") {
+            if let Some((_, has_heading, start_line, start_col)) = self.section_stack.pop() {
+                let message = match name_lower.as_str() {
+                    "article" => {
+                        "Article lacks heading. Consider using “h2”-“h6” elements to add identifying headings to all articles."
+                    }
+                    "section" => {
+                        "Section lacks heading. Consider using “h2”-“h6” elements to add identifying headings to all sections, or else use a “div” element instead for any cases where no heading is needed."
+                    }
+                    _ => "",
+                };
+                // Java reports at the start tag, when the element ends.
+                if !has_heading && !message.is_empty() {
+                    msgs.push(VNuMessage::warning(message, start_line, start_col));
                 }
             }
         }
