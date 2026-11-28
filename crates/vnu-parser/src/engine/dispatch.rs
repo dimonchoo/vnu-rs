@@ -438,7 +438,9 @@ impl<'a> StreamingValidator<'a> {
         if self.halted() {
             return;
         }
-        let err_str = err.to_string();
+        // html5ever's own wording never matches Java's. The error only marks the
+        // document for the syntax rescan, which reports Java's messages.
+        let err_str: &str = &err;
         if self.ctx.is_xhtml
             && (err_str.contains("XML processing instruction in HTML")
                 || (err_str == "Bad character"
@@ -451,7 +453,6 @@ impl<'a> StreamingValidator<'a> {
             return;
         }
         self.scan_policy.tracker.on_parse_error();
-        self.messages.push(VNuMessage::error(err_str, line, 1));
     }
 
     pub fn finish(
