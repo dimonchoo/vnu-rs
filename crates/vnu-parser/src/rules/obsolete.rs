@@ -2,9 +2,8 @@ use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use vnu_core::VNuMessage;
 
-const OBSOLETE_ELEMENTS_CSS: &[&str] = &[
-    "center", "font", "marquee", "big", "tt", "frame", "frameset", "nobr", "basefont",
-];
+const OBSOLETE_ELEMENTS_CSS: &[&str] =
+    &["center", "font", "marquee", "big", "tt", "nobr", "basefont"];
 
 const OBSOLETE_ATTRIBUTES_CSS: &[&str] = &[
     "align",
@@ -51,9 +50,11 @@ impl Rule for ObsoleteRule {
                 tag.line,
                 tag.col,
             ));
-        } else if name_lower == "noframes" {
+        } else if matches!(name_lower.as_str(), "frame" | "frameset" | "noframes") {
             msgs.push(VNuMessage::error(
-                "The “noframes” element is obsolete. Use the “iframe” element and CSS instead, or use server-side includes.",
+                format!(
+                    "The “{name_lower}” element is obsolete. Use the “iframe” element and CSS instead, or use server-side includes."
+                ),
                 tag.line,
                 tag.col,
             ));

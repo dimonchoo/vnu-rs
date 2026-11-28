@@ -34,18 +34,6 @@ pub fn handle_tag_open(bytes: &[u8], idx: usize, src: &str, msgs: &mut Vec<VNuMe
         return handle_end_tag(bytes, idx, msgs);
     }
 
-    let rest = &bytes[idx + 1..];
-    if rest.starts_with(b"frameset ")
-        || rest.starts_with(b"frameset>")
-        || rest.starts_with(b"frameset/")
-    {
-        msgs.push(VNuMessage::error(
-            "The “frameset” element is obsolete. Use the “iframe” element and CSS instead, or use server-side includes.".to_string(),
-            1,
-            1,
-        ));
-    }
-
     // "a < b" is text, not a tag. Scanning until the next ">" invents quote errors.
     if next.is_ascii_whitespace() {
         return 1;
