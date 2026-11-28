@@ -22,6 +22,7 @@ const TRANSPARENT_ELEMENTS: &[&str] = &["a", "audio", "video", "canvas", "del", 
 pub struct ContentModelRule {
     details_stack: Vec<(usize, bool)>, // (child_count, has_valid_summary)
     ruby_stack: Vec<(usize, usize, usize)>, // (rp_count, rt_count, rtc_count)
+    ruby_rb: Vec<(usize, bool)>,       // (consecutive_rb_count, tabular_markup)
     media_default_track_seen: Vec<bool>,
     fieldset_has_non_legend: Vec<bool>,
     video_has_non_source: Vec<bool>,
@@ -142,13 +143,18 @@ impl ContentModelRule {
         name_lower: &str,
         msgs: &mut Vec<VNuMessage>,
     ) {
-        if name_lower == "rb" {
-            msgs.push(VNuMessage::info(
-                "Not all browsers position items appropriately when \"tabular markup\" is used with the “rb” element. See https://www.w3.org/International/articles/ruby/markup.en.html#visual for more guidance.",
-                tag.line,
-                tag.col,
-            ));
-        } else if name_lower == "rtc" {
+        // Like Java, two "rb" in a row mark tabular markup, reported when the ruby ends.
+        if let Some((count, tabular)) = self.ruby_rb.last_mut() {
+            if name_lower == "rb" {
+                *count += 1;
+                if *count > 1 {
+                    *tabular = true;
+                }
+            } else if name_lower == "rt" {
+                *count = 0;
+            }
+        }
+        if name_lower == "rtc" {
             msgs.push(VNuMessage::info(
                 "Not all browsers position items appropriately when the “rtc” element is used. See https://www.w3.org/International/articles/ruby/markup.en.html#visual for more guidance.",
                 tag.line,
@@ -158,6 +164,7 @@ impl ContentModelRule {
 
         if name_lower == "ruby" {
             self.ruby_stack.push((0, 0, 0));
+            self.ruby_rb.push((0, false));
         } else if let Some((rp, rt, rtc)) = self.ruby_stack.last_mut() {
             if name_lower == "rp" {
                 *rp += 1;
@@ -289,6 +296,7 @@ impl Rule for ContentModelRule {
     fn reset(&mut self) {
         self.details_stack.clear();
         self.ruby_stack.clear();
+        self.ruby_rb.clear();
         self.media_default_track_seen.clear();
         self.fieldset_has_non_legend.clear();
         self.video_has_non_source.clear();
@@ -366,6 +374,13 @@ impl Rule for ContentModelRule {
         } else if name.eq_ignore_ascii_case("audio") {
             self.media_default_track_seen.pop();
         } else if name.eq_ignore_ascii_case("ruby") {
+            if let Some((_, true)) = self.ruby_rb.pop() {
+                msgs.push(VNuMessage::info(
+                    "Not all browsers position items appropriately when \"tabular markup\" is used with the “rb” element. See https://www.w3.org/International/articles/ruby/markup.en.html#visual for more guidance.",
+                    line,
+                    col,
+                ));
+            }
             if let Some((rp, rt, rtc)) = self.ruby_stack.pop() {
                 if rt == 0 && rtc == 0 && rp == 0 {
                     msgs.push(VNuMessage::error(
