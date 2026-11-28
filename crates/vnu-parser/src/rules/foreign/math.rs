@@ -67,6 +67,10 @@ impl Rule for ForeignMathRule {
     }
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
+        // The MathML schema covers this in HTML documents; XHTML skips it.
+        if !ctx.is_xhtml {
+            return Vec::new();
+        }
         let mut msgs = Vec::new();
         let name_lower = tag.name.to_ascii_lowercase();
 

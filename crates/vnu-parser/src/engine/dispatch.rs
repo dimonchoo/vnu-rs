@@ -503,8 +503,9 @@ impl<'a> StreamingValidator<'a> {
 
 /// Drops the rule messages of one event (`messages[rules_from..]`) that repeat a
 /// schema message of the same event (`messages[schema_from..rules_from]`), in either
-/// of its wordings: the hand-written content-model rules still cover some of what
-/// the schema reports.
+/// of its wordings. The datatype rules leave HTML documents to the schema, but the
+/// content-model, ARIA, media and SVG rules still repeat some schema errors there.
+/// XHTML documents skip the schema, so this is a no-op for them.
 fn drop_duplicates(messages: &mut Vec<VNuMessage>, schema_from: usize, rules_from: usize) {
     if schema_from == rules_from || rules_from == messages.len() {
         return;

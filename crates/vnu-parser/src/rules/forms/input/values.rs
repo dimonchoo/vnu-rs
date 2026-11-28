@@ -76,19 +76,6 @@ pub fn validate_input_values(
         }
     }
 
-    if let Some(ac) = tag.get_attr("autocomplete") {
-        if is_attr_allowed_for_type("autocomplete", effective_type) && !is_valid_autocomplete(ac) {
-            msgs.push(VNuMessage::error(
-                format!(
-                    "Bad value “{}” for attribute “autocomplete” on element “input”.",
-                    ac
-                ),
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
     if effective_type == "url" {
         if let Some(val) = tag.get_attr("value") {
             if !val.is_empty() {
@@ -178,6 +165,27 @@ pub fn validate_input_values(
                 format!(
                     "Bad value “{}” for attribute “step” on element “input”.",
                     step
+                ),
+                tag.line,
+                tag.col,
+            ));
+        }
+    }
+}
+
+/// The schema does not check `autocomplete` yet (`w:autocomplete-any`), so this
+/// runs for HTML documents too.
+pub fn validate_autocomplete(
+    tag: &ElementContext,
+    effective_type: &str,
+    msgs: &mut Vec<VNuMessage>,
+) {
+    if let Some(ac) = tag.get_attr("autocomplete") {
+        if is_attr_allowed_for_type("autocomplete", effective_type) && !is_valid_autocomplete(ac) {
+            msgs.push(VNuMessage::error(
+                format!(
+                    "Bad value “{}” for attribute “autocomplete” on element “input”.",
+                    ac
                 ),
                 tag.line,
                 tag.col,

@@ -12,7 +12,8 @@ impl Rule for LiRule {
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
-        if tag.name.eq_ignore_ascii_case("li") {
+        // The schema covers this in HTML documents; XHTML skips it.
+        if ctx.is_xhtml && tag.name.eq_ignore_ascii_case("li") {
             if let Some(val) = tag.get_attr("value") {
                 let parent = ctx.parent();
                 let parent_is_ol = parent.is_some_and(|p| p.name.eq_ignore_ascii_case("ol"));

@@ -36,18 +36,6 @@ pub fn validate_element_attributes(tag: &ElementContext, el: &str, msgs: &mut Ve
         }
     }
 
-    // headingoffset
-    if let Some(ho) = tag.get_attr("headingoffset") {
-        let n = ho.trim().parse::<i64>();
-        if !matches!(n, Ok(0..=8)) {
-            msgs.push(VNuMessage::error(
-                "The value of the “headingoffset” attribute must be a number between “0” and “8”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
     // template shadowrootslotassignment
     if el == "template" {
         if let Some(srsa) = tag.get_attr("shadowrootslotassignment") {
@@ -98,19 +86,6 @@ pub fn validate_element_attributes(tag: &ElementContext, el: &str, msgs: &mut Ve
                 if val.contains('%') {
                     msgs.push(bad_value_error(val, dim, "embed", tag.line, tag.col));
                 }
-            }
-        }
-    }
-
-    // track non-empty label
-    if el == "track" {
-        if let Some(label) = tag.get_attr("label") {
-            if label.trim().is_empty() {
-                msgs.push(VNuMessage::error(
-                    "Attribute “label” for element “track” must have non-empty value.",
-                    tag.line,
-                    tag.col,
-                ));
             }
         }
     }

@@ -125,9 +125,11 @@ impl Rule for DatatypesRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let el = tag.name.to_ascii_lowercase();
+        // The schema checks these datatypes in HTML documents; XHTML skips it.
+        let by_schema = !ctx.is_xhtml;
 
         // 1. Target browsing context
-        if let Some(target) = tag.get_attr("target") {
+        if let Some(target) = tag.get_attr("target").filter(|_| !by_schema) {
             if matches!(el.as_str(), "a" | "area" | "form" | "base")
                 && !is_valid_browsing_context(target)
             {
@@ -159,7 +161,34 @@ impl Rule for DatatypesRule {
             }
         }
 
-        validate_element_attributes(tag, &el, &mut msgs);
+        if !by_schema {
+            validate_element_attributes(tag, &el, &mut msgs);
+        }
+
+        // headingoffset
+        if let Some(ho) = tag.get_attr("headingoffset") {
+            let n = ho.trim().parse::<i64>();
+            if !matches!(n, Ok(0..=8)) {
+                msgs.push(VNuMessage::error(
+                    "The value of the “headingoffset” attribute must be a number between “0” and “8”.",
+                    tag.line,
+                    tag.col,
+                ));
+            }
+        }
+
+        // track non-empty label
+        if el == "track" {
+            if let Some(label) = tag.get_attr("label") {
+                if label.trim().is_empty() {
+                    msgs.push(VNuMessage::error(
+                        "Attribute “label” for element “track” must have non-empty value.",
+                        tag.line,
+                        tag.col,
+                    ));
+                }
+            }
+        }
 
         for (attr_name, _) in tag.attrs.iter() {
             if attr_name == "data-" {
@@ -208,7 +237,7 @@ impl Rule for DatatypesRule {
         );
 
         // 2. Custom element name: is="..."
-        if let Some(is_val) = tag.get_attr("is") {
+        if let Some(is_val) = tag.get_attr("is").filter(|_| !by_schema) {
             if !is_valid_custom_element_name(is_val) {
                 msgs.push(bad_value_error(is_val, "is", &el, tag.line, tag.col));
             }
@@ -222,7 +251,7 @@ impl Rule for DatatypesRule {
         }
 
         // 4. ID attribute: empty or contains whitespace
-        if let Some(id) = tag.get_attr("id") {
+        if let Some(id) = tag.get_attr("id").filter(|_| !by_schema) {
             if id.is_empty() || id.chars().any(|c| c.is_ascii_whitespace()) {
                 msgs.push(bad_value_error(id, "id", &el, tag.line, tag.col));
             }
@@ -249,7 +278,7 @@ impl Rule for DatatypesRule {
         }
 
         // MIME type on link, embed, source, object
-        if let Some(t) = tag.get_attr("type") {
+        if let Some(t) = tag.get_attr("type").filter(|_| !by_schema) {
             if matches!(el.as_str(), "link" | "embed" | "source" | "object")
                 && !is_valid_mime_type(t)
             {
@@ -258,17 +287,18 @@ impl Rule for DatatypesRule {
         }
 
         // 6. Language tag redundant script warning
-        if let Some(lang) = tag.get_attr("lang") {
+        if let Some(lang) = tag.get_attr("lang").filter(|_| !by_schema) {
             if lang.eq_ignore_ascii_case("ja-Jpan") {
                 msgs.push(bad_value_warning(lang, "lang", &el, tag.line, tag.col));
             }
         }
 
         // 7. URL attributes on elements
-        validate_url_attributes(tag, &el, &mut msgs);
-
-        // 8. Element-specific datatype rules (non-input elements)
-        validate_element_datatypes(tag, &el, &mut msgs);
+        if !by_schema {
+            validate_url_attributes(tag, &el, &mut msgs);
+            // 8. Element-specific datatype rules (non-input elements)
+            validate_element_datatypes(tag, &el, &mut msgs);
+        }
 
         msgs
     }
