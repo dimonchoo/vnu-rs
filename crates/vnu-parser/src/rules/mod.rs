@@ -56,6 +56,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
     let mut rules: Vec<Box<dyn Rule>> = vec![Box::new(HtmlLangRule::default())];
     rules.extend(vec![
         Box::new(HeadTitleRule::default()) as Box<dyn Rule>,
+        Box::new(MediaRule::default()),
         Box::new(ImgAltRule),
         Box::new(HyperlinksRule),
         Box::new(NestingRule::default()),
@@ -68,7 +69,6 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(TimeTextRule::default()),
         Box::new(ObsoleteRule),
         Box::new(ScriptingRule::default()),
-        Box::new(MediaRule::default()),
         Box::new(DlRule::default()),
         Box::new(LiRule),
         Box::new(MenuRule),
