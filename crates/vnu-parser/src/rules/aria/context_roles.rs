@@ -156,12 +156,4 @@ pub fn validate_context_roles(
             tag.col,
         ));
     }
-
-    if roles.iter().any(|&r| r.eq_ignore_ascii_case("listitem")) && tag.has_attr("aria-level") {
-        msgs.push(VNuMessage::warning(
-            "The “aria-level” attribute should not be used on any element which has “role=listitem”.",
-            tag.line,
-            tag.col,
-        ));
-    }
 }

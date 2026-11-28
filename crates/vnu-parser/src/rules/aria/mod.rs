@@ -1,6 +1,8 @@
 pub mod attributes_validation;
 pub mod context_roles;
+pub mod deprecated_attributes;
 pub mod element_prohibitions;
+pub mod implicit_role;
 pub mod landmarks;
 pub mod misc_patterns;
 pub mod naming;
@@ -15,6 +17,8 @@ use crate::rule::Rule;
 use attributes_validation::{
     validate_attributes, validate_descendant_constraints, validate_naming_rules,
 };
+use deprecated_attributes::validate_deprecated_attributes;
+use implicit_role::is_html_element;
 use misc_patterns::{AriaMiscState, validate_misc_aria_patterns};
 use roles_validation::{validate_roles, validate_unnecessary_roles};
 use vnu_core::VNuMessage;
@@ -50,6 +54,9 @@ impl Rule for AriaRule {
         validate_naming_rules(tag, elem_name, &mut msgs);
         validate_attributes(tag, elem_name, &mut msgs);
         validate_misc_aria_patterns(ctx, tag, elem_name, &mut self.misc_state, &mut msgs);
+        if is_html_element(ctx, tag) {
+            validate_deprecated_attributes(ctx, tag, &mut msgs);
+        }
 
         msgs
     }

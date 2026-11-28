@@ -23,26 +23,28 @@ pub fn validate_landmarks_and_counts(
 
     // Main element tracking
     let is_hidden = tag.has_attr("hidden");
-    if elem_name.eq_ignore_ascii_case("main") && !is_hidden {
-        state.visible_main_count += 1;
-        if state.visible_main_count > 1 {
-            msgs.push(VNuMessage::error(
-                "A document must not include more than one visible “main” element.",
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
     if roles.iter().any(|&r| r.eq_ignore_ascii_case("main")) && !is_hidden {
-        state.visible_role_main_count += 1;
-        if state.visible_role_main_count > 1 || state.visible_main_count >= 1 {
+        if state.visible_role_main_count > 0 {
             msgs.push(VNuMessage::warning(
                 "A document should not include more than one visible element with “role=main”.",
                 tag.line,
                 tag.col,
             ));
         }
+        state.visible_role_main_count += 1;
+    }
+
+    // A visible "main" element has the implicit role=main.
+    if elem_name.eq_ignore_ascii_case("main") && !is_hidden {
+        if state.visible_main_count > 0 {
+            msgs.push(VNuMessage::error(
+                "A document must not include more than one visible “main” element.",
+                tag.line,
+                tag.col,
+            ));
+        }
+        state.visible_main_count += 1;
+        state.visible_role_main_count += 1;
     }
 
     // Tab and tabpanel tracking
@@ -70,22 +72,6 @@ pub fn validate_role_landmarks_and_headings(
     roles: &[&str],
     msgs: &mut Vec<VNuMessage>,
 ) {
-    // Prohibited Global ARIA on role=main
-    if roles.iter().any(|&r| r.eq_ignore_ascii_case("main")) {
-        for attr in &["aria-disabled", "aria-haspopup", "aria-invalid"] {
-            if tag.has_attr(attr) {
-                msgs.push(VNuMessage::warning(
-                    format!(
-                        "The “{}” attribute should not be used on any element which has “role=main”.",
-                        attr
-                    ),
-                    tag.line,
-                    tag.col,
-                ));
-            }
-        }
-    }
-
     // aria-hidden=true on body
     if elem_name.eq_ignore_ascii_case("body") && tag.has_attr_val("aria-hidden", "true") {
         msgs.push(VNuMessage::error(

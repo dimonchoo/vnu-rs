@@ -159,10 +159,10 @@ impl Rule for InputRule {
             }
         }
 
-        // Hidden input must not have aria-* attributes
+        // Hidden input must not have aria-* attributes other than aria-hidden
         if effective_type == "hidden" {
-            for (attr, _) in tag.attrs.iter() {
-                if attr.starts_with("aria-") {
+            for (attr, val) in tag.attrs.iter() {
+                if attr.starts_with("aria-") && attr != "aria-hidden" && !val.is_empty() {
                     msgs.push(VNuMessage::error(
                         "An “input” element with a “type” attribute whose value is “hidden” must not have any “aria-*” attributes.".to_string(),
                         tag.line,
