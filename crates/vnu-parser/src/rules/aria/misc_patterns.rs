@@ -19,5 +19,5 @@ pub fn validate_misc_aria_patterns(
     validate_landmarks_and_counts(tag, elem_name, &roles, state, msgs);
     validate_role_landmarks_and_headings(ctx, tag, elem_name, &roles, msgs);
     validate_redundant_roles(tag, elem_name, &roles, msgs);
-    validate_prohibited_and_context_roles(ctx, tag, elem_name, &roles, state, msgs);
+    validate_prohibited_and_context_roles(ctx, tag, elem_name, &roles, msgs);
 }

@@ -1,5 +1,4 @@
 use crate::context::{ElementContext, ValidationContext};
-use std::collections::HashSet;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -8,7 +7,6 @@ pub struct AriaMiscState {
     pub visible_role_main_count: usize,
     pub tab_count: usize,
     pub tabpanel_count: usize,
-    pub listbox_owned_ids: HashSet<String>,
 }
 
 pub fn validate_landmarks_and_counts(
@@ -55,13 +53,6 @@ pub fn validate_landmarks_and_counts(
     }
     if roles.iter().any(|&r| r.eq_ignore_ascii_case("tabpanel")) {
         state.tabpanel_count += 1;
-    }
-    if roles.iter().any(|&r| r.eq_ignore_ascii_case("listbox")) {
-        if let Some(owns) = tag.get_attr("aria-owns") {
-            for id in owns.split_whitespace() {
-                state.listbox_owned_ids.insert(id.to_string());
-            }
-        }
     }
 }
 

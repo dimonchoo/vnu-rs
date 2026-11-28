@@ -1,4 +1,3 @@
-use super::landmarks::AriaMiscState;
 use crate::context::{ElementContext, ValidationContext};
 use vnu_core::VNuMessage;
 
@@ -7,7 +6,6 @@ pub fn validate_context_roles(
     tag: &ElementContext,
     elem_name: &str,
     roles: &[&str],
-    state: &AriaMiscState,
     msgs: &mut Vec<VNuMessage>,
 ) {
     let role = tag.get_attr("role").unwrap_or("");
@@ -60,43 +58,6 @@ pub fn validate_context_roles(
         {
             msgs.push(VNuMessage::error(
                 "An “li” element that is a descendant of a “role=tree” element must not have any “role” value other than “treeitem”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
-    // Context roles requiring parent roles
-    for &r in roles {
-        if r.eq_ignore_ascii_case("cell") && !ctx.has_ancestor_role("row") {
-            msgs.push(VNuMessage::error(
-                "An element with “role=cell” must be contained in, or owned by, an element with the “role” value “row”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if r.eq_ignore_ascii_case("option")
-            && !ctx.has_ancestor_role("listbox")
-            && !elem_name.eq_ignore_ascii_case("option")
-            && !tag
-                .get_attr("id")
-                .is_some_and(|id| state.listbox_owned_ids.contains(id))
-        {
-            msgs.push(VNuMessage::error(
-                "An element with “role=option” must be contained in, or owned by, an element with the “role” value “listbox”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if r.eq_ignore_ascii_case("row")
-            && !ctx.has_ancestor_role("table")
-            && !ctx.has_ancestor_role("grid")
-            && !ctx.has_ancestor_role("treegrid")
-            && !ctx.has_ancestor_role("rowgroup")
-            && !elem_name.eq_ignore_ascii_case("tr")
-        {
-            msgs.push(VNuMessage::error(
-                "An element with “role=row” must be contained in, or owned by, an element with the “role” value “treegrid”, “grid”, “rowgroup”, or “table”.",
                 tag.line,
                 tag.col,
             ));

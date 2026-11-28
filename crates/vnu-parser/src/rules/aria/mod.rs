@@ -6,6 +6,7 @@ pub mod implicit_role;
 pub mod landmarks;
 pub mod misc_patterns;
 pub mod naming;
+pub mod owners;
 pub mod presentational;
 pub mod prohibited;
 pub mod redundant;
@@ -20,6 +21,7 @@ use attributes_validation::{
 use deprecated_attributes::validate_deprecated_attributes;
 use implicit_role::is_html_element;
 use misc_patterns::{AriaMiscState, validate_misc_aria_patterns};
+use owners::AriaOwnerState;
 use roles_validation::{validate_roles, validate_unnecessary_roles};
 use vnu_core::VNuMessage;
 
@@ -27,6 +29,7 @@ use vnu_core::VNuMessage;
 pub struct AriaRule {
     pending_activedescendants: Vec<(String, usize, usize)>,
     misc_state: AriaMiscState,
+    owner_state: AriaOwnerState,
 }
 
 impl Rule for AriaRule {
@@ -37,6 +40,7 @@ impl Rule for AriaRule {
     fn reset(&mut self) {
         self.pending_activedescendants.clear();
         self.misc_state = AriaMiscState::default();
+        self.owner_state = AriaOwnerState::default();
     }
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
@@ -54,9 +58,11 @@ impl Rule for AriaRule {
         validate_naming_rules(tag, elem_name, &mut msgs);
         validate_attributes(tag, elem_name, &mut msgs);
         validate_misc_aria_patterns(ctx, tag, elem_name, &mut self.misc_state, &mut msgs);
-        if is_html_element(ctx, tag) {
+        let is_html = is_html_element(ctx, tag);
+        if is_html {
             validate_deprecated_attributes(ctx, tag, &mut msgs);
         }
+        self.owner_state.on_start_tag(ctx, tag, is_html, &mut msgs);
 
         msgs
     }
@@ -75,6 +81,7 @@ impl Rule for AriaRule {
                 ));
             }
         }
+        self.owner_state.on_finish(&mut msgs);
         if self.misc_state.tab_count > 0 && self.misc_state.tabpanel_count == 0 {
             msgs.push(VNuMessage::error(
                 "Every active “role=tab” element must have a corresponding “role=tabpanel” element.",
