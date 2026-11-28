@@ -47,6 +47,11 @@ pub fn is_html_position(ancestors: &[ElementContext]) -> bool {
     true
 }
 
+/// Whether `ancestors[i]` is an HTML element, given the elements above it.
+pub fn is_html_ancestor(ancestors: &[ElementContext], i: usize) -> bool {
+    !matches!(ancestors[i].name.as_str(), "svg" | "math") && is_html_position(&ancestors[..i])
+}
+
 fn simple_implicit_role(name: &str) -> Option<&'static str> {
     Some(match name {
         "address" | "details" | "fieldset" | "hgroup" | "optgroup" => "group",
@@ -185,17 +190,20 @@ pub fn implicit_role(
     }
 }
 
-/// The element's role: its first role token, or else for an HTML element its
-/// implicit role.
+/// The role of an HTML element: its first role token, or else its implicit
+/// role. Java parses role tokens only for HTML elements, so this is `None`
+/// for any other element.
 pub fn element_role(
     tag: &ElementContext,
     is_html: bool,
     ancestors: &[ElementContext],
     parent: Option<&ElementContext>,
 ) -> Option<String> {
+    if !is_html {
+        return None;
+    }
     match stack_first_role(tag) {
         Some(r) if !r.is_empty() => Some(r),
-        _ if is_html => implicit_role(tag, ancestors, parent).map(str::to_string),
-        _ => None,
+        _ => implicit_role(tag, ancestors, parent).map(str::to_string),
     }
 }

@@ -1,7 +1,7 @@
 //! Required owner roles (Assertions.java `REQUIRED_ROLE_ANCESTOR_BY_DESCENDANT`,
 //! `needsAriaOwner` and `ariaOwnsIdsByRole`).
 
-use super::implicit_role::{element_role, first_role_token, is_html_position};
+use super::implicit_role::{element_role, first_role_token, is_html_ancestor};
 use crate::context::{ElementContext, ValidationContext};
 use std::collections::{HashMap, HashSet};
 use vnu_core::VNuMessage;
@@ -147,9 +147,7 @@ impl AriaOwnerState {
                     return true;
                 }
                 // Java keeps no name on the stack for a non-HTML element.
-                let html =
-                    !matches!(a.name.as_str(), "svg" | "math") && is_html_position(&ancestors[..i]);
-                html && name_has_implicit_role(&a.name, owner)
+                is_html_ancestor(ancestors, i) && name_has_implicit_role(&a.name, owner)
             })
         })
     }
