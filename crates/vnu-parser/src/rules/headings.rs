@@ -37,6 +37,7 @@ impl Rule for HeadingsRule {
             && (b'1'..=b'6').contains(&n.as_bytes()[1]))
             || n.eq_ignore_ascii_case("article")
             || n.eq_ignore_ascii_case("section")
+            || (self.current_heading.is_some() && n.eq_ignore_ascii_case("img"))
     }
 
     fn on_start_tag(&mut self, _ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
@@ -88,8 +89,10 @@ impl Rule for HeadingsRule {
                 has_content: false,
             });
         } else if let Some(ref mut capture) = self.current_heading {
-            // Child element inside heading provides content (e.g. <img>)
-            capture.has_content = true;
+            // Only an `img` with a non-empty `alt` gives a heading content.
+            if name_lower == "img" && tag.get_attr("alt").is_some_and(|alt| !alt.is_empty()) {
+                capture.has_content = true;
+            }
         }
 
         msgs
