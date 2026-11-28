@@ -243,6 +243,8 @@ pub struct TreeBuilder {
     halted: bool,
     record_events: bool,
     messages: Vec<VNuMessage>,
+    /// Java reports these after the checkers saw the element the tag created.
+    after_events: Vec<VNuMessage>,
     events: Vec<TreeEvent>,
 }
 
@@ -268,6 +270,7 @@ impl Default for TreeBuilder {
             halted: false,
             record_events: false,
             messages: Vec::new(),
+            after_events: Vec::new(),
             events: Vec::new(),
         }
     }
@@ -289,6 +292,11 @@ impl TreeBuilder {
         if !self.messages.is_empty() {
             out.append(&mut self.messages);
         }
+    }
+
+    /// Moves the errors that follow the replayed element events into `out`.
+    pub fn take_after_events(&mut self, out: &mut Vec<VNuMessage>) {
+        out.append(&mut self.after_events);
     }
 
     /// Moves the recorded element pushes and pops into `out`.

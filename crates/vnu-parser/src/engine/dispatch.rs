@@ -327,6 +327,7 @@ impl<'a> StreamingValidator<'a> {
                 self.ctx.id_to_tag.insert(id.to_string(), name_str);
             }
             self.replay_tree_events(line, col);
+            self.tree.take_after_events(&mut self.messages);
             return if self.halted() { None } else { state };
         }
         // XHTML and SVG: the hand-made stack below stands in for the XML parser.
