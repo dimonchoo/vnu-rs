@@ -57,7 +57,6 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
     rules.extend(vec![
         Box::new(HeadTitleRule::default()) as Box<dyn Rule>,
         Box::new(MediaRule::default()),
-        Box::new(ImgAltRule),
         Box::new(HyperlinksRule),
         Box::new(NestingRule::default()),
         Box::new(DuplicateIdRule::default()),
@@ -66,6 +65,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(SelectRule::default()),
         Box::new(LabelRule::default()),
         Box::new(DatatypesRule::default()),
+        Box::new(ImgAltRule),
         Box::new(TimeTextRule::default()),
         Box::new(ObsoleteRule),
         Box::new(ScriptingRule::default()),
