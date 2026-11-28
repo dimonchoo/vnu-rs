@@ -10,7 +10,11 @@ use vnu_core::VNuMessage;
 fn stamp(msgs: &mut [VNuMessage], stamped: &mut usize, line_index: &LineIndex, offset: usize) {
     if *stamped < msgs.len() {
         let loc = line_index.location(offset);
-        for m in &mut msgs[*stamped..] {
+        // A message with no first position was placed where it was found.
+        for m in msgs[*stamped..]
+            .iter_mut()
+            .filter(|m| m.first_line.is_some())
+        {
             m.first_line = Some(loc.line);
             m.last_line = Some(loc.line);
             m.first_column = Some(loc.col);
@@ -133,7 +137,7 @@ pub fn scan_syntax(src: &str, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>
                 }
             }
 
-            let advanced = tags::handle_tag_open(bytes, i, src, msgs).max(1);
+            let advanced = tags::handle_tag_open(bytes, i, src, line_index, msgs).max(1);
             if let Some(name) = raw_text_start_tag(bytes, i) {
                 // Script and style source is not markup. A "<" inside it is not a tag.
                 i = raw_element_end(bytes, i + advanced, name);

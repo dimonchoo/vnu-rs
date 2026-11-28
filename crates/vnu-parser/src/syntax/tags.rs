@@ -1,6 +1,13 @@
+use crate::context::LineIndex;
 use vnu_core::VNuMessage;
 
-pub fn handle_tag_open(bytes: &[u8], idx: usize, src: &str, msgs: &mut Vec<VNuMessage>) -> usize {
+pub fn handle_tag_open(
+    bytes: &[u8],
+    idx: usize,
+    src: &str,
+    line_index: &LineIndex,
+    msgs: &mut Vec<VNuMessage>,
+) -> usize {
     if idx + 1 >= bytes.len() {
         return 1;
     }
@@ -52,7 +59,7 @@ pub fn handle_tag_open(bytes: &[u8], idx: usize, src: &str, msgs: &mut Vec<VNuMe
         return 2;
     }
 
-    scan_start_tag(bytes, idx, src, msgs)
+    scan_start_tag(bytes, idx, src, line_index, msgs)
 }
 
 fn handle_end_tag(bytes: &[u8], idx: usize, msgs: &mut Vec<VNuMessage>) -> usize {
@@ -120,7 +127,13 @@ fn is_space(b: u8) -> bool {
 /// Scans the start tag at `idx` (`<` followed by a letter) like Java's tokenizer and
 /// returns its length. Reports the attribute errors, duplicate attributes and the
 /// end-of-file errors inside the tag.
-fn scan_start_tag(bytes: &[u8], idx: usize, src: &str, msgs: &mut Vec<VNuMessage>) -> usize {
+fn scan_start_tag(
+    bytes: &[u8],
+    idx: usize,
+    src: &str,
+    line_index: &LineIndex,
+    msgs: &mut Vec<VNuMessage>,
+) -> usize {
     use TagState::*;
 
     let len = bytes.len();
@@ -138,14 +151,19 @@ fn scan_start_tag(bytes: &[u8], idx: usize, src: &str, msgs: &mut Vec<VNuMessage
                 .iter()
                 .any(|&(s, e)| bytes[s..e].eq_ignore_ascii_case(name))
             {
-                msgs.push(VNuMessage::error(
+                // Java reports it where the name ends, with no first position.
+                let loc = line_index.location(end);
+                let mut msg = VNuMessage::error(
                     format!(
                         "Duplicate attribute “{}”.",
                         String::from_utf8_lossy(name).to_ascii_lowercase()
                     ),
-                    1,
-                    1,
-                ));
+                    loc.line,
+                    loc.col,
+                );
+                msg.first_line = None;
+                msg.first_column = None;
+                msgs.push(msg);
             } else {
                 names.push((start, end));
             }
