@@ -65,7 +65,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(SelectRule::default()),
         Box::new(LabelRule::default()),
         Box::new(DatatypesRule::default()),
-        Box::new(ImgAltRule),
+        Box::new(ImgAltRule::default()),
         Box::new(TimeTextRule::default()),
         Box::new(ObsoleteRule),
         Box::new(ScriptingRule::default()),
