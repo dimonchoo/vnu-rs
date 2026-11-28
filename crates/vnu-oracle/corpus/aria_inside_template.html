@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>ARIA inside template</title></head>
+<body>
+<template>
+<details><summary role="button">Close</summary></details>
+<x-copy aria-label="Copy">c</x-copy>
+<span aria-label="x">y</span>
+</template>
+<details><summary role="button">Open</summary></details>
+<span aria-label="x">y</span>
+</body>
+</html>

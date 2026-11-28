@@ -57,6 +57,10 @@ impl Rule for AriaRule {
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
+        // Java `Assertions` skips everything inside `template`.
+        if ctx.is_descendant_of("template") {
+            return msgs;
+        }
         let elem_name = &tag.name;
 
         if let Some(target_id) = tag.get_attr("aria-activedescendant") {
@@ -86,11 +90,14 @@ impl Rule for AriaRule {
     fn on_end_tag(
         &mut self,
         ctx: &ValidationContext,
-        _name: &str,
+        name: &str,
         _line: usize,
         _col: usize,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
+        if !name.eq_ignore_ascii_case("template") && ctx.is_descendant_of("template") {
+            return msgs;
+        }
         self.active_descendant_state.on_end_tag(ctx, &mut msgs);
         msgs
     }
