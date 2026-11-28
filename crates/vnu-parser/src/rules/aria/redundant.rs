@@ -1,178 +1,169 @@
+use super::implicit_role::is_html_element;
 use crate::context::{ElementContext, ValidationContext};
 use vnu_core::VNuMessage;
 
-pub fn validate_redundant_roles(
+/// Java `ELEMENTS_WITH_IMPLICIT_ROLE`.
+const ELEMENTS_WITH_IMPLICIT_ROLE: &[(&str, &str)] = &[
+    ("article", "article"),
+    ("aside", "complementary"),
+    ("body", "document"),
+    ("button", "button"),
+    ("datalist", "listbox"),
+    ("dd", "definition"),
+    ("details", "group"),
+    ("dialog", "dialog"),
+    ("dfn", "term"),
+    ("dt", "term"),
+    ("fieldset", "group"),
+    ("figure", "figure"),
+    ("form", "form"),
+    ("h1", "heading"),
+    ("h2", "heading"),
+    ("h3", "heading"),
+    ("h4", "heading"),
+    ("h5", "heading"),
+    ("h6", "heading"),
+    ("hr", "separator"),
+    ("img", "img"),
+    ("li", "listitem"),
+    ("link", "link"),
+    ("main", "main"),
+    ("nav", "navigation"),
+    ("ol", "list"),
+    ("output", "status"),
+    ("progress", "progressbar"),
+    ("section", "region"),
+    ("summary", "button"),
+    ("s", "deletion"),
+    ("table", "table"),
+    ("tbody", "rowgroup"),
+    ("textarea", "textbox"),
+    ("tfoot", "rowgroup"),
+    ("thead", "rowgroup"),
+    ("td", "cell"),
+    ("tr", "row"),
+    ("ul", "list"),
+];
+
+/// Java `ELEMENTS_THAT_NEVER_NEED_ROLE`.
+const ELEMENTS_THAT_NEVER_NEED_ROLE: &[(&str, &str)] = &[
+    ("body", "document"),
+    ("datalist", "listbox"),
+    ("details", "group"),
+    ("form", "form"),
+    ("main", "main"),
+    ("meter", "progressbar"),
+    ("nav", "navigation"),
+    ("option", "option"),
+    ("optgroup", "group"),
+    ("progress", "progressbar"),
+    ("summary", "button"),
+    ("textarea", "textbox"),
+];
+
+/// Java `INPUT_TYPES_WITH_IMPLICIT_ROLE`.
+const INPUT_TYPES_WITH_IMPLICIT_ROLE: &[(&str, &str)] = &[
+    ("button", "button"),
+    ("checkbox", "checkbox"),
+    ("image", "button"),
+    ("number", "spinbutton"),
+    ("radio", "radio"),
+    ("range", "slider"),
+    ("reset", "button"),
+    ("submit", "button"),
+];
+
+fn lookup(map: &[(&str, &'static str)], key: &str) -> Option<&'static str> {
+    map.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+}
+
+/// Java `Assertions.startElement`: the "role is unnecessary" chain, which
+/// compares the whole `role` value, case-sensitively.
+pub fn validate_unnecessary_role(
     ctx: &ValidationContext,
+    tag: &ElementContext,
+    msgs: &mut Vec<VNuMessage>,
+) {
+    if !is_html_element(ctx, tag) {
+        return;
+    }
+    let Some(role) = tag.get_attr("role") else {
+        return;
+    };
+    let name = tag.name.to_ascii_lowercase();
+    let name = name.as_str();
+    let in_sectioning = ["article", "aside", "main", "nav", "section"]
+        .iter()
+        .any(|section| ctx.is_descendant_of(section));
+    let mut warn = |text: String| msgs.push(VNuMessage::warning(text, tag.line, tag.col));
+    if name == "header" && role == "banner" && !in_sectioning {
+        warn("The “banner” role is unnecessary for element “header”.".to_string());
+    } else if name == "footer" && role == "contentinfo" && !in_sectioning {
+        warn("The “contentinfo” role is unnecessary for element “footer”.".to_string());
+    } else if lookup(ELEMENTS_WITH_IMPLICIT_ROLE, name) == Some(role) {
+        if !(name == "img" && tag.get_attr("alt") == Some("")) {
+            warn(format!(
+                "The “{role}” role is unnecessary for element “{name}”."
+            ));
+        }
+    } else if name == "th" && (role == "columnheader" || role == "rowheader") {
+        warn(format!(
+            "The “{role}” role is unnecessary for element “th”."
+        ));
+    } else if lookup(ELEMENTS_THAT_NEVER_NEED_ROLE, name) == Some(role) {
+        warn(format!(
+            "Element “{name}” does not need a “role” attribute."
+        ));
+    } else if name == "input" {
+        let input_type = tag
+            .get_attr("type")
+            .map_or_else(|| "text".to_string(), |t| t.to_lowercase());
+        let input_type = input_type.as_str();
+        if lookup(INPUT_TYPES_WITH_IMPLICIT_ROLE, input_type) == Some(role) {
+            warn(format!(
+                "The “{role}” role is unnecessary for element “input” whose type is “{input_type}”."
+            ));
+        } else if matches!(input_type, "email" | "search" | "tel" | "text" | "url") {
+            if !tag.has_attr("list") {
+                if role == "textbox" && input_type != "search" {
+                    warn(format!(
+                        "The “textbox” role is unnecessary for an “input” element that has no “list” attribute and whose type is “{input_type}”."
+                    ));
+                }
+                if role == "searchbox" && input_type == "search" {
+                    warn(format!(
+                        "The “searchbox” role is unnecessary for an “input” element that has no “list” attribute and whose type is “{input_type}”."
+                    ));
+                }
+            } else if role == "combobox" {
+                warn(format!(
+                    "The “combobox” role is unnecessary for an “input” element that has a “list” attribute and whose type is “{input_type}”."
+                ));
+            }
+        }
+    } else if tag.has_attr("href") && role == "link" && matches!(name, "a" | "area" | "link") {
+        warn(format!(
+            "The “link” role is unnecessary for element “{name}” with attribute “href”."
+        ));
+    } else if name == "menu" && role == "toolbar" && tag.get_attr("type") == Some("toolbar") {
+        warn(
+            "The “toolbar” role is unnecessary for element “menu” whose type is “toolbar”."
+                .to_string(),
+        );
+    }
+}
+
+pub fn validate_redundant_roles(
     tag: &ElementContext,
     elem_name: &str,
     roles: &[&str],
     msgs: &mut Vec<VNuMessage>,
 ) {
-    // Inside a sectioning element, header and footer have no landmark role.
-    let in_sectioning = ["article", "aside", "main", "nav", "section"]
-        .iter()
-        .any(|name| ctx.is_descendant_of(name));
     for &r in roles {
         match elem_name {
-            "article" if r.eq_ignore_ascii_case("article") => {
-                msgs.push(VNuMessage::warning(
-                    "The “article” role is unnecessary for element “article”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "aside" if r.eq_ignore_ascii_case("complementary") => {
-                msgs.push(VNuMessage::warning(
-                    "The “complementary” role is unnecessary for element “aside”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "dd" if r.eq_ignore_ascii_case("definition") => {
-                msgs.push(VNuMessage::warning(
-                    "The “definition” role is unnecessary for element “dd”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "details" if r.eq_ignore_ascii_case("group") => {
-                msgs.push(VNuMessage::warning(
-                    "The “group” role is unnecessary for element “details”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "dialog" if r.eq_ignore_ascii_case("dialog") => {
-                msgs.push(VNuMessage::warning(
-                    "The “dialog” role is unnecessary for element “dialog”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "dt" if r.eq_ignore_ascii_case("term") => {
-                msgs.push(VNuMessage::warning(
-                    "The “term” role is unnecessary for element “dt”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "figure" if r.eq_ignore_ascii_case("figure") => {
-                msgs.push(VNuMessage::warning(
-                    "The “figure” role is unnecessary for element “figure”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "footer" if r.eq_ignore_ascii_case("contentinfo") && !in_sectioning => {
-                msgs.push(VNuMessage::warning(
-                    "The “contentinfo” role is unnecessary for element “footer”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "form" if r.eq_ignore_ascii_case("form") => {
-                msgs.push(VNuMessage::warning(
-                    "The “form” role is unnecessary for element “form”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "header" if r.eq_ignore_ascii_case("banner") && !in_sectioning => {
-                msgs.push(VNuMessage::warning(
-                    "The “banner” role is unnecessary for element “header”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "hr" if r.eq_ignore_ascii_case("separator") => {
-                msgs.push(VNuMessage::warning(
-                    "The “separator” role is unnecessary for element “hr”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "img" if r.eq_ignore_ascii_case("img") => {
-                msgs.push(VNuMessage::warning(
-                    "The “img” role is unnecessary for element “img”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "input"
-                if r.eq_ignore_ascii_case("spinbutton") && tag.has_attr_val("type", "number") =>
-            {
-                msgs.push(VNuMessage::warning(
-                    "The “spinbutton” role is unnecessary for element “input” whose type is “number”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "li" if r.eq_ignore_ascii_case("listitem") => {
-                msgs.push(VNuMessage::warning(
-                    "The “listitem” role is unnecessary for element “li”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "main" if r.eq_ignore_ascii_case("main") => {
-                msgs.push(VNuMessage::warning(
-                    "The “main” role is unnecessary for element “main”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "output" if r.eq_ignore_ascii_case("status") => {
-                msgs.push(VNuMessage::warning(
-                    "The “status” role is unnecessary for element “output”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "progress" if r.eq_ignore_ascii_case("progressbar") => {
-                msgs.push(VNuMessage::warning(
-                    "The “progressbar” role is unnecessary for element “progress”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "section" if r.eq_ignore_ascii_case("region") => {
-                msgs.push(VNuMessage::warning(
-                    "The “region” role is unnecessary for element “section”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "table" if r.eq_ignore_ascii_case("table") => {
-                msgs.push(VNuMessage::warning(
-                    "The “table” role is unnecessary for element “table”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "ul" if r.eq_ignore_ascii_case("list") => {
-                msgs.push(VNuMessage::warning(
-                    "The “list” role is unnecessary for element “ul”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
             "math" => {
                 msgs.push(VNuMessage::warning(
                     "Element “math” does not need a “role” attribute.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "nav" if r.eq_ignore_ascii_case("navigation") => {
-                msgs.push(VNuMessage::warning(
-                    "The “navigation” role is unnecessary for element “nav”.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "s" if r.eq_ignore_ascii_case("deletion") => {
-                msgs.push(VNuMessage::warning(
-                    "The “deletion” role is unnecessary for element “s”.",
                     tag.line,
                     tag.col,
                 ));

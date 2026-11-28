@@ -28,7 +28,7 @@ use implicit_role::is_html_element;
 use menu_children::MenuChildState;
 use misc_patterns::{AriaMiscState, validate_misc_aria_patterns};
 use owners::AriaOwnerState;
-use roles_validation::{validate_roles, validate_unnecessary_roles};
+use roles_validation::validate_roles;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -69,7 +69,6 @@ impl Rule for AriaRule {
         }
 
         validate_roles(tag, elem_name, &mut msgs);
-        validate_unnecessary_roles(tag, elem_name, &mut msgs);
         validate_descendant_constraints(ctx, tag, elem_name, &mut msgs);
         validate_naming_rules(tag, elem_name, &mut msgs);
         validate_attributes(tag, elem_name, &mut msgs);

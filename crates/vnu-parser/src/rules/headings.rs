@@ -8,7 +8,8 @@ pub struct HeadingsRule {
     section_stack: Vec<(String, bool, usize, usize)>,
     current_heading: Option<HeadingCapture>,
     has_level_1: bool,
-    heading_count: usize,
+    /// Java reports the missing level 1 at the first heading.
+    first_heading: Option<(usize, usize)>,
     last_heading: Option<(String, usize)>,
 }
 
@@ -27,7 +28,7 @@ impl Rule for HeadingsRule {
         self.section_stack.clear();
         self.current_heading = None;
         self.has_level_1 = false;
-        self.heading_count = 0;
+        self.first_heading = None;
         self.last_heading = None;
     }
 
@@ -66,7 +67,7 @@ impl Rule for HeadingsRule {
         };
 
         if let Some(level) = heading_level {
-            self.heading_count += 1;
+            self.first_heading.get_or_insert((tag.line, tag.col));
             if level == 1 {
                 self.has_level_1 = true;
             }
@@ -172,11 +173,11 @@ impl Rule for HeadingsRule {
 
     fn on_finish(&mut self, _ctx: &ValidationContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
-        if self.heading_count > 0 && !self.has_level_1 {
+        if let Some((line, col)) = self.first_heading.filter(|_| !self.has_level_1) {
             msgs.push(VNuMessage::warning(
                 "This document has heading elements but none of them has a computed heading level of 1.",
-                1,
-                1,
+                line,
+                col,
             ));
         }
         msgs
