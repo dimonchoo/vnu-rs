@@ -1523,6 +1523,9 @@ dependencies = [
 [[package]]
 name = "vnu-relaxng"
 version = "0.1.0"
+dependencies = [
+ "regex",
+]
 
 [[package]]
 name = "want"

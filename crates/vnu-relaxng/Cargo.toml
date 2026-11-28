@@ -6,3 +6,4 @@ license.workspace = true
 description = "Port of Jing's RELAX NG derivative validator and compact-syntax schema builder"
 
 [dependencies]
+regex.workspace = true
