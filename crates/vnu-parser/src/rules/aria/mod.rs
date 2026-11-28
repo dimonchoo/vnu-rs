@@ -1,3 +1,4 @@
+pub mod activedescendant;
 pub mod attributes_validation;
 pub mod context_roles;
 pub mod deprecated_attributes;
@@ -17,6 +18,7 @@ pub mod roles_validation;
 
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use activedescendant::ActiveDescendantState;
 use attributes_validation::{
     validate_attributes, validate_descendant_constraints, validate_naming_rules,
 };
@@ -36,6 +38,7 @@ pub struct AriaRule {
     owner_state: AriaOwnerState,
     menu_state: MenuChildState,
     id_state: AriaIdState,
+    active_descendant_state: ActiveDescendantState,
 }
 
 impl Rule for AriaRule {
@@ -49,6 +52,7 @@ impl Rule for AriaRule {
         self.owner_state = AriaOwnerState::default();
         self.menu_state = MenuChildState::default();
         self.id_state = AriaIdState::default();
+        self.active_descendant_state = ActiveDescendantState::default();
     }
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
@@ -73,7 +77,21 @@ impl Rule for AriaRule {
         self.owner_state.on_start_tag(ctx, tag, is_html, &mut msgs);
         self.menu_state.on_start_tag(ctx, tag, is_html, &mut msgs);
         self.id_state.on_start_tag(ctx, tag, is_html);
+        self.active_descendant_state
+            .on_start_tag(ctx, tag, is_html, &mut msgs);
 
+        msgs
+    }
+
+    fn on_end_tag(
+        &mut self,
+        ctx: &ValidationContext,
+        _name: &str,
+        _line: usize,
+        _col: usize,
+    ) -> Vec<VNuMessage> {
+        let mut msgs = Vec::new();
+        self.active_descendant_state.on_end_tag(ctx, &mut msgs);
         msgs
     }
 
@@ -92,6 +110,8 @@ impl Rule for AriaRule {
             }
         }
         self.menu_state.on_finish(&self.id_state, &mut msgs);
+        self.active_descendant_state
+            .on_finish(&self.id_state, &mut msgs);
         self.owner_state.on_finish(&mut msgs);
         if self.misc_state.tab_count > 0 && self.misc_state.tabpanel_count == 0 {
             msgs.push(VNuMessage::error(
