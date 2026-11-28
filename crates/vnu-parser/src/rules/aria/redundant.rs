@@ -1,12 +1,17 @@
-use crate::context::ElementContext;
+use crate::context::{ElementContext, ValidationContext};
 use vnu_core::VNuMessage;
 
 pub fn validate_redundant_roles(
+    ctx: &ValidationContext,
     tag: &ElementContext,
     elem_name: &str,
     roles: &[&str],
     msgs: &mut Vec<VNuMessage>,
 ) {
+    // Inside a sectioning element, header and footer have no landmark role.
+    let in_sectioning = ["article", "aside", "main", "nav", "section"]
+        .iter()
+        .any(|name| ctx.is_descendant_of(name));
     for &r in roles {
         match elem_name {
             "article" if r.eq_ignore_ascii_case("article") => {
@@ -58,7 +63,7 @@ pub fn validate_redundant_roles(
                     tag.col,
                 ));
             }
-            "footer" if r.eq_ignore_ascii_case("contentinfo") => {
+            "footer" if r.eq_ignore_ascii_case("contentinfo") && !in_sectioning => {
                 msgs.push(VNuMessage::warning(
                     "The “contentinfo” role is unnecessary for element “footer”.",
                     tag.line,
@@ -72,7 +77,7 @@ pub fn validate_redundant_roles(
                     tag.col,
                 ));
             }
-            "header" if r.eq_ignore_ascii_case("banner") => {
+            "header" if r.eq_ignore_ascii_case("banner") && !in_sectioning => {
                 msgs.push(VNuMessage::warning(
                     "The “banner” role is unnecessary for element “header”.",
                     tag.line,
