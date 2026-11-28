@@ -1,5 +1,6 @@
 pub mod body_scope;
 pub mod css_validator;
+pub mod pseudo_elements;
 pub mod tokenizer;
 
 use self::css_validator::CssValidator;

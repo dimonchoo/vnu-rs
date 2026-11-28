@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset=utf-8>
+<title>Functional pseudo-elements</title>
+<style>
+::highlight(search-result) { color: red; }
+::highlight(/* a comment */ \31 st-result) { color: red; }
+x-widget::part(label icon):hover { color: blue; }
+x-widget::part(main\ label) { color: blue; }
+select::picker(s\65lect) { border: none; }
+.carousel::scroll-button(inline-end) { content: ">"; }
+::view-transition-new(*.card) { animation-duration: 1s; }
+::view-transition-image-pair(.card.wide) { isolation: auto; }
+p::-webkit-foo(a) { color: red; }
+::highlight(\64 efault) { color: red; }
+::highlight(search/**/result) { color: red; }
+x-widget::part() { color: blue; }
+p::part(a b), q::nonsense(x) { color: red; }
+.carousel::scroll-button(sideways) { content: ""; }
+::view-transition-old(.a .b) { animation-duration: 1s; }
+::highlight("x") { color: red; }
+@media screen { p::part(1x) { color: red; } }
+</style>
+</head>
+<body>
+</body>
+</html>
