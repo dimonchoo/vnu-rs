@@ -85,7 +85,7 @@ impl Rule for TablesRule {
         } else if tag_name.eq_ignore_ascii_case("tbody") {
             self.model.exit_tbody(line, col, &mut msgs);
         } else if tag_name.eq_ignore_ascii_case("table") {
-            self.model.exit_table(line, col, &mut msgs);
+            self.model.exit_table(&mut msgs);
         }
         msgs
     }
@@ -141,8 +141,12 @@ impl TablesRule {
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or(1);
 
-        if name_lower == "col" || (name_lower == "colgroup" && tag.has_attr("span")) {
-            self.model.add_column_markup(span_val);
+        if name_lower == "col" {
+            self.model
+                .add_column_markup("col", span_val, tag.line, tag.col);
+        } else if name_lower == "colgroup" && tag.has_attr("span") {
+            self.model
+                .add_column_markup("colgroup", span_val, tag.line, tag.col);
         }
 
         if let Some(span) = tag.get_attr("span") {
@@ -216,8 +220,14 @@ impl TablesRule {
         }
 
         if !has_span_error {
-            self.model
-                .place_cell(colspan, rowspan, tag.line, tag.col, msgs);
+            self.model.place_cell(
+                if name_lower == "th" { "th" } else { "td" },
+                colspan,
+                rowspan,
+                tag.line,
+                tag.col,
+                msgs,
+            );
         }
 
         if name_lower == "td" && tag.has_attr("role") {

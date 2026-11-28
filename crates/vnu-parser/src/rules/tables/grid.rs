@@ -8,6 +8,15 @@ pub struct TableGridModel {
     pub finished_table_th_ids: HashMap<usize, HashSet<String>>,
 }
 
+/// Java `ColumnRange`: 0-based columns `left..right` established by `element`.
+pub struct ColumnRange {
+    element: &'static str,
+    left: usize,
+    right: usize,
+    line: usize,
+    col: usize,
+}
+
 #[derive(Default)]
 pub struct TableScope {
     pub table_index: usize,
@@ -20,8 +29,12 @@ pub struct TableScope {
     pub active_row_group: Option<String>,
     pub row_group_row_count: usize,
     pub max_row_span_in_group: usize,
-    pub columns_with_starting_cells: HashSet<usize>,
-    pub max_column_reached: usize,
+    /// Java `Table` column ranges no cell begins in yet, in column order.
+    pub col_ranges: Vec<ColumnRange>,
+    /// Java `realColumnCount`.
+    pub real_column_count: usize,
+    /// Java `currentColRange`: index into `col_ranges`, reset at each row.
+    pub current_col_range: usize,
     pub grid: HashMap<(usize, usize), bool>,
     pub next_free_col_by_row: HashMap<usize, usize>,
     pub overlap_emitted: bool,
@@ -48,9 +61,25 @@ impl TableGridModel {
         }
     }
 
-    pub fn add_column_markup(&mut self, span_val: usize) {
+    pub fn add_column_markup(
+        &mut self,
+        element: &'static str,
+        span_val: usize,
+        line: usize,
+        col: usize,
+    ) {
         if let Some(active) = self.table_stack.last_mut() {
-            *active.columns_established_by_markup.get_or_insert(0) += span_val;
+            let left = *active.columns_established_by_markup.get_or_insert(0);
+            let right = left + span_val;
+            active.columns_established_by_markup = Some(right);
+            active.col_ranges.push(ColumnRange {
+                element,
+                left,
+                right,
+                line,
+                col,
+            });
+            active.real_column_count = right;
         }
     }
 
@@ -78,11 +107,13 @@ impl TableGridModel {
             active.row_group_row_count += 1;
             active.current_row_columns = 0;
             active.current_row_has_cells = false;
+            active.current_col_range = 0;
         }
     }
 
     pub fn place_cell(
         &mut self,
+        element: &'static str,
         colspan: usize,
         rowspan: usize,
         line: usize,
@@ -156,10 +187,9 @@ impl TableGridModel {
             }
         }
 
-        active.columns_with_starting_cells.insert(c);
         // Java `RowGroup.insertionPoint`: the right edge of the last cell.
         active.current_row_columns = c + colspan.max(1) - 1;
-        active.max_column_reached = active.max_column_reached.max(c + colspan - 1);
+        active.note_cell_columns(element, c - 1, c - 1 + colspan.max(1), line, col);
 
         if rowspan > 1 {
             active.max_row_span_in_group = active
@@ -257,64 +287,95 @@ impl TableGridModel {
         }
     }
 
-    pub fn exit_table(&mut self, line: usize, col: usize, msgs: &mut Vec<VNuMessage>) {
+    pub fn exit_table(&mut self, msgs: &mut Vec<VNuMessage>) {
         let Some(finished) = self.table_stack.pop() else {
             return;
         };
 
-        let max_c = finished.max_column_reached;
-        let mut empty_start = None;
-        for c in 1..=max_c {
-            if !finished.columns_with_starting_cells.contains(&c) {
-                if empty_start.is_none() {
-                    empty_start = Some(c);
-                }
-            } else if let Some(start) = empty_start.take() {
-                if start == c - 1 {
-                    msgs.push(VNuMessage::error(
-                        format!(
-                            "Table column {} established by element “td” has no cells beginning in it.",
-                            start
-                        ),
-                        line,
-                        col,
-                    ));
-                } else {
-                    msgs.push(VNuMessage::error(
-                        format!(
-                            "Table columns in range {}…{} established by element “td” have no cells beginning in them.",
-                            start,
-                            c - 1
-                        ),
-                        line,
-                        col,
-                    ));
-                }
-            }
-        }
-        if let Some(start) = empty_start {
-            if start == max_c {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "Table column {} established by element “td” has no cells beginning in it.",
-                        start
-                    ),
-                    line,
-                    col,
-                ));
+        for range in &finished.col_ranges {
+            let text = if range.left + 1 == range.right {
+                format!(
+                    "Table column {} established by element “{}” has no cells beginning in it.",
+                    range.right, range.element
+                )
             } else {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "Table columns in range {}…{} established by element “td” have no cells beginning in them.",
-                        start, max_c
-                    ),
-                    line,
-                    col,
-                ));
-            }
+                format!(
+                    "Table columns in range {}…{} established by element “{}” have no cells beginning in them.",
+                    range.left + 1,
+                    range.right,
+                    range.element
+                )
+            };
+            msgs.push(VNuMessage::error(text, range.line, range.col));
         }
 
         self.finished_table_th_ids
             .insert(finished.table_index, finished.th_ids);
+    }
+}
+
+impl TableScope {
+    /// Java `Table.cell`: a cell at 0-based columns `left..right` begins in
+    /// column `left`, and the columns it adds past the table's width form a
+    /// new range.
+    fn note_cell_columns(
+        &mut self,
+        element: &'static str,
+        left: usize,
+        right: usize,
+        line: usize,
+        col: usize,
+    ) {
+        if right > self.real_column_count {
+            let from = self.real_column_count;
+            self.real_column_count = right;
+            if left == from {
+                if left + 1 != right {
+                    self.col_ranges.push(ColumnRange {
+                        element,
+                        left: left + 1,
+                        right,
+                        line,
+                        col,
+                    });
+                }
+                return;
+            }
+            self.col_ranges.push(ColumnRange {
+                element,
+                left: from,
+                right,
+                line,
+                col,
+            });
+        }
+        while let Some(range) = self.col_ranges.get_mut(self.current_col_range) {
+            if left < range.left {
+                return;
+            }
+            if left >= range.right {
+                self.current_col_range += 1;
+                continue;
+            }
+            if range.left + 1 == range.right {
+                self.col_ranges.remove(self.current_col_range);
+            } else if left == range.left {
+                range.left += 1;
+            } else if left + 1 == range.right {
+                range.right -= 1;
+            } else {
+                let split = ColumnRange {
+                    element: range.element,
+                    left: left + 1,
+                    right: range.right,
+                    line: range.line,
+                    col: range.col,
+                };
+                range.right = left;
+                self.current_col_range += 1;
+                self.col_ranges.insert(self.current_col_range, split);
+            }
+            return;
+        }
     }
 }
