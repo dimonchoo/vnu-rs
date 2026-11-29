@@ -297,11 +297,11 @@ pub fn validate_media_attributes(
         }
 
         if el == "img" {
-            let sizes_auto_lazy = tag
+            // `sizes="auto"` without `srcset` is reported below unless the image is lazy.
+            let sizes_auto = tag
                 .get_attr("sizes")
-                .is_some_and(|s| s.trim().eq_ignore_ascii_case("auto"))
-                && tag.has_attr_val("loading", "lazy");
-            if has_sizes && !tag.has_attr("srcset") && !sizes_auto_lazy {
+                .is_some_and(|s| s.eq_ignore_ascii_case("auto"));
+            if has_sizes && !tag.has_attr("srcset") && !sizes_auto {
                 msgs.push(VNuMessage::error(
                     "The “sizes” attribute must only be specified if the “srcset” attribute is also specified.",
                     tag.line,

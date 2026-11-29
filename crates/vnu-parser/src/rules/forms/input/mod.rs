@@ -5,7 +5,7 @@ use super::types::VALID_INPUT_TYPES;
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use allowed::*;
-use values::validate_input_values;
+use values::{validate_autocomplete, validate_input_values};
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -24,14 +24,17 @@ impl Rule for InputRule {
         self.pending_forms.clear();
     }
 
-    fn on_start_tag(&mut self, _ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
+    fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         if !tag.name.eq_ignore_ascii_case("input") {
             return Vec::new();
         }
         let mut msgs = Vec::new();
+        // The schema checks the type-specific attributes and values in HTML
+        // documents; XHTML skips it.
+        let by_schema = !ctx.is_xhtml;
 
         let effective_type = super::types::effective_input_type(tag);
-        if let Some(t) = tag.get_attr("type") {
+        if let Some(t) = tag.get_attr("type").filter(|_| !by_schema) {
             let t_lower = t.to_ascii_lowercase();
             if !VALID_INPUT_TYPES.contains(&t_lower.as_str()) {
                 msgs.push(VNuMessage::error(
@@ -54,7 +57,7 @@ impl Rule for InputRule {
             }
         }
 
-        if effective_type == "image" && tag.get_attr("alt").is_none() {
+        if !by_schema && effective_type == "image" && tag.get_attr("alt").is_none() {
             msgs.push(VNuMessage::error(
                 "Element “input” is missing required attribute “alt”.",
                 tag.line,
@@ -90,7 +93,8 @@ impl Rule for InputRule {
             let attr_lower = attr.to_ascii_lowercase();
 
             // Layer 1 overrides
-            if effective_type == "hidden"
+            if !by_schema
+                && effective_type == "hidden"
                 && matches!(
                     attr_lower.as_str(),
                     "list"
@@ -114,7 +118,7 @@ impl Rule for InputRule {
                 continue;
             }
 
-            if matches!(effective_type, "number" | "range") && attr_lower == "size" {
+            if !by_schema && matches!(effective_type, "number" | "range") && attr_lower == "size" {
                 msgs.push(VNuMessage::error(
                     "Attribute “size” not allowed on element “input” at this point.",
                     tag.line,
@@ -143,7 +147,7 @@ impl Rule for InputRule {
                 continue;
             }
 
-            if !is_attr_allowed_for_type(&attr_lower, effective_type) {
+            if !by_schema && !is_attr_allowed_for_type(&attr_lower, effective_type) {
                 msgs.push(VNuMessage::error(
                     format!(
                         "Attribute “{}” not allowed on element “input” at this point.",
@@ -155,10 +159,10 @@ impl Rule for InputRule {
             }
         }
 
-        // Hidden input must not have aria-* attributes
+        // Hidden input must not have aria-* attributes other than aria-hidden
         if effective_type == "hidden" {
-            for (attr, _) in tag.attrs.iter() {
-                if attr.starts_with("aria-") {
+            for (attr, val) in tag.attrs.iter() {
+                if attr.starts_with("aria-") && attr != "aria-hidden" && !val.is_empty() {
                     msgs.push(VNuMessage::error(
                         "An “input” element with a “type” attribute whose value is “hidden” must not have any “aria-*” attributes.".to_string(),
                         tag.line,
@@ -182,7 +186,10 @@ impl Rule for InputRule {
         }
 
         // 3. Attribute values format validation
-        validate_input_values(tag, effective_type, &mut msgs);
+        if !by_schema {
+            validate_input_values(tag, effective_type, &mut msgs);
+        }
+        validate_autocomplete(tag, effective_type, &mut msgs);
 
         // 4. Track list and form references
         if let Some(list_id) = tag.get_attr("list") {

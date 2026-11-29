@@ -1508,7 +1508,9 @@ name = "vnu-parser"
 version = "0.1.0"
 dependencies = [
  "html5ever",
+ "idna",
  "memchr",
+ "regex",
  "serde",
  "serde_json",
  "tendril",
@@ -1521,6 +1523,9 @@ dependencies = [
 [[package]]
 name = "vnu-relaxng"
 version = "0.1.0"
+dependencies = [
+ "regex",
+]
 
 [[package]]
 name = "want"

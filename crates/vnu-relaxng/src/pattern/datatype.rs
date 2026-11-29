@@ -1,8 +1,11 @@
 //! `org.relaxng.datatype`: datatypes, datatype libraries and their errors, plus Jing's
-//! `BuiltinDatatypeLibrary` (`string` and `token` from the empty library URI).
+//! `BuiltinDatatypeLibrary` (`string` and `token` from the empty library URI), with the
+//! XSD types of `super::xsd`.
 //!
 //! A compiled schema refers to datatypes by [`DatatypeRef`] (library URI, type name and
 //! parameters); the validator asks a [`DatatypeLibraryFactory`] for the implementation.
+
+use super::xsd::XsdDatatype;
 
 pub const XML_SCHEMA_DATATYPES: &str = "http://www.w3.org/2001/XMLSchema-datatypes";
 
@@ -21,11 +24,14 @@ pub struct DatatypeRef {
     pub params: Vec<(String, String)>,
 }
 
-/// `org.relaxng.datatype.DatatypeException`. `warning` stands for v.Nu's
-/// `Html5DatatypeException.isWarning()`.
+/// `org.relaxng.datatype.DatatypeException`. `segments` and `warning` stand for v.Nu's
+/// `Html5DatatypeException.getSegments()` and `isWarning()`: the segments alternate
+/// between plain text and a literal (odd indexes), and are empty for exceptions that
+/// are not `Html5DatatypeException`s.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DatatypeException {
     pub message: Option<String>,
+    pub segments: Vec<String>,
     pub warning: bool,
 }
 
@@ -33,6 +39,7 @@ impl DatatypeException {
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: Some(message.into()),
+            segments: Vec::new(),
             warning: false,
         }
     }
@@ -132,25 +139,15 @@ impl DatatypeLibraryFactory for BuiltinDatatypeLibraryFactory {
         match (dt.library.as_str(), dt.name.as_str()) {
             ("", "string") => Box::new(StringDatatype),
             ("", "token") => Box::new(TokenDatatype),
-            (XML_SCHEMA_DATATYPES, "string") => Box::new(AnyStringDatatype),
-            (
-                XML_SCHEMA_DATATYPES,
-                "token" | "NMTOKEN" | "NCName" | "Name" | "language" | "anyURI" | "QName",
-            ) => Box::new(XsdTokenDatatype),
+            (XML_SCHEMA_DATATYPES, name) => {
+                // A facet this port cannot build (such as a regex with a block
+                // escape) is dropped rather than rejecting the literals.
+                match XsdDatatype::new(name, &dt.params).or_else(|| XsdDatatype::new(name, &[])) {
+                    Some(xsd) => Box::new(xsd),
+                    None => Box::new(AnyStringDatatype),
+                }
+            }
             _ => Box::new(AnyStringDatatype),
         }
-    }
-}
-
-/// XSD types whose values are whitespace-collapsed strings.
-struct XsdTokenDatatype;
-
-impl Datatype for XsdTokenDatatype {
-    fn check_valid(&self, _s: &str) -> Result<(), DatatypeException> {
-        Ok(())
-    }
-
-    fn create_value(&self, s: &str) -> Option<String> {
-        Some(normalize_whitespace(s))
     }
 }

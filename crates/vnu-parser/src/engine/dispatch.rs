@@ -1,6 +1,7 @@
 use crate::context::{DocumentMode, ElementContext, LineIndex, ValidationContext};
 use crate::engine::html_stack::{apply_implicit_closures, ensure_in_body_for_tag, is_void_element};
 use crate::engine::scan_policy::ScanPolicy;
+use crate::engine::tag_locator::TagLocator;
 use crate::engine::tree_adapter::TreeAdapter;
 use crate::rule::Rule;
 use crate::schema::relaxng::SchemaValidator;
@@ -8,6 +9,7 @@ use crate::schema::relaxng::messages::display_wording;
 use crate::treebuilder::{TokenizerState, TreeEvent};
 use html5ever::tokenizer::Doctype;
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use vnu_core::{MessageSubType, MessageType, VNuMessage};
 
@@ -24,11 +26,15 @@ pub struct StreamingValidator<'a> {
     pub normalizer: super::attribute_normalization::XhtmlAttributeNormalizer,
     tag_cursor_line: usize,
     tag_cursor_byte: usize,
+    tags: TagLocator<'a>,
     /// Tree construction and its parse errors, like nu htmlparser.
     tree: TreeAdapter,
     tree_events: Vec<TreeEvent>,
     /// RELAX NG validation of the tree the builder emits, like Jing behind v.Nu.
     pub schema: SchemaValidator,
+    /// The forbidden code points that occur literally in the source (at most a few
+    /// hundred distinct ones): characters from character references do not count.
+    forbidden_chars: BTreeSet<char>,
 }
 
 impl<'a> StreamingValidator<'a> {
@@ -57,6 +63,8 @@ impl<'a> StreamingValidator<'a> {
             normalizer,
             tag_cursor_line: 0,
             tag_cursor_byte: 0,
+            tags: TagLocator::new(source, line_index),
+            forbidden_chars: source.chars().filter(|&c| is_forbidden(c)).collect(),
             tree: TreeAdapter::default(),
             tree_events: Vec::new(),
             schema,
@@ -123,6 +131,7 @@ impl<'a> StreamingValidator<'a> {
                         line: start_line,
                         col: start_col,
                         byte_offset: self.line_index.line_offset(start_line),
+                        content_offset: self.tags.content_offset(start_line, start_col),
                     };
                     match elem.name.as_str() {
                         "head" => self.ctx.head_seen = true,
@@ -147,6 +156,8 @@ impl<'a> StreamingValidator<'a> {
                             .extend(rule.on_end_tag(&self.ctx, &name, line, col));
                     }
                     drop_duplicates(&mut self.messages, schema_from, rules_from);
+                    // Checks that wait for the end of an element report at its start tag.
+                    self.range_tag_messages(schema_from);
                     self.ctx.open_elements.pop();
                 }
             }
@@ -158,6 +169,30 @@ impl<'a> StreamingValidator<'a> {
         self.column_from_line(line, |snippet, from| {
             super::tag_column::find_tag(snippet, from, name, end_tag)
         })
+    }
+
+    /// Locates the start tag that ends on `end_line` and returns the line and byte
+    /// column of its `<`. Messages reported there get the tag's whole range, like
+    /// Java's, which spans from `<` to `>` even when the tag runs over several lines.
+    pub fn locate_start_tag(&mut self, end_line: usize, name: &str) -> (usize, usize) {
+        self.tags
+            .start_tag(end_line, name)
+            .unwrap_or_else(|| (end_line, self.column_for_tag(end_line, name, false)))
+    }
+
+    /// Byte column of the end tag that ends on `end_line`.
+    pub fn locate_end_tag(&mut self, end_line: usize, name: &str) -> usize {
+        self.tags
+            .end_tag(end_line, name)
+            .unwrap_or_else(|| self.column_for_tag(end_line, name, true))
+    }
+
+    pub fn skip_comment(&mut self, end_line: usize) {
+        self.tags.skip_comment(end_line);
+    }
+
+    fn range_tag_messages(&mut self, from: usize) {
+        self.tags.range_messages(&mut self.messages[from..]);
     }
 
     pub fn column_for_marker(&mut self, line: usize, marker: &str) -> usize {
@@ -212,6 +247,37 @@ impl<'a> StreamingValidator<'a> {
         if self.halted() {
             return None;
         }
+        // ErrorReportingTokenizer.checkChar for the attribute values, which the
+        // tokenizer reads before the tree builder and the schema see the tag. It
+        // sees the raw stream, so characters that only come from character
+        // references are skipped (approximated by "not in the source"). U+000B and
+        // the other C0 controls are reported by the syntax scan.
+        for (_, value) in &attrs {
+            for c in value.chars() {
+                let cp = c as u32;
+                if self.forbidden_chars.contains(&c) {
+                    self.messages.push(VNuMessage::error(
+                        format!("Forbidden code point U+{cp:04x}."),
+                        line,
+                        col,
+                    ));
+                }
+            }
+        }
+        let from = self.messages.len();
+        let state = self.start_tag_events(name_str, attrs, self_closing, line, col);
+        self.range_tag_messages(from);
+        state
+    }
+
+    fn start_tag_events(
+        &mut self,
+        name_str: String,
+        attrs: Vec<(String, String)>,
+        self_closing: bool,
+        line: usize,
+        col: usize,
+    ) -> Option<TokenizerState> {
         let byte_offset = self.line_index.line_offset(line);
         self.scan_policy
             .tracker
@@ -226,6 +292,7 @@ impl<'a> StreamingValidator<'a> {
             line,
             col,
             byte_offset,
+            content_offset: None,
         };
 
         if !self.first_tag_seen {
@@ -305,6 +372,7 @@ impl<'a> StreamingValidator<'a> {
                 self.ctx.id_to_tag.insert(id.to_string(), name_str);
             }
             self.replay_tree_events(line, col);
+            self.tree.take_after_events(&mut self.messages);
             return if self.halted() { None } else { state };
         }
         // XHTML and SVG: the hand-made stack below stands in for the XML parser.
@@ -354,6 +422,12 @@ impl<'a> StreamingValidator<'a> {
         if self.tree.active() {
             self.replay_tree_events(line, col);
         }
+        let from = self.messages.len();
+        self.end_tag_checks(name_str, line, col);
+        self.range_tag_messages(from);
+    }
+
+    fn end_tag_checks(&mut self, name_str: &str, line: usize, col: usize) {
         if self.halted() {
             return;
         }
@@ -383,7 +457,10 @@ impl<'a> StreamingValidator<'a> {
         }
         self.tree.characters(text, line, &mut self.messages);
         if self.tree.active() {
+            let from = self.messages.len();
             self.replay_tree_events(line, 1);
+            self.tags
+                .range_text_messages(line, &mut self.messages[from..]);
         }
         if self.halted() {
             return;
@@ -416,7 +493,9 @@ impl<'a> StreamingValidator<'a> {
         if self.halted() {
             return;
         }
-        let err_str = err.to_string();
+        // html5ever's own wording never matches Java's. The error only marks the
+        // document for the syntax rescan, which reports Java's messages.
+        let err_str: &str = &err;
         if self.ctx.is_xhtml
             && (err_str.contains("XML processing instruction in HTML")
                 || (err_str == "Bad character"
@@ -429,7 +508,6 @@ impl<'a> StreamingValidator<'a> {
             return;
         }
         self.scan_policy.tracker.on_parse_error();
-        self.messages.push(VNuMessage::error(err_str, line, 1));
     }
 
     pub fn finish(
@@ -447,9 +525,11 @@ impl<'a> StreamingValidator<'a> {
             self.replay_tree_events(end.line, end.col);
         }
         if !self.halted() {
+            let from = self.messages.len();
             for rule in &mut self.rules {
                 self.messages.extend(rule.on_finish(&self.ctx));
             }
+            self.range_tag_messages(from);
         }
 
         if let Some(unclosed) = self.ctx.open_elements.iter().find(|e| {
@@ -481,8 +561,9 @@ impl<'a> StreamingValidator<'a> {
 
 /// Drops the rule messages of one event (`messages[rules_from..]`) that repeat a
 /// schema message of the same event (`messages[schema_from..rules_from]`), in either
-/// of its wordings: the hand-written content-model rules still cover some of what
-/// the schema reports.
+/// of its wordings. The datatype rules leave HTML documents to the schema, but the
+/// content-model, ARIA, media and SVG rules still repeat some schema errors there.
+/// XHTML documents skip the schema, so this is a no-op for them.
 fn drop_duplicates(messages: &mut Vec<VNuMessage>, schema_from: usize, rules_from: usize) {
     if schema_from == rules_from || rules_from == messages.len() {
         return;
@@ -499,4 +580,13 @@ fn drop_duplicates(messages: &mut Vec<VNuMessage>, schema_from: usize, rules_fro
         }
     }
     messages.truncate(keep);
+}
+
+/// The code points `ErrorReportingTokenizer.checkChar` reports as forbidden, except
+/// the C0 controls (reported by the syntax scan).
+fn is_forbidden(c: char) -> bool {
+    let cp = c as u32;
+    (0x7f..=0x9f).contains(&cp)
+        || (0xfdd0..=0xfdef).contains(&cp)
+        || (cp <= 0xffff && cp & 0xfffe == 0xfffe)
 }

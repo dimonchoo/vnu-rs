@@ -273,7 +273,7 @@ mod tests {
         )));
         assert!(report.messages.iter().any(|m| {
             m.message
-                .contains("Bad value “invalid” for attribute “content” on element “meta”.")
+                .contains("Bad value “invalid” for attribute “content” on element “meta”: Expected a digit, but saw “i” instead.")
         }));
         assert!(report.messages.iter().any(|m| m.message.contains(
             "Consider avoiding viewport values that prevent users from resizing documents."

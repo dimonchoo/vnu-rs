@@ -24,6 +24,7 @@ pub use aria::AriaRule;
 pub use content_model::ContentModelRule;
 pub use custom_elements::CustomElementsRule;
 pub use datatypes::DatatypesRule;
+pub use datatypes::time_text::TimeTextRule;
 pub use document::{
     CspRule, DuplicateIdRule, HeadTitleRule, HtmlLangRule, MetadataRule, RdfaRule,
     XmlStylesheetRule,
@@ -55,7 +56,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
     let mut rules: Vec<Box<dyn Rule>> = vec![Box::new(HtmlLangRule::default())];
     rules.extend(vec![
         Box::new(HeadTitleRule::default()) as Box<dyn Rule>,
-        Box::new(ImgAltRule),
+        Box::new(MediaRule::default()),
         Box::new(HyperlinksRule),
         Box::new(NestingRule::default()),
         Box::new(DuplicateIdRule::default()),
@@ -64,9 +65,10 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(SelectRule::default()),
         Box::new(LabelRule::default()),
         Box::new(DatatypesRule::default()),
+        Box::new(ImgAltRule::default()),
+        Box::new(TimeTextRule::default()),
         Box::new(ObsoleteRule),
         Box::new(ScriptingRule::default()),
-        Box::new(MediaRule::default()),
         Box::new(DlRule::default()),
         Box::new(LiRule),
         Box::new(MenuRule),

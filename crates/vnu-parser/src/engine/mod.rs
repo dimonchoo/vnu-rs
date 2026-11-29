@@ -6,6 +6,7 @@ pub mod scan_policy;
 pub mod sink_adapter;
 pub mod stack_policy;
 pub mod tag_column;
+pub mod tag_locator;
 pub mod tree_adapter;
 
 use self::dispatch::StreamingValidator;
@@ -133,6 +134,7 @@ impl ValidatorEngine {
         // is reported, tokenizer errors included.
         scan_policy.maybe_scan(
             &html[..halted_at.unwrap_or(html.len())],
+            &self.line_index,
             &mut report.messages,
         );
         self.attach_extracts(html, &mut report.messages);
@@ -298,6 +300,38 @@ mod tests {
                 .messages
                 .iter()
                 .all(|msg| !msg.message.contains("doctype"))
+        );
+    }
+
+    /// (first line, first column, last line, last column) of the first message
+    /// containing `needle`; the expected values are Java v.Nu's.
+    fn range(report: &VNuReport, needle: &str) -> (Option<usize>, Option<usize>, usize, usize) {
+        let msg = report
+            .messages
+            .iter()
+            .find(|msg| msg.message.contains(needle))
+            .unwrap_or_else(|| panic!("no message with {needle}: {:?}", report.messages));
+        (
+            msg.first_line,
+            msg.first_column,
+            msg.last_line.unwrap(),
+            msg.last_column.unwrap(),
+        )
+    }
+
+    #[test]
+    fn messages_get_java_source_ranges() {
+        let html = include_str!("../../../vnu-oracle/corpus/message_ranges.html");
+        let report = ValidatorEngine::default().validate(html);
+        assert_eq!(range(&report, "Style rule “p”"), (Some(5), None, 5, 12));
+        assert_eq!(
+            range(&report, "Style rule “.é-note, a”"),
+            (Some(6), Some(3), 7, 3)
+        );
+        assert_eq!(range(&report, "Bad value “x”"), (Some(9), Some(3), 11, 14));
+        assert_eq!(
+            range(&report, "“alt” attribute"),
+            (Some(9), Some(3), 11, 14)
         );
     }
 

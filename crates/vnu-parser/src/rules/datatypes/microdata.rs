@@ -47,6 +47,14 @@ pub fn validate_microdata(
         }
     }
 
+    if tag.has_attr("itemtype") && !tag.has_attr("itemscope") {
+        msgs.push(VNuMessage::error(
+            "The “itemtype” attribute must not be specified on elements that do not have an “itemscope” attribute specified.",
+            tag.line,
+            tag.col,
+        ));
+    }
+
     if tag.has_attr("itemid") && (!tag.has_attr("itemscope") || !tag.has_attr("itemtype")) {
         msgs.push(VNuMessage::error(
             "The “itemid” attribute must not be specified on elements that do not have both an “itemscope” attribute and an “itemtype” attribute specified.",

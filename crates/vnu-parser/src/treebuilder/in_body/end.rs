@@ -187,27 +187,33 @@ impl TreeBuilder {
                 {
                     return Step::Done;
                 }
-                if self.is_current(name) {
-                    self.pop();
-                    return Step::Done;
-                }
-                let mut elt_pos = self.current_ptr();
-                loop {
-                    let node = self.stack[elt_pos].clone();
-                    if node.is_html(name) {
-                        self.generate_implied_end_tags_except_for(name);
-                        if !self.is_current(name) {
-                            self.err_unclosed_elements(elt_pos, name);
-                        }
-                        self.pop_until(elt_pos);
-                        return Step::Done;
-                    } else if elt_pos == 0 || node.is_special() {
-                        self.err_stray_end_tag(name);
-                        return Step::Done;
-                    }
-                    elt_pos -= 1;
-                }
+                self.any_other_end_tag_in_body(name);
+                Step::Done
             }
+        }
+    }
+
+    /// The "any other end tag" entry of the "in body" insertion mode.
+    pub(in crate::treebuilder) fn any_other_end_tag_in_body(&mut self, name: &str) {
+        if self.is_current(name) {
+            self.pop();
+            return;
+        }
+        let mut elt_pos = self.current_ptr();
+        loop {
+            let node = self.stack[elt_pos].clone();
+            if node.is_html(name) {
+                self.generate_implied_end_tags_except_for(name);
+                if !self.is_current(name) {
+                    self.err_unclosed_elements(elt_pos, name);
+                }
+                self.pop_until(elt_pos);
+                return;
+            } else if elt_pos == 0 || node.is_special() {
+                self.err_stray_end_tag(name);
+                return;
+            }
+            elt_pos -= 1;
         }
     }
 }

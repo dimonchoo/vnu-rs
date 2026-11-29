@@ -3,7 +3,7 @@ use super::tokens::*;
 use super::urls::check_url_attr;
 use super::{bad_value_error, bad_value_warning};
 use crate::context::ElementContext;
-use vnu_core::{MessageSubType, MessageType, VNuMessage};
+use vnu_core::VNuMessage;
 
 const SANDBOX_KEYWORDS: &[&str] = &[
     "allow-forms",
@@ -132,23 +132,6 @@ pub fn validate_element_datatypes(tag: &ElementContext, el: &str, msgs: &mut Vec
                         msgs.push(bad_value_error(
                             content, "content", "meta", tag.line, tag.col,
                         ));
-                    } else if charset_part.eq_ignore_ascii_case("not-a-charset") {
-                        msgs.push(VNuMessage {
-                            msg_type: MessageType::Error,
-                            url: None,
-                            sub_type: Some(MessageSubType::Fatal),
-                            message: format!(
-                                "Internal encoding declaration named an unsupported chararacter encoding “{}”.",
-                                charset_part
-                            ),
-                            extract: None,
-                            last_line: Some(tag.line),
-                            first_line: Some(tag.line),
-                            last_column: Some(tag.col),
-                            first_column: Some(tag.col),
-                            hilite_start: None,
-                            hilite_length: None,
-                        });
                     }
                 }
             }

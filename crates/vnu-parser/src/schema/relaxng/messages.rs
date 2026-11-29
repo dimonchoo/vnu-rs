@@ -2,6 +2,7 @@
 //! writes it for HTML documents (`html` is true, so names never get a namespace
 //! label). Code segments become “…” as in the JSON output.
 
+use super::datatypes::java_hash_order;
 use std::borrow::Cow;
 use vnu_relaxng::{DatatypeErrors, Name, PatternValidator, ValidationError};
 
@@ -85,7 +86,8 @@ impl Text<'_> {
         self.s(".", false);
     }
 
-    /// `emitDatatypeErrors`.
+    /// `emitDatatypeErrors`: the errors in `HashMap` iteration order, each as its
+    /// segments (literals quoted) or, for a plain `DatatypeException`, its message.
     fn datatype_errors(&mut self, errors: &DatatypeErrors) {
         if errors.is_empty() {
             self.s(".", false);
@@ -97,11 +99,21 @@ impl Text<'_> {
         if !typo_info {
             self.s(":", false);
         }
-        for (_, e) in errors {
+        for i in java_hash_order(errors.iter().map(|(key, _)| key.as_str()), 16) {
+            let e = &errors[i].1;
             if !typo_info {
                 self.s(" ", false);
             }
-            self.s(e.message.as_deref().unwrap_or(""), false);
+            if e.segments.is_empty() {
+                self.s(e.message.as_deref().unwrap_or(""), false);
+            }
+            for (i, segment) in e.segments.iter().enumerate() {
+                if i % 2 == 0 {
+                    self.s(segment, false);
+                } else {
+                    self.code(segment);
+                }
+            }
         }
     }
 }
@@ -111,6 +123,14 @@ impl Text<'_> {
 pub fn is_role_directory_warning(v: &PatternValidator, e: &ValidationError) -> bool {
     matches!(e, ValidationError::BadAttributeValue { attribute, value, .. }
         if value == "directory" && v.local_name(*attribute) == "role")
+}
+
+/// True for a bad value whose datatype error is a "Typo for" warning: v.Nu reports
+/// it as an info message.
+pub fn is_typo_info(e: &ValidationError) -> bool {
+    matches!(e, ValidationError::BadAttributeValue { errors, .. }
+        if errors.iter().any(|(_, ex)| ex.warning
+            && ex.message.as_deref().is_some_and(|m| m.contains("Typo for"))))
 }
 
 /// True when the error is reported as a warning ("Potentially bad value").
@@ -295,10 +315,36 @@ pub fn message_text(v: &PatternValidator, e: &ValidationError) -> String {
 }
 
 /// `MessageEmitterAdapter.getDisplayMessageForRng` wording, which upstream's
-/// TestRunner compares, from the [`message_text`] wording. The two differ only for
-/// out-of-context elements and text (the datatype details of bad values are not
-/// produced before stage 4); every other message is returned as it is.
+/// TestRunner compares, from the [`message_text`] wording. The two differ for
+/// out-of-context elements and text, and for bad values and bad character content
+/// (no datatype details, never "Potentially"); every other message is returned as
+/// it is.
 pub fn display_wording(message: &str) -> Cow<'_, str> {
+    // A "Typo for" info: TestRunner takes its getMessage(), which keeps the
+    // `RelValue` detail (the only attribute datatype with typo infos).
+    if let Some(rest) = message.strip_prefix("Potentially bad value “") {
+        if let Some(at) = rest.find("” Typo for “") {
+            let (names, typo) = rest.split_at(at + '”'.len_utf8());
+            if names.contains("” for attribute “") && names.contains("” on element “") {
+                return Cow::Owned(format!(
+                    "Bad value “{names}: Bad list of link-type keywords: {typo}"
+                ));
+            }
+        }
+    }
+    for prefix in ["Bad value “", "Potentially bad value “"] {
+        if let Some(rest) = message.strip_prefix(prefix) {
+            if let Some(end) = end_of_names(rest, &["” for attribute “", "” on element “"])
+            {
+                return Cow::Owned(format!("Bad value “{}.", &rest[..end]));
+            }
+        }
+    }
+    if let Some(rest) = message.strip_prefix("Bad character content “") {
+        if let Some(end) = end_of_names(rest, &["” for element “"]) {
+            return Cow::Owned(format!("Bad character content “{}.", &rest[..end]));
+        }
+    }
     const SUPPRESSING: &str = " in this context. (Suppressing further errors from this subtree.)";
     if let Some(at) = message.find(SUPPRESSING) {
         let (head, rest) = message.split_at(at);
@@ -318,6 +364,18 @@ pub fn display_wording(message: &str) -> Cow<'_, str> {
         }
     }
     Cow::Borrowed(message)
+}
+
+/// The byte offset just past the closing quote of the name that follows the last
+/// of `separators`, found in order in `rest`, when a period or a colon follows it
+/// (as in schema messages; hand-written rule messages are left alone).
+fn end_of_names(rest: &str, separators: &[&str]) -> Option<usize> {
+    let mut at = 0;
+    for sep in separators {
+        at += rest[at..].find(sep)? + sep.len();
+    }
+    let end = at + rest[at..].find('”')? + '”'.len_utf8();
+    matches!(rest[end..].chars().next(), Some('.' | ':')).then_some(end)
 }
 
 #[cfg(test)]
@@ -343,5 +401,17 @@ mod tests {
             "Text not allowed in “ul” in this context."
         );
         assert_eq!(display_wording("Stray end tag “p”."), "Stray end tag “p”.");
+        assert_eq!(
+            display_wording(
+                "Potentially bad value “0004-02-29” for attribute “datetime” on element “del”: Year may be mistyped."
+            ),
+            "Bad value “0004-02-29” for attribute “datetime” on element “del”."
+        );
+        assert_eq!(
+            display_wording(
+                "Bad character content “x” for element “time”: The literal did not satisfy the format."
+            ),
+            "Bad character content “x” for element “time”."
+        );
     }
 }

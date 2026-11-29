@@ -11,6 +11,7 @@ pub mod datatype;
 pub mod name;
 pub mod name_class;
 pub mod pattern_builder;
+mod xsd;
 
 use crate::datatype::{DatatypeId, ValueId};
 use crate::name_class::NameClassId;

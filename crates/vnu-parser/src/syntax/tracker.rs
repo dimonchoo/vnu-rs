@@ -26,7 +26,7 @@ impl SyntaxTracker {
         if self.needs_scan {
             return;
         }
-        if name.eq_ignore_ascii_case("image") || name.eq_ignore_ascii_case("frameset") {
+        if name.eq_ignore_ascii_case("image") {
             self.needs_scan = true;
             return;
         }

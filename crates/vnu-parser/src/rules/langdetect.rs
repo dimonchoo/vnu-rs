@@ -6,12 +6,39 @@ use vnu_core::VNuMessage;
 const MAX_AGGREGATED_BYTES: usize = 64 * 1024;
 const MAX_AGGREGATED_RUNS: usize = 256;
 
+/// Java `LanguageDetectingChecker`: text in these elements is not used to detect the language.
+const SKIP_NAMES: &[&str] = &[
+    "a",
+    "button",
+    "details",
+    "figcaption",
+    "form",
+    "li",
+    "nav",
+    "pre",
+    "script",
+    "select",
+    "span",
+    "style",
+    "summary",
+    "td",
+    "textarea",
+    "th",
+    "tr",
+];
+/// Java detects the language only from this many non-whitespace characters on.
+const MIN_CHARS: usize = 1024;
+
 #[derive(Default)]
 pub struct LangDetectRule {
     html_lang: Option<String>,
     html_dir: Option<String>,
     total_non_ascii_bytes: usize,
     aggregated_runs: Vec<(String, usize, usize)>,
+    non_whitespace_count: usize,
+    hebrew_count: usize,
+    japanese_count: usize,
+    chinese_count: usize,
 }
 
 impl Rule for LangDetectRule {
@@ -24,6 +51,10 @@ impl Rule for LangDetectRule {
         self.html_dir = None;
         self.total_non_ascii_bytes = 0;
         self.aggregated_runs.clear();
+        self.non_whitespace_count = 0;
+        self.hebrew_count = 0;
+        self.japanese_count = 0;
+        self.chinese_count = 0;
     }
 
     fn handles_character_tokens(&self) -> bool {
@@ -38,11 +69,13 @@ impl Rule for LangDetectRule {
 
     fn on_characters(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         text: &str,
         line: usize,
         col: usize,
     ) -> Vec<VNuMessage> {
+        self.count_for_detection(ctx, text);
+
         // Fast-path: Skip pure ASCII
         if !text.as_bytes().iter().any(|&b| b >= 0x80) {
             return vec![];
@@ -73,20 +106,12 @@ impl Rule for LangDetectRule {
 
     fn on_finish(&mut self, _ctx: &ValidationContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
-        let mut hebrew_count = 0;
-        let mut japanese_count = 0;
-        let mut chinese_count = 0;
+        let enough_text = self.non_whitespace_count >= MIN_CHARS;
+        let hebrew_count = if enough_text { self.hebrew_count } else { 0 };
+        let japanese_count = if enough_text { self.japanese_count } else { 0 };
+        let chinese_count = if enough_text { self.chinese_count } else { 0 };
 
         for (text, line, col) in &self.aggregated_runs {
-            for c in text.chars() {
-                match c {
-                    '\u{0590}'..='\u{05FF}' => hebrew_count += 1,
-                    '\u{3040}'..='\u{309F}' => japanese_count += 1,
-                    '\u{4E00}'..='\u{9FFF}' => chinese_count += 1,
-                    _ => {}
-                }
-            }
-
             // Generic Unicode Normalization Form C (NFC) check (capped to 5 warnings)
             if msgs.len() < 5 && is_nfc_quick(text.chars()) != IsNormalized::Yes {
                 let nfc: String = text.nfc().collect();
@@ -152,5 +177,56 @@ impl Rule for LangDetectRule {
         }
 
         msgs
+    }
+}
+
+impl LangDetectRule {
+    /// Java collects body text outside `SKIP_NAMES` and outside elements in another
+    /// language. Text in SVG or MathML counts toward `MIN_CHARS` but is not detected.
+    fn count_for_detection(&mut self, ctx: &ValidationContext, text: &str) {
+        let html_lang = self.html_lang.as_deref().unwrap_or("");
+        let mut in_body = false;
+        let mut foreign = false;
+        for elem in ctx.open_elements.iter() {
+            let name = elem.name.as_str();
+            if name.eq_ignore_ascii_case("body") {
+                in_body = true;
+                continue;
+            }
+            if !in_body {
+                continue;
+            }
+            if SKIP_NAMES
+                .iter()
+                .any(|skip| name.eq_ignore_ascii_case(skip))
+            {
+                return;
+            }
+            if !html_lang.is_empty() && elem.get_attr("lang").is_some_and(|lang| lang != html_lang)
+            {
+                return;
+            }
+            if name.eq_ignore_ascii_case("svg") || name.eq_ignore_ascii_case("math") {
+                foreign = true;
+            }
+        }
+        if !in_body {
+            return;
+        }
+        for c in text.chars() {
+            if matches!(c, ' ' | '\t' | '\r' | '\n' | '#' | '0'..='9') {
+                continue;
+            }
+            self.non_whitespace_count += c.len_utf16();
+            if foreign {
+                continue;
+            }
+            match c {
+                '\u{0590}'..='\u{05FF}' => self.hebrew_count += 1,
+                '\u{3040}'..='\u{309F}' => self.japanese_count += 1,
+                '\u{4E00}'..='\u{9FFF}' => self.chinese_count += 1,
+                _ => {}
+            }
+        }
     }
 }

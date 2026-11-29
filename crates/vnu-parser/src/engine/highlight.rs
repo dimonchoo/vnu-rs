@@ -8,13 +8,30 @@ struct Span {
 
 pub fn apply_highlight(line: &str, extract: &str, message: &mut VNuMessage) {
     let already_ranged = message
-        .first_column
-        .zip(message.last_column)
-        .is_some_and(|(first, last)| first != last);
-    if already_ranged {
+        .first_line
+        .is_some_and(|line| Some(line) != message.last_line)
+        || message
+            .first_column
+            .zip(message.last_column)
+            .is_some_and(|(first, last)| first != last);
+    // A message with only a last position points at one character, like Java's.
+    let point_only = message.first_column.is_none() && message.last_column.is_some();
+    if already_ranged || point_only {
         return;
     }
-    let Some((first, last)) = highlight_columns(line, &message.message) else {
+    // Start at the message's own column so a repeated tag on one line is not
+    // matched to its first copy.
+    let from = message
+        .first_column
+        .map(|column| column.saturating_sub(1))
+        .filter(|&byte| byte < line.len() && line.is_char_boundary(byte))
+        .unwrap_or(0);
+    let found = highlight_columns(line, &message.message, from).or_else(|| {
+        (from > 0)
+            .then(|| highlight_columns(line, &message.message, 0))
+            .flatten()
+    });
+    let Some((first, last)) = found else {
         return;
     };
     message.first_column = Some(first);
@@ -29,11 +46,11 @@ pub fn apply_highlight(line: &str, extract: &str, message: &mut VNuMessage) {
     }
 }
 
-pub fn highlight_columns(line: &str, message: &str) -> Option<(usize, usize)> {
+pub fn highlight_columns(line: &str, message: &str, from: usize) -> Option<(usize, usize)> {
     let quoted = crate::quotes::quoted_parts(message);
     if message.contains("Bad value") {
         if let (Some(value), Some(attr)) = (quoted.first().copied(), quoted.get(1).copied()) {
-            if let Some(span) = find_attribute(line, attr) {
+            if let Some(span) = find_attribute(line, attr, from) {
                 if !value.is_empty() {
                     if let Some((start, end)) = span.value {
                         if line.get(start..end).is_some_and(|text| text == value) {
@@ -48,27 +65,27 @@ pub fn highlight_columns(line: &str, message: &str) -> Option<(usize, usize)> {
 
     if message.contains("attribute") {
         for name in &quoted {
-            if let Some(span) = find_attribute(line, name) {
+            if let Some(span) = find_attribute(line, name, from) {
                 return Some(columns(line, span.start, span.end));
             }
         }
     }
 
     for name in &quoted {
-        if let Some((start, end)) = find_tag(line, name) {
+        if let Some((start, end)) = find_tag(line, name, from) {
             return Some(columns(line, start, end));
         }
     }
-    find_tag_anywhere(line).map(|(start, end)| columns(line, start, end))
+    find_tag_anywhere(line, from).map(|(start, end)| columns(line, start, end))
 }
 
-fn find_attribute(line: &str, name: &str) -> Option<Span> {
+fn find_attribute(line: &str, name: &str, from: usize) -> Option<Span> {
     if name.is_empty() {
         return None;
     }
     let bytes = line.as_bytes();
     let name_bytes = name.as_bytes();
-    let mut index = 0;
+    let mut index = from;
     while index + name_bytes.len() <= bytes.len() {
         if bytes[index..index + name_bytes.len()].eq_ignore_ascii_case(name_bytes) {
             let before_ok = index > 0 && bytes[index - 1].is_ascii_whitespace();
@@ -128,13 +145,13 @@ fn attribute_span(bytes: &[u8], start: usize, after_name: usize) -> Span {
     }
 }
 
-fn find_tag(line: &str, name: &str) -> Option<(usize, usize)> {
+fn find_tag(line: &str, name: &str, from: usize) -> Option<(usize, usize)> {
     if name.is_empty() || name.chars().any(|ch| ch.is_whitespace() || ch == '<') {
         return None;
     }
     let bytes = line.as_bytes();
     let name_bytes = name.as_bytes();
-    let mut index = 0;
+    let mut index = from;
     while index < bytes.len() {
         if bytes[index] == b'<' {
             let mut cursor = index + 1;
@@ -159,9 +176,9 @@ fn find_tag(line: &str, name: &str) -> Option<(usize, usize)> {
     None
 }
 
-fn find_tag_anywhere(line: &str) -> Option<(usize, usize)> {
+fn find_tag_anywhere(line: &str, from: usize) -> Option<(usize, usize)> {
     let bytes = line.as_bytes();
-    let start = bytes.iter().position(|byte| *byte == b'<')?;
+    let start = from + bytes.get(from..)?.iter().position(|byte| *byte == b'<')?;
     let mut cursor = start + 1;
     if cursor < bytes.len() && bytes[cursor] == b'/' {
         cursor += 1;
@@ -210,14 +227,14 @@ mod tests {
     fn bad_lang_value_is_the_highlighted_span() {
         let line = "<p lang=\"zzz\">text</p>";
         let message = "Bad value “zzz” for attribute “lang” on element “p”.";
-        assert_eq!(highlight_columns(line, message), Some((10, 12)));
+        assert_eq!(highlight_columns(line, message, 0), Some((10, 12)));
     }
 
     #[test]
     fn indented_bad_value_counts_leading_spaces() {
         let line = "    <p lang=\"zzz\">";
         let message = "Bad value “zzz” for attribute “lang” on element “p”.";
-        assert_eq!(highlight_columns(line, message), Some((14, 16)));
+        assert_eq!(highlight_columns(line, message, 0), Some((14, 16)));
     }
 
     #[test]
@@ -225,20 +242,27 @@ mod tests {
         let line = "<img src=\"x.png\">";
         let message =
             "An “img” element must have an “alt” attribute, except under certain conditions.";
-        assert_eq!(highlight_columns(line, message), Some((1, 17)));
+        assert_eq!(highlight_columns(line, message, 0), Some((1, 17)));
     }
 
     #[test]
     fn empty_bad_value_highlights_the_attribute() {
         let line = "<div itemtype=\"\" itemscope></div>";
         let message = "Bad value “” for attribute “itemtype” on element “div”.";
-        assert_eq!(highlight_columns(line, message), Some((6, 16)));
+        assert_eq!(highlight_columns(line, message, 0), Some((6, 16)));
     }
 
     #[test]
     fn start_tag_without_a_named_element_uses_the_tag_on_the_line() {
         let line = "<html>";
         let message = "Start tag seen without seeing a doctype first. Expected “<!DOCTYPE html>”.";
-        assert_eq!(highlight_columns(line, message), Some((1, 6)));
+        assert_eq!(highlight_columns(line, message, 0), Some((1, 6)));
+    }
+
+    #[test]
+    fn repeated_tag_uses_the_message_column() {
+        let line = "<img src=a><img src=b>";
+        let message = "An “img” element must have an “alt” attribute.";
+        assert_eq!(highlight_columns(line, message, 11), Some((12, 22)));
     }
 }

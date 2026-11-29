@@ -67,10 +67,16 @@ impl TreeBuilder {
                 }
             }
         }
-        if t.self_closing {
-            self.err("Self-closing syntax (“/>”) used on a non-void HTML element. Ignoring the slash and treating as a start tag.");
+        // Java reports the slash after the element was appended, so after the
+        // checkers' messages for it.
+        if t.self_closing && !self.halted {
+            self.after_events.push(VNuMessage::error(
+                "Self-closing syntax (“/>”) used on a non-void HTML element. Ignoring the slash and treating as a start tag.",
+                self.line,
+                self.col,
+            ));
         } else if self_closing && t.void_element && !self.halted {
-            self.messages.push(VNuMessage::info(
+            self.after_events.push(VNuMessage::info(
                 "Trailing slash on void elements has no effect and interacts badly with unquoted attribute values.",
                 self.line,
                 self.col,
@@ -213,6 +219,9 @@ impl TreeBuilder {
                 Step::Reprocess
             }
             META | BASE | LINK_OR_BASEFONT_OR_BGSOUND => {
+                if t.en.group() == META {
+                    self.check_meta_charset(&t.attrs);
+                }
                 self.append_void_element_to_current_may_foster(&t.en, t.attrs.clone());
                 t.self_closing = false;
                 t.void_element = true;

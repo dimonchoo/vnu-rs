@@ -44,6 +44,7 @@ impl Rule for FigureRule {
                         if ancestor.name.eq_ignore_ascii_case("figure")
                             && ancestor.has_attr("role")
                             && !ancestor.has_attr_val("role", "doc-example")
+                            && !ancestor.has_attr_val("role", "figure")
                         {
                             msgs.push(VNuMessage::error(
                                 "A “figure” element with a “figcaption” descendant must not have a “role” attribute.",

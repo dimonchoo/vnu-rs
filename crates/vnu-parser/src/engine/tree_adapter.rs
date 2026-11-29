@@ -44,6 +44,11 @@ impl TreeAdapter {
         self.halted_at.is_some()
     }
 
+    /// Moves the errors that follow the replayed element events into `out`.
+    pub fn take_after_events(&mut self, out: &mut Vec<VNuMessage>) {
+        self.tree.take_after_events(out);
+    }
+
     /// Moves the recorded element pushes and pops into `out`.
     pub fn take_events(&mut self, out: &mut Vec<TreeEvent>) {
         self.tree.take_events(out);

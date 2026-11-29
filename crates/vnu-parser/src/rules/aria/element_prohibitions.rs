@@ -200,24 +200,6 @@ pub fn validate_element_prohibitions(
         }
     }
 
-    // Associated label restrictions
-    if elem_name.eq_ignore_ascii_case("label") && tag.has_attr("for") {
-        if tag.has_attr("aria-label") {
-            msgs.push(VNuMessage::error(
-                "The “aria-label” attribute must not be used on any “label” element that is associated with a labelable element.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if tag.has_attr("role") {
-            msgs.push(VNuMessage::error(
-                "The “role” attribute must not be used on any “label” element that is associated with a labelable element.",
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
     // Summary for parent details
     if elem_name.eq_ignore_ascii_case("summary") {
         let role = tag.get_attr("role").unwrap_or("");

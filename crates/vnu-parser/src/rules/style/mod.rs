@@ -1,9 +1,11 @@
 pub mod body_scope;
 pub mod css_validator;
+pub mod pseudo_elements;
 pub mod tokenizer;
 
+use self::body_scope::StyleSource;
 use self::css_validator::CssValidator;
-use crate::context::{ElementContext, ValidationContext};
+use crate::context::{ElementContext, Utf16Columns, ValidationContext};
 use crate::rule::Rule;
 use vnu_core::VNuMessage;
 
@@ -18,6 +20,8 @@ struct StyleCapture {
     in_template: bool,
     line: usize,
     col: usize,
+    /// Byte offset of the style text in the source, just past the start tag's `>`.
+    text_offset: Option<usize>,
     buffer: String,
 }
 
@@ -44,10 +48,8 @@ impl Rule for StyleRule {
             0
         };
 
-        // Push new child count for non-void, non-self-closing elements
-        if !crate::engine::html_stack::is_void_element(&name_lower) {
-            self.parent_child_counts.push(0);
-        }
+        // Every element gets an end event, void ones included.
+        self.parent_child_counts.push(0);
 
         if name_lower == "style" {
             // 1. type attribute
@@ -145,6 +147,7 @@ impl Rule for StyleRule {
                 in_template,
                 line: tag.line,
                 col: tag.col,
+                text_offset: tag.content_offset,
                 buffer: String::new(),
             });
         }
@@ -154,7 +157,7 @@ impl Rule for StyleRule {
 
     fn on_end_tag(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         name: &str,
         _line: usize,
         _col: usize,
@@ -164,12 +167,29 @@ impl Rule for StyleRule {
 
         if name.eq_ignore_ascii_case("style") {
             if let Some(capture) = self.current_style.take() {
+                // Offsets into the buffer hold in the source only while the two agree
+                // (html5ever turns CRLF into LF).
+                let mut origin = capture
+                    .text_offset
+                    .zip(ctx.line_index)
+                    .filter(|(offset, _)| {
+                        ctx.source
+                            .get(*offset..)
+                            .is_some_and(|rest| rest.starts_with(capture.buffer.as_str()))
+                    })
+                    .map(|(offset, line_index)| StyleSource {
+                        source: ctx.source,
+                        line_index,
+                        offset,
+                        columns: Utf16Columns::default(),
+                    });
                 msgs.extend(CssValidator::validate(
                     &capture.buffer,
                     capture.in_body,
                     capture.in_template,
                     capture.line,
                     capture.col,
+                    origin.as_mut(),
                 ));
             }
         }
@@ -182,15 +202,9 @@ impl Rule for StyleRule {
     }
 
     fn interested_in_characters(&self, ctx: &ValidationContext) -> bool {
+        // Java `BodyStyleTracker` notes text in any parent before its first child.
         self.current_style.is_some()
-            || (ctx.body_seen
-                && self.parent_child_counts.last().copied() == Some(0)
-                && ctx.parent().is_some_and(|p| {
-                    matches!(
-                        p.name.as_str(),
-                        "div" | "body" | "section" | "article" | "main" | "aside" | "nav"
-                    )
-                }))
+            || (ctx.body_seen && self.parent_child_counts.last().copied() == Some(0))
     }
 
     fn on_characters(

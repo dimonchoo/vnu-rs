@@ -39,7 +39,9 @@ impl TreeBuilder {
                 self.reconstruct_the_active_formatting_elements();
                 if self.find_last_in_scope("nobr").is_some() {
                     self.err_foo_seen_when_foo_open(&t.en.name);
-                    self.adoption_agency_end_tag("nobr");
+                    if !self.adoption_agency_end_tag("nobr") {
+                        self.any_other_end_tag_in_body("nobr");
+                    }
                     self.reconstruct_the_active_formatting_elements();
                 }
                 self.append_to_current_node_and_push_formatting_element_may_foster(

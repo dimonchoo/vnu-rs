@@ -20,6 +20,27 @@ pub fn check_link_relations(
     rel_tokens: &[&str],
     msgs: &mut Vec<VNuMessage>,
 ) {
+    // Java checks imagesrcset/imagesizes before the other link assertions.
+    if tag.has_attr("imagesizes") && !tag.has_attr("imagesrcset") {
+        msgs.push(VNuMessage::error(
+            "The “imagesizes” attribute must only be specified if the “imagesrcset” attribute is also specified.",
+            tag.line,
+            tag.col,
+        ));
+    }
+
+    if let Some(ss) = tag.get_attr("imagesrcset") {
+        if let Some((has_w, _)) = parse_srcset(ss) {
+            if has_w && !tag.has_attr("imagesizes") {
+                msgs.push(VNuMessage::error(
+                    "When the “imagesrcset” attribute has any image candidate string with a width descriptor, the “imagesizes” attribute must also be specified.",
+                    tag.line,
+                    tag.col,
+                ));
+            }
+        }
+    }
+
     if !has_rel && !tag.has_attr("itemprop") && !tag.has_attr("property") {
         msgs.push(VNuMessage::error(
             "Element “link” is missing one or more of the following attributes: “itemprop”, “property”, “rel”.",
@@ -166,26 +187,6 @@ pub fn check_link_relations(
             tag.line,
             tag.col,
         ));
-    }
-
-    if tag.has_attr("imagesizes") && !tag.has_attr("imagesrcset") {
-        msgs.push(VNuMessage::error(
-            "The “imagesizes” attribute must only be specified if the “imagesrcset” attribute is also specified.",
-            tag.line,
-            tag.col,
-        ));
-    }
-
-    if let Some(ss) = tag.get_attr("imagesrcset") {
-        if let Some((has_w, _)) = parse_srcset(ss) {
-            if has_w && !tag.has_attr("imagesizes") {
-                msgs.push(VNuMessage::error(
-                    "When the “imagesrcset” attribute has any image candidate string with a width descriptor, the “imagesizes” attribute must also be specified.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-        }
     }
 
     if rel_tokens.contains(&"alternate")

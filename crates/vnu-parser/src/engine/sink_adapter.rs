@@ -62,13 +62,13 @@ impl<'a> TokenSink for StreamingSink<'a> {
                         .collect();
 
                     let mut inner = self.inner.borrow_mut();
-                    let col = inner.column_for_tag(line, tag.name.as_ref(), false);
+                    let (start_line, col) = inner.locate_start_tag(line, tag.name.as_ref());
                     inner.normalizer.normalize_attributes(line, &mut attrs);
                     let state = inner.on_start_tag(
                         tag.name.to_string(),
                         attrs,
                         tag.self_closing,
-                        line,
+                        start_line,
                         col,
                     );
                     // The tree builder knows the insertion mode and namespace, so its
@@ -86,7 +86,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
                 }
                 TagKind::EndTag => {
                     let mut inner = self.inner.borrow_mut();
-                    let col = inner.column_for_tag(line, tag.name.as_ref(), true);
+                    let col = inner.locate_end_tag(line, tag.name.as_ref());
                     inner.on_end_tag(tag.name.as_ref(), line, col);
                 }
             },
@@ -94,7 +94,9 @@ impl<'a> TokenSink for StreamingSink<'a> {
                 self.inner.borrow_mut().on_characters(&text, line, 1);
             }
             Token::CommentToken(c) => {
-                self.inner.borrow_mut().on_comment(&c, line, 1);
+                let mut inner = self.inner.borrow_mut();
+                inner.skip_comment(line);
+                inner.on_comment(&c, line, 1);
             }
             Token::NullCharacterToken => {
                 self.inner.borrow_mut().on_null_character(line, 1);

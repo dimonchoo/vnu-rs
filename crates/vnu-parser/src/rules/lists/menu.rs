@@ -1,5 +1,6 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::schema::is_standard_html_element;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -27,6 +28,7 @@ impl Rule for MenuRule {
         if let Some(parent) = ctx.parent() {
             if parent.name.eq_ignore_ascii_case("menu")
                 && !matches!(name_lower.as_str(), "li" | "script" | "template")
+                && (name_lower.contains('-') || is_standard_html_element(&name_lower))
             {
                 msgs.push(VNuMessage::error(
                     format!(

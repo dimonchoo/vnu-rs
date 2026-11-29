@@ -77,6 +77,9 @@ impl TreeBuilder {
                 Step::Done
             }
             LINK_OR_BASEFONT_OR_BGSOUND | META => {
+                if t.en.group() == META {
+                    self.check_meta_charset(&t.attrs);
+                }
                 self.append_void_element_to_current_may_foster(&t.en, t.attrs.clone());
                 t.self_closing = false;
                 t.void_element = true;
@@ -254,6 +257,9 @@ impl TreeBuilder {
                         "“{}” element between “head” and “body”.",
                         t.en.name
                     ));
+                    if t.en.group() == META {
+                        self.check_meta_charset(&t.attrs);
+                    }
                     self.push_head_pointer_onto_stack();
                     self.append_void_element_to_current_may_foster(&t.en, t.attrs.clone());
                     t.self_closing = false;

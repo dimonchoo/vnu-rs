@@ -100,4 +100,35 @@ fn main() {
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("html5.rngc");
     std::fs::write(&out, schema.to_bytes().expect("serialize the schema"))
         .expect("write compiled schema");
+
+    write_subtag_registry(&manifest);
+}
+
+/// `data/language-subtag-registry.txt` lowercased (as `LanguageData` reads it) and cut
+/// down to the record separators and the fields `LanguageData` looks at, for
+/// `include_str!`.
+fn write_subtag_registry(manifest: &std::path::Path) {
+    const FIELDS: &[&str] = &[
+        "%%",
+        "type: ",
+        "subtag: ",
+        "tag: ",
+        "suppress-script: ",
+        "prefix: ",
+        "deprecated: ",
+        "preferred-value: ",
+    ];
+    let path = manifest.join("data/language-subtag-registry.txt");
+    println!("cargo:rerun-if-changed={}", path.display());
+    let text = std::fs::read_to_string(&path).expect("read the subtag registry");
+    let mut out = String::with_capacity(text.len() / 3);
+    for line in text.lines() {
+        let line = line.to_lowercase();
+        if FIELDS.iter().any(|f| line.starts_with(f)) {
+            out.push_str(&line);
+            out.push('\n');
+        }
+    }
+    let dest = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("subtag-registry");
+    std::fs::write(dest, out).expect("write the subtag registry");
 }

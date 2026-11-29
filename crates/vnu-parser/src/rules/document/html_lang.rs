@@ -41,7 +41,8 @@ impl Rule for HtmlLangRule {
             }
         }
 
-        if let Some(val) = tag.get_attr("lang") {
+        // The schema checks the value in HTML documents; XHTML skips it.
+        if let Some(val) = tag.get_attr("lang").filter(|_| ctx.is_xhtml) {
             if !val.is_empty() && !is_valid_bcp47_lang_tag(val) {
                 msgs.push(VNuMessage::error(
                     format!(

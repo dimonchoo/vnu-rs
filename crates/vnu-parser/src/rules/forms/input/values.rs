@@ -6,13 +6,6 @@ use vnu_core::VNuMessage;
 
 fn check_url_attr(val: &str, attr: &str, line: usize, col: usize, msgs: &mut Vec<VNuMessage>) {
     match validate_url_syntax(val) {
-        UrlValidationResult::ForbiddenCodePoint(cp) => {
-            msgs.push(VNuMessage::error(
-                format!("Forbidden code point U+{:04x}.", cp),
-                line,
-                col,
-            ));
-        }
         UrlValidationResult::Invalid => {
             msgs.push(VNuMessage::error(
                 format!(
@@ -80,19 +73,6 @@ pub fn validate_input_values(
                     tag.col,
                 ));
             }
-        }
-    }
-
-    if let Some(ac) = tag.get_attr("autocomplete") {
-        if is_attr_allowed_for_type("autocomplete", effective_type) && !is_valid_autocomplete(ac) {
-            msgs.push(VNuMessage::error(
-                format!(
-                    "Bad value “{}” for attribute “autocomplete” on element “input”.",
-                    ac
-                ),
-                tag.line,
-                tag.col,
-            ));
         }
     }
 
@@ -185,6 +165,27 @@ pub fn validate_input_values(
                 format!(
                     "Bad value “{}” for attribute “step” on element “input”.",
                     step
+                ),
+                tag.line,
+                tag.col,
+            ));
+        }
+    }
+}
+
+/// The schema does not check `autocomplete` yet (`w:autocomplete-any`), so this
+/// runs for HTML documents too.
+pub fn validate_autocomplete(
+    tag: &ElementContext,
+    effective_type: &str,
+    msgs: &mut Vec<VNuMessage>,
+) {
+    if let Some(ac) = tag.get_attr("autocomplete") {
+        if is_attr_allowed_for_type("autocomplete", effective_type) && !is_valid_autocomplete(ac) {
+            msgs.push(VNuMessage::error(
+                format!(
+                    "Bad value “{}” for attribute “autocomplete” on element “input”.",
+                    ac
                 ),
                 tag.line,
                 tag.col,

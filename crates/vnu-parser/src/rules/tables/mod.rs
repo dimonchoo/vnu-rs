@@ -9,6 +9,11 @@ use vnu_core::VNuMessage;
 pub struct TablesRule {
     model: TableGridModel,
     pending_headers: Vec<(String, usize, usize, usize)>,
+    /// Java `hasAncestorTableIsRoleTableGridOrTreeGrid`: set by a `table`
+    /// with no role or a table role, cleared only by `role=presentation`.
+    /// Java never resets it at `</table>`, so a nested presentation table
+    /// clears it for the rest of the outer table too (the oracle agrees).
+    table_role_is_table: bool,
 }
 
 impl Rule for TablesRule {
@@ -19,6 +24,7 @@ impl Rule for TablesRule {
     fn reset(&mut self) {
         self.model.reset();
         self.pending_headers.clear();
+        self.table_role_is_table = false;
     }
 
     fn interested_in_start_tag(&self, tag: &ElementContext) -> bool {
@@ -52,6 +58,25 @@ impl Rule for TablesRule {
         let name_lower = tag.name.to_ascii_lowercase();
 
         if name_lower == "table" {
+            match tag.get_attr("role") {
+                None | Some("table" | "grid" | "treegrid") => self.table_role_is_table = true,
+                Some("presentation") => self.table_role_is_table = false,
+                Some(_) => {}
+            }
+        } else if self.table_role_is_table
+            && tag.has_attr("role")
+            && matches!(name_lower.as_str(), "td" | "tr" | "th")
+        {
+            msgs.push(VNuMessage::error(
+                format!(
+                    "The “role” attribute must not be used on a “{name_lower}” element which has a “table” ancestor with no “role” attribute, or with a “role” attribute whose value is “table”, “grid”, or “treegrid”."
+                ),
+                tag.line,
+                tag.col,
+            ));
+        }
+
+        if name_lower == "table" {
             self.model.enter_table();
         } else if name_lower == "th" {
             if let Some(id) = tag.get_attr("id") {
@@ -66,7 +91,7 @@ impl Rule for TablesRule {
         } else if name_lower == "tr" {
             self.validate_tr_start(ctx);
         } else if name_lower == "td" || name_lower == "th" {
-            self.validate_cell_start(ctx, tag, &name_lower, &mut msgs);
+            self.validate_cell_start(tag, &name_lower, &mut msgs);
         }
 
         msgs
@@ -85,7 +110,7 @@ impl Rule for TablesRule {
         } else if tag_name.eq_ignore_ascii_case("tbody") {
             self.model.exit_tbody(line, col, &mut msgs);
         } else if tag_name.eq_ignore_ascii_case("table") {
-            self.model.exit_table(line, col, &mut msgs);
+            self.model.exit_table(&mut msgs);
         }
         msgs
     }
@@ -141,8 +166,12 @@ impl TablesRule {
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or(1);
 
-        if name_lower == "col" || (name_lower == "colgroup" && tag.has_attr("span")) {
-            self.model.add_column_markup(span_val);
+        if name_lower == "col" {
+            self.model
+                .add_column_markup("col", span_val, tag.line, tag.col);
+        } else if name_lower == "colgroup" && tag.has_attr("span") {
+            self.model
+                .add_column_markup("colgroup", span_val, tag.line, tag.col);
         }
 
         if let Some(span) = tag.get_attr("span") {
@@ -175,7 +204,6 @@ impl TablesRule {
 
     fn validate_cell_start(
         &mut self,
-        ctx: &ValidationContext,
         tag: &ElementContext,
         name_lower: &str,
         msgs: &mut Vec<VNuMessage>,
@@ -216,24 +244,14 @@ impl TablesRule {
         }
 
         if !has_span_error {
-            self.model
-                .place_cell(colspan, rowspan, tag.line, tag.col, msgs);
-        }
-
-        if name_lower == "td" && tag.has_attr("role") {
-            for ancestor in ctx.open_elements.iter().rev() {
-                if ancestor.name.eq_ignore_ascii_case("table") {
-                    let r = ancestor.get_attr("role").unwrap_or("");
-                    if r.is_empty() || matches!(r, "table" | "grid" | "treegrid") {
-                        msgs.push(VNuMessage::error(
-                            "The “role” attribute must not be used on a “td” element which has a “table” ancestor with no “role” attribute, or with a “role” attribute whose value is “table”, “grid”, or “treegrid”.",
-                            tag.line,
-                            tag.col,
-                        ));
-                    }
-                    break;
-                }
-            }
+            self.model.place_cell(
+                if name_lower == "th" { "th" } else { "td" },
+                colspan,
+                rowspan,
+                tag.line,
+                tag.col,
+                msgs,
+            );
         }
 
         if name_lower == "td" {

@@ -17,9 +17,11 @@ impl Rule for RdfaRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let el = tag.name.to_ascii_lowercase();
+        // The schema checks 1-3, 5 and 6 in HTML documents; XHTML skips it.
+        let by_schema = !ctx.is_xhtml;
 
         // 1. Disallowed href on non-linking elements in RDFa
-        if tag.has_attr("href") && matches!(el.as_str(), "div" | "img" | "p") {
+        if !by_schema && tag.has_attr("href") && matches!(el.as_str(), "div" | "img" | "p") {
             msgs.push(VNuMessage::error(
                 format!(
                     "Attribute “href” not allowed on element “{}” at this point.",
@@ -31,7 +33,7 @@ impl Rule for RdfaRule {
         }
 
         // 2. Disallowed src on <a>
-        if el == "a" && tag.has_attr("src") {
+        if !by_schema && el == "a" && tag.has_attr("src") {
             msgs.push(VNuMessage::error(
                 "Attribute “src” not allowed on element “a” at this point.",
                 tag.line,
@@ -40,7 +42,7 @@ impl Rule for RdfaRule {
         }
 
         // 3. Disallowed xml:base on <html>
-        if el == "html" && tag.has_attr("xml:base") {
+        if !by_schema && el == "html" && tag.has_attr("xml:base") {
             msgs.push(VNuMessage::error(
                 "Attribute “xml:base” not allowed on element “html” at this point.",
                 tag.line,
@@ -70,7 +72,7 @@ impl Rule for RdfaRule {
         }
 
         // 5. prefix attribute syntax
-        if let Some(prefix_val) = tag.get_attr("prefix") {
+        if let Some(prefix_val) = tag.get_attr("prefix").filter(|_| !by_schema) {
             let mut valid = true;
             let trimmed = prefix_val.trim();
             if trimmed.is_empty() {
@@ -123,7 +125,7 @@ impl Rule for RdfaRule {
         }
 
         // 6. Block <p> in phrasing elements (strong, span) in RDFa
-        if el == "p" {
+        if !by_schema && el == "p" {
             if let Some(parent) = ctx.parent() {
                 let p_name = parent.name.to_ascii_lowercase();
                 if matches!(p_name.as_str(), "strong" | "span") {

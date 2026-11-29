@@ -32,8 +32,11 @@ impl Rule for HyperlinksRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let name_lower = tag.name.to_ascii_lowercase();
+        // The schema checks everything here but the "map" ancestor in HTML
+        // documents; XHTML skips it.
+        let by_schema = !ctx.is_xhtml;
 
-        if let Some(rel) = tag.get_attr("rel") {
+        if let Some(rel) = tag.get_attr("rel").filter(|_| !by_schema) {
             let typo = match rel {
                 "alternat" => Some("alternate"),
                 "authr" => Some("author"),
@@ -63,6 +66,17 @@ impl Rule for HyperlinksRule {
                     tag.col,
                 ));
             }
+        }
+
+        if name_lower == "area" && !ctx.is_descendant_of("map") {
+            msgs.push(VNuMessage::error(
+                "The “area” element must have a “map” ancestor.",
+                tag.line,
+                tag.col,
+            ));
+        }
+        if by_schema {
+            return msgs;
         }
 
         if name_lower == "a" && !ctx.is_descendant_of("svg") {
@@ -115,14 +129,6 @@ impl Rule for HyperlinksRule {
                 ));
             }
         } else if name_lower == "area" {
-            if !ctx.is_descendant_of("map") {
-                msgs.push(VNuMessage::error(
-                    "The “area” element must have a “map” ancestor.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-
             if tag.has_attr("media") {
                 msgs.push(VNuMessage::error(
                     "Attribute “media” not allowed on element “area” at this point.",

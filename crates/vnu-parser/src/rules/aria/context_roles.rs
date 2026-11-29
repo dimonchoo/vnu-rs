@@ -1,4 +1,3 @@
-use super::landmarks::AriaMiscState;
 use crate::context::{ElementContext, ValidationContext};
 use vnu_core::VNuMessage;
 
@@ -7,7 +6,6 @@ pub fn validate_context_roles(
     tag: &ElementContext,
     elem_name: &str,
     roles: &[&str],
-    state: &AriaMiscState,
     msgs: &mut Vec<VNuMessage>,
 ) {
     let role = tag.get_attr("role").unwrap_or("");
@@ -66,43 +64,6 @@ pub fn validate_context_roles(
         }
     }
 
-    // Context roles requiring parent roles
-    for &r in roles {
-        if r.eq_ignore_ascii_case("cell") && !ctx.has_ancestor_role("row") {
-            msgs.push(VNuMessage::error(
-                "An element with “role=cell” must be contained in, or owned by, an element with the “role” value “row”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if r.eq_ignore_ascii_case("option")
-            && !ctx.has_ancestor_role("listbox")
-            && !elem_name.eq_ignore_ascii_case("option")
-            && !tag
-                .get_attr("id")
-                .is_some_and(|id| state.listbox_owned_ids.contains(id))
-        {
-            msgs.push(VNuMessage::error(
-                "An element with “role=option” must be contained in, or owned by, an element with the “role” value “listbox”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if r.eq_ignore_ascii_case("row")
-            && !ctx.has_ancestor_role("table")
-            && !ctx.has_ancestor_role("grid")
-            && !ctx.has_ancestor_role("treegrid")
-            && !ctx.has_ancestor_role("rowgroup")
-            && !elem_name.eq_ignore_ascii_case("tr")
-        {
-            msgs.push(VNuMessage::error(
-                "An element with “role=row” must be contained in, or owned by, an element with the “role” value “treegrid”, “grid”, “rowgroup”, or “table”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
     // select element ARIA restrictions
     if elem_name.eq_ignore_ascii_case("select") {
         if tag.has_attr("aria-multiselectable") {
@@ -152,14 +113,6 @@ pub fn validate_context_roles(
     if tag.has_attr("placeholder") && tag.has_attr("aria-placeholder") {
         msgs.push(VNuMessage::error(
             "The “aria-placeholder” attribute must not be specified on elements that have a “placeholder” attribute.",
-            tag.line,
-            tag.col,
-        ));
-    }
-
-    if roles.iter().any(|&r| r.eq_ignore_ascii_case("listitem")) && tag.has_attr("aria-level") {
-        msgs.push(VNuMessage::warning(
-            "The “aria-level” attribute should not be used on any element which has “role=listitem”.",
             tag.line,
             tag.col,
         ));

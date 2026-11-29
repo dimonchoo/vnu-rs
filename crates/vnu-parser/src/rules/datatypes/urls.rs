@@ -12,13 +12,6 @@ pub fn check_url_attr(
     msgs: &mut Vec<VNuMessage>,
 ) {
     match validate_url_syntax(val) {
-        UrlValidationResult::ForbiddenCodePoint(cp) => {
-            msgs.push(VNuMessage::error(
-                format!("Forbidden code point U+{:04x}.", cp),
-                line,
-                col,
-            ));
-        }
         UrlValidationResult::Invalid => {
             msgs.push(VNuMessage::error(
                 format!(
@@ -73,13 +66,6 @@ pub fn validate_url_attributes(tag: &ElementContext, el: &str, msgs: &mut Vec<VN
         }
     }
     if let Some(itemtype) = tag.get_attr("itemtype") {
-        if !tag.has_attr("itemscope") {
-            msgs.push(VNuMessage::error(
-                "The “itemtype” attribute must not be specified on elements that do not have an “itemscope” attribute specified.",
-                tag.line,
-                tag.col,
-            ));
-        }
         let mut bad = false;
         for token in itemtype.split_whitespace() {
             let has_scheme = if let Some(pos) = token.find(':') {
