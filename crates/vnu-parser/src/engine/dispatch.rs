@@ -457,7 +457,10 @@ impl<'a> StreamingValidator<'a> {
         }
         self.tree.characters(text, line, &mut self.messages);
         if self.tree.active() {
+            let from = self.messages.len();
             self.replay_tree_events(line, 1);
+            self.tags
+                .range_text_messages(line, &mut self.messages[from..]);
         }
         if self.halted() {
             return;

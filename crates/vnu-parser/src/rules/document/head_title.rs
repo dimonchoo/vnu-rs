@@ -27,7 +27,9 @@ impl Rule for HeadTitleRule {
             self.current_title = Some((tag.line, tag.col, false));
         }
 
-        if tag.name.eq_ignore_ascii_case("body") && !ctx.title_seen && !self.emitted {
+        // HTML: the schema reports the missing “title” at Java's position.
+        if tag.name.eq_ignore_ascii_case("body") && ctx.is_xhtml && !ctx.title_seen && !self.emitted
+        {
             self.emitted = true;
             return vec![VNuMessage::error(
                 "Element “head” is missing a required instance of child element “title”.",
@@ -87,7 +89,7 @@ impl Rule for HeadTitleRule {
         if ctx.mode == crate::context::DocumentMode::Svg {
             return vec![];
         }
-        if !ctx.title_seen && !self.emitted {
+        if ctx.is_xhtml && !ctx.title_seen && !self.emitted {
             self.emitted = true;
             let (line, col) = ctx
                 .open_elements

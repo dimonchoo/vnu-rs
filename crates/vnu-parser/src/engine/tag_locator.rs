@@ -100,6 +100,41 @@ impl<'a> TagLocator<'a> {
         }
     }
 
+    /// Gives the messages a character token on `line` caused its range, like Java's:
+    /// from just past the last tag to the character before the next `<` or `&`.
+    pub fn range_text_messages(&mut self, line: usize, messages: &mut [VNuMessage]) {
+        let bytes = self.source.as_bytes();
+        let start = self.cursor.min(bytes.len());
+        let Some(stop) = memchr::memchr2(b'<', b'&', &bytes[start..]).map(|p| start + p) else {
+            return;
+        };
+        // Start of the token's last character.
+        let Some((end, _)) = self.source[start..stop].char_indices().next_back() else {
+            return;
+        };
+        let end = start + end;
+        let (first, last) = (
+            self.line_index.location(start),
+            self.line_index.location(end),
+        );
+        if !(first.line..=last.line).contains(&line) {
+            return;
+        }
+        let first_column = self.columns.column(self.line_index, self.source, start);
+        let last_column = self.columns.column(self.line_index, self.source, end);
+        for message in messages {
+            if message.first_line != message.last_line
+                || message.first_column != message.last_column
+            {
+                continue;
+            }
+            message.first_line = Some(first.line);
+            message.first_column = Some(first_column);
+            message.last_line = Some(last.line);
+            message.last_column = Some(last_column);
+        }
+    }
+
     /// Byte offsets of `<` and `>` of the next `<name` (or `</name`) tag in the
     /// source, when its `>` is on `end_line`, where html5ever reported it.
     fn find(&mut self, end_line: usize, name: &str, end_tag: bool) -> Option<(usize, usize)> {
