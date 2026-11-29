@@ -5,16 +5,134 @@ use vnu_core::VNuMessage;
 const OBSOLETE_ELEMENTS_CSS: &[&str] =
     &["center", "font", "marquee", "big", "tt", "nobr", "basefont"];
 
-const OBSOLETE_ATTRIBUTES_CSS: &[&str] = &[
-    "align",
-    "bgcolor",
-    "valign",
-    "hspace",
-    "vspace",
-    "marginheight",
-    "marginwidth",
-    "frameborder",
-    "scrolling",
+/// Java's Assertions.OBSOLETE_ATTRIBUTES: the suggestion for an obsolete
+/// attribute on an element.
+fn obsolete_attribute(attribute: &str, element: &str) -> Option<&'static str> {
+    const PLUGINS: &str = "Use the “data” and “type” attributes to invoke plugins.";
+    const DATA: &str =
+        "Use script and a mechanism such as XMLHttpRequest to populate the page dynamically";
+    const EVENTS: &str = "Use DOM Events mechanisms to register event listeners.";
+    const CONTEXTMENU: &str = "Use script to handle “contextmenu” event instead.";
+    const IMAGE_MAPS: &str = "Use “area” instead of “a” for image maps.";
+    const PARAM_TYPES: &str =
+        "Use the “name” and “value” attributes without declaring value types.";
+    const OMIT: &str = "You can safely omit it.";
+    Some(match (attribute, element) {
+        ("abbr", "td") => {
+            "Consider instead beginning the cell contents with concise text, followed by further elaboration if needed."
+        }
+        ("accept", "form") => {
+            "Use the “accept” attribute directly on the “input” elements instead."
+        }
+        ("archive" | "a" | "classid" | "code" | "codebase" | "codetype", "object") => PLUGINS,
+        ("axis", "td" | "th") => "Use the “scope” attribute.",
+        ("border", "input" | "img" | "object" | "table") => {
+            "Consider specifying “img { border: 0; }” in CSS instead."
+        }
+        ("charset", "a" | "link") => {
+            "Use an HTTP Content-Type header on the linked resource instead."
+        }
+        ("coords" | "shape", "a") => IMAGE_MAPS,
+        (
+            "datafld",
+            "a" | "button" | "div" | "fieldset" | "iframe" | "img" | "input" | "label" | "legend"
+            | "object" | "select" | "span" | "textarea",
+        ) => DATA,
+        (
+            "dataformatas",
+            "button" | "div" | "input" | "label" | "legend" | "object" | "option" | "select"
+            | "span" | "table",
+        ) => DATA,
+        ("datapagesize", "table") => OMIT,
+        (
+            "datasrc",
+            "a" | "button" | "div" | "iframe" | "img" | "input" | "label" | "legend" | "object"
+            | "option" | "select" | "span" | "table" | "textarea",
+        ) => DATA,
+        ("declare", "object") => {
+            "Repeat the “object” element completely each time the resource is to be reused."
+        }
+        ("event" | "for", "script") => EVENTS,
+        ("ismap", "input") => OMIT,
+        ("label" | "type", "menu") => CONTEXTMENU,
+        ("longdesc", "iframe" | "img") => "Use a regular “a” element to link to the description.",
+        ("lowsrc", "img") => "Use a progressive JPEG image instead.",
+        ("manifest", "html") => "Use service workers instead.",
+        ("methods", "a" | "link") => "Use the HTTP OPTIONS feature instead.",
+        ("name", "a") => "Consider putting an “id” attribute on the nearest container instead.",
+        ("name", "embed" | "img" | "option") => "Use the “id” attribute instead.",
+        ("nohref", "area") => "Omitting the “href” attribute is sufficient.",
+        ("profile", "head") => {
+            "To declare which “meta” terms are used in the document, instead register the names as meta extensions. To trigger specific UA behaviors, use a “link” element instead."
+        }
+        ("scheme", "meta") => {
+            "Use only one scheme per field, or make the scheme declaration part of the value."
+        }
+        ("scope", "td") => "Use the “scope” attribute on a “th” element instead.",
+        ("standby", "object") => {
+            "Optimise the linked resource so that it loads quickly or, at least, incrementally."
+        }
+        ("summary", "table") => {
+            "Consider describing the structure of the “table” in a “caption” element or in a “figure” element containing the “table”; or, simplify the structure of the “table” so that no description is needed."
+        }
+        ("target", "link") => OMIT,
+        ("type" | "valuetype", "param") => PARAM_TYPES,
+        ("typemustmatch", "object") => "Avoid using “object” elements with untrusted resources.",
+        ("urn", "a" | "link") => {
+            "Specify the preferred persistent identifier using the “href” attribute instead."
+        }
+        ("usemap", "input" | "object") => "Use the “img” element instead.",
+        ("version", "html") => OMIT,
+        _ => return None,
+    })
+}
+
+/// Java's Assertions.OBSOLETE_STYLE_ATTRS: the elements on which an attribute is
+/// obsolete in favour of CSS.
+fn obsolete_style_attribute(attribute: &str) -> Option<&'static [&'static str]> {
+    const TABLE_PARTS: &[&str] = &[
+        "col", "colgroup", "tbody", "td", "tfoot", "th", "thead", "tr",
+    ];
+    const EMBEDDED: &[&str] = &["embed", "iframe", "input", "img", "object"];
+    Some(match attribute {
+        "align" => &[
+            "caption", "iframe", "img", "input", "object", "embed", "legend", "table", "hr", "div",
+            "h1", "h2", "h3", "h4", "h5", "h6", "p", "col", "colgroup", "tbody", "td", "tfoot",
+            "th", "thead", "tr",
+        ],
+        "alink" | "link" | "bottommargin" | "leftmargin" | "rightmargin" | "topmargin" | "text"
+        | "vlink" => &["body"],
+        "allowtransparency" | "frameborder" | "framespacing" | "scrolling" => &["iframe"],
+        "background" => &["body", "table", "thead", "tbody", "tfoot", "tr", "td", "th"],
+        "bgcolor" => &["table", "tr", "td", "th", "body"],
+        "bordercolor" | "cellpadding" | "cellspacing" | "frame" | "rules" => &["table"],
+        "char" | "charoff" | "valign" => TABLE_PARTS,
+        "clear" => &["br"],
+        "color" | "noshade" | "size" => &["hr"],
+        "compact" => &["dl", "menu", "ol", "ul"],
+        "height" => &["table", "thead", "tbody", "tfoot", "tr", "td", "th"],
+        "hspace" | "vspace" => EMBEDDED,
+        "marginheight" | "marginwidth" => &["iframe", "body"],
+        "nowrap" => &["td", "th"],
+        "type" => &["li", "ul"],
+        "width" => &["hr", "table", "td", "th", "col", "colgroup", "pre"],
+        _ => return None,
+    })
+}
+
+/// Java's Assertions.OBSOLETE_GLOBAL_ATTRIBUTES.
+fn obsolete_global_attribute(attribute: &str) -> Option<&'static str> {
+    match attribute {
+        "contextmenu" | "onshow" => Some("Use script to handle “contextmenu” event instead."),
+        "dropzone" => Some("Use script to handle the “dragenter” and “dragover” events instead."),
+        _ => None,
+    }
+}
+
+/// Java's Assertions.ELEMENTS_THAT_CAN_HAVE_A_NAME_ATTRIBUTE.
+const ELEMENTS_THAT_CAN_HAVE_A_NAME_ATTRIBUTE: &[&str] = &[
+    "button", "fieldset", "input", "output", "select", "textarea", "details", "form", "iframe",
+    "object", "map", "meta", "slot",
 ];
 
 #[derive(Default)]
@@ -101,48 +219,51 @@ impl Rule for ObsoleteRule {
         }
 
         for (attr_name, _) in tag.attrs.iter() {
-            let attr_lower = attr_name.to_ascii_lowercase();
-            if attr_lower == "contextmenu" {
-                msgs.push(VNuMessage::error(
-                    "The “contextmenu” attribute is obsolete. Use script to handle “contextmenu” event instead.",
+            if attr_name == "name"
+                && !matches!(name_lower.as_str(), "svg" | "math")
+                && !ELEMENTS_THAT_CAN_HAVE_A_NAME_ATTRIBUTE.contains(&tag.name.as_str())
+            {
+                msgs.push(VNuMessage::info(
+                    format!(
+                        "The “name” attribute is never allowed on the “{}” element.",
+                        tag.name
+                    ),
                     tag.line,
                     tag.col,
                 ));
             }
-            if name_lower == "menu" && attr_lower == "type" {
-                msgs.push(VNuMessage::warning(
-                    "The “type” attribute on the “menu” element is obsolete. Use script to handle “contextmenu” event instead.",
-                    tag.line,
-                    tag.col,
-                ));
+            let element = tag.name.as_str();
+            let attribute = attr_name.as_str();
+            // The “language” attribute of “script” is reported by the scripting rule.
+            if element == "script" && attribute == "language" {
+                continue;
             }
-            if name_lower == "head" && attr_lower == "profile" {
-                msgs.push(VNuMessage::warning(
-                    "The “profile” attribute on the “head” element is obsolete. To declare which “meta” terms are used in the document, instead register the names as meta extensions. To trigger specific UA behaviors, use a “link” element instead.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            if name_lower == "a" && attr_lower == "name" {
-                msgs.push(VNuMessage::warning(
-                    "The “name” attribute on the “a” element is obsolete. Consider putting an “id” attribute on the nearest container instead.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            if name_lower == "img" && attr_lower == "border" {
-                msgs.push(VNuMessage::warning(
-                    "The “border” attribute on the “img” element is obsolete. Consider specifying “img { border: 0; }” in CSS instead.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            if OBSOLETE_ATTRIBUTES_CSS.contains(&attr_lower.as_str()) {
+            if let Some(suggestion) = obsolete_attribute(attribute, element) {
                 msgs.push(VNuMessage::warning(
                     format!(
-                        "The “{}” attribute on the “{}” element is obsolete. Use CSS instead.",
-                        attr_lower, name_lower
+                        "The “{attribute}” attribute on the “{element}” element is obsolete.{}",
+                        if suggestion.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" {suggestion}")
+                        }
                     ),
+                    tag.line,
+                    tag.col,
+                ));
+            } else if let Some(elements) = obsolete_style_attribute(attribute) {
+                if elements.contains(&element) {
+                    msgs.push(VNuMessage::warning(
+                        format!(
+                            "The “{attribute}” attribute on the “{element}” element is obsolete. Use CSS instead."
+                        ),
+                        tag.line,
+                        tag.col,
+                    ));
+                }
+            } else if let Some(suggestion) = obsolete_global_attribute(attribute) {
+                msgs.push(VNuMessage::error(
+                    format!("The “{attribute}” attribute is obsolete. {suggestion}"),
                     tag.line,
                     tag.col,
                 ));

@@ -74,7 +74,7 @@ impl Rule for ScriptingRule {
         vec![]
     }
 
-    fn on_start_tag(&mut self, _ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
+    fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         if !tag.name.eq_ignore_ascii_case("script") {
             return msgs;
@@ -254,7 +254,9 @@ impl Rule for ScriptingRule {
                 }
             }
         } else if is_classic {
-            if script_type.eq_ignore_ascii_case("text/javascript") && !tag.has_attr("language") {
+            // Java checks HTML scripts only; an SVG “script” keeps its type.
+            if !script_type.is_empty() && !tag.has_attr("language") && !ctx.is_descendant_of("svg")
+            {
                 msgs.push(VNuMessage::warning(
                     "The “type” attribute is unnecessary for JavaScript resources.",
                     tag.line,
