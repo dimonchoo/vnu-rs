@@ -1,5 +1,16 @@
 use super::tokenizer::{Token, TokenType, Tokenizer};
+use crate::context::{LineIndex, Utf16Columns};
 use vnu_core::VNuMessage;
+
+/// Where the text of a `style` element starts in the document, so problems get
+/// Java's range: the source of the selector or rule, in UTF-16 columns.
+#[derive(Debug)]
+pub struct StyleSource<'a> {
+    pub source: &'a str,
+    pub line_index: &'a LineIndex,
+    pub offset: usize,
+    pub columns: Utf16Columns,
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ProblemKind {
@@ -14,6 +25,9 @@ pub struct BodyStyleProblem {
     pub text: String,
     pub line_offset: usize,
     pub col_offset: usize,
+    /// Byte range of the problem in the CSS text.
+    pub start: usize,
+    pub end: usize,
 }
 
 const GROUPING_RULES: &[&str] = &[
@@ -203,6 +217,8 @@ impl BodyStyleTracker {
             text,
             line_offset,
             col_offset,
+            start: safe_start,
+            end: safe_end,
         }
     }
 
@@ -210,9 +226,13 @@ impl BodyStyleTracker {
         problems: Vec<BodyStyleProblem>,
         style_line: usize,
         style_col: usize,
+        mut origin: Option<&mut StyleSource>,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         for p in problems {
+            let range = origin
+                .as_deref_mut()
+                .and_then(|origin| origin.range(p.start, p.end));
             let line = style_line + p.line_offset;
             let col = if p.line_offset == 0 {
                 style_col + p.col_offset
@@ -235,8 +255,36 @@ impl BodyStyleTracker {
                 ),
             };
 
-            msgs.push(VNuMessage::error(text, line, col));
+            let mut msg = VNuMessage::error(text, line, col);
+            if let Some((first_line, first_column, last_line, last_column)) = range {
+                msg.first_line = Some(first_line);
+                // One character is a point: Java gives it only a last position.
+                msg.first_column = ((first_line, first_column) != (last_line, last_column))
+                    .then_some(first_column);
+                msg.last_line = Some(last_line);
+                msg.last_column = Some(last_column);
+            }
+            msgs.push(msg);
         }
         msgs
+    }
+}
+
+impl StyleSource<'_> {
+    /// (first line, first column, last line, last column) of the CSS bytes
+    /// `start..end`, the last column at their last character.
+    fn range(&mut self, start: usize, end: usize) -> Option<(usize, usize, usize, usize)> {
+        let first = self.offset + start;
+        let text = self.source.get(first..self.offset + end)?;
+        let last = first + text.char_indices().next_back()?.0;
+        let (first_line, first_column) = self.position(first);
+        let (last_line, last_column) = self.position(last);
+        Some((first_line, first_column, last_line, last_column))
+    }
+
+    fn position(&mut self, offset: usize) -> (usize, usize) {
+        let line = self.line_index.location(offset).line;
+        let column = self.columns.column(self.line_index, self.source, offset);
+        (line, column)
     }
 }

@@ -8,9 +8,12 @@ struct Span {
 
 pub fn apply_highlight(line: &str, extract: &str, message: &mut VNuMessage) {
     let already_ranged = message
-        .first_column
-        .zip(message.last_column)
-        .is_some_and(|(first, last)| first != last);
+        .first_line
+        .is_some_and(|line| Some(line) != message.last_line)
+        || message
+            .first_column
+            .zip(message.last_column)
+            .is_some_and(|(first, last)| first != last);
     // A message with only a last position points at one character, like Java's.
     let point_only = message.first_column.is_none() && message.last_column.is_some();
     if already_ranged || point_only {

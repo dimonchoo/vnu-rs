@@ -233,6 +233,7 @@ pub fn ensure_in_body_for_tag(
             line,
             col,
             byte_offset: 0,
+            content_offset: None,
         };
         ctx.open_elements.push(body_elem);
     }

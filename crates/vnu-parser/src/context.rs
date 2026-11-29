@@ -70,6 +70,32 @@ impl LineIndex {
     }
 }
 
+/// Java's columns (UTF-16 units from the line start, plus 1) for offsets that
+/// mostly move forward: each call encodes only the text since the previous one
+/// on the same line, so a long minified line is not encoded again per position.
+#[derive(Debug, Default)]
+pub struct Utf16Columns {
+    line_start: usize,
+    offset: usize,
+    units: usize,
+}
+
+impl Utf16Columns {
+    pub fn column(&mut self, index: &LineIndex, source: &str, offset: usize) -> usize {
+        let line_start = index.line_offset(index.location(offset).line);
+        if line_start != self.line_start || offset < self.offset {
+            *self = Self {
+                line_start,
+                offset: line_start,
+                units: 0,
+            };
+        }
+        self.units += source[self.offset..offset].encode_utf16().count();
+        self.offset = offset;
+        self.units + 1
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ElementContext {
     pub name: String,
@@ -78,6 +104,9 @@ pub struct ElementContext {
     pub line: usize,
     pub col: usize,
     pub byte_offset: usize,
+    /// Byte offset in the source just past the start tag's `>`, when the tag was
+    /// located there (implied elements have none).
+    pub content_offset: Option<usize>,
 }
 
 impl ElementContext {

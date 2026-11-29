@@ -1,4 +1,4 @@
-use super::body_scope::BodyStyleTracker;
+use super::body_scope::{BodyStyleTracker, StyleSource};
 use super::pseudo_elements;
 use crate::context::LineIndex;
 use crate::quotes::quoted_parts;
@@ -101,6 +101,7 @@ impl CssValidator {
         in_template: bool,
         line: usize,
         col: usize,
+        origin: Option<&mut StyleSource>,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let trimmed = text.trim();
@@ -115,7 +116,7 @@ impl CssValidator {
 
         if in_body && !in_template {
             let problems = BodyStyleTracker::check(text);
-            msgs.extend(BodyStyleTracker::to_messages(problems, line, col));
+            msgs.extend(BodyStyleTracker::to_messages(problems, line, col, origin));
         }
 
         Self::validate_pattern_table(text, line, col, &mut msgs);
@@ -240,7 +241,7 @@ impl CssValidator {
     }
 
     pub fn validate_stylesheet(text: &str, lines: &LineIndex) -> Vec<VNuMessage> {
-        let mut msgs = Self::validate(text, false, false, 1, 1);
+        let mut msgs = Self::validate(text, false, false, 1, 1, None);
         place_stylesheet_spans(text, lines, &mut msgs);
         msgs
     }

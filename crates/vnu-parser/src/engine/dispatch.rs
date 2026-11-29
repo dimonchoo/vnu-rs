@@ -1,6 +1,7 @@
 use crate::context::{DocumentMode, ElementContext, LineIndex, ValidationContext};
 use crate::engine::html_stack::{apply_implicit_closures, ensure_in_body_for_tag, is_void_element};
 use crate::engine::scan_policy::ScanPolicy;
+use crate::engine::tag_locator::TagLocator;
 use crate::engine::tree_adapter::TreeAdapter;
 use crate::rule::Rule;
 use crate::schema::relaxng::SchemaValidator;
@@ -25,6 +26,7 @@ pub struct StreamingValidator<'a> {
     pub normalizer: super::attribute_normalization::XhtmlAttributeNormalizer,
     tag_cursor_line: usize,
     tag_cursor_byte: usize,
+    tags: TagLocator<'a>,
     /// Tree construction and its parse errors, like nu htmlparser.
     tree: TreeAdapter,
     tree_events: Vec<TreeEvent>,
@@ -61,6 +63,7 @@ impl<'a> StreamingValidator<'a> {
             normalizer,
             tag_cursor_line: 0,
             tag_cursor_byte: 0,
+            tags: TagLocator::new(source, line_index),
             forbidden_chars: source.chars().filter(|&c| is_forbidden(c)).collect(),
             tree: TreeAdapter::default(),
             tree_events: Vec::new(),
@@ -128,6 +131,7 @@ impl<'a> StreamingValidator<'a> {
                         line: start_line,
                         col: start_col,
                         byte_offset: self.line_index.line_offset(start_line),
+                        content_offset: self.tags.content_offset(start_line, start_col),
                     };
                     match elem.name.as_str() {
                         "head" => self.ctx.head_seen = true,
@@ -152,6 +156,8 @@ impl<'a> StreamingValidator<'a> {
                             .extend(rule.on_end_tag(&self.ctx, &name, line, col));
                     }
                     drop_duplicates(&mut self.messages, schema_from, rules_from);
+                    // Checks that wait for the end of an element report at its start tag.
+                    self.range_tag_messages(schema_from);
                     self.ctx.open_elements.pop();
                 }
             }
@@ -163,6 +169,30 @@ impl<'a> StreamingValidator<'a> {
         self.column_from_line(line, |snippet, from| {
             super::tag_column::find_tag(snippet, from, name, end_tag)
         })
+    }
+
+    /// Locates the start tag that ends on `end_line` and returns the line and byte
+    /// column of its `<`. Messages reported there get the tag's whole range, like
+    /// Java's, which spans from `<` to `>` even when the tag runs over several lines.
+    pub fn locate_start_tag(&mut self, end_line: usize, name: &str) -> (usize, usize) {
+        self.tags
+            .start_tag(end_line, name)
+            .unwrap_or_else(|| (end_line, self.column_for_tag(end_line, name, false)))
+    }
+
+    /// Byte column of the end tag that ends on `end_line`.
+    pub fn locate_end_tag(&mut self, end_line: usize, name: &str) -> usize {
+        self.tags
+            .end_tag(end_line, name)
+            .unwrap_or_else(|| self.column_for_tag(end_line, name, true))
+    }
+
+    pub fn skip_comment(&mut self, end_line: usize) {
+        self.tags.skip_comment(end_line);
+    }
+
+    fn range_tag_messages(&mut self, from: usize) {
+        self.tags.range_messages(&mut self.messages[from..]);
     }
 
     pub fn column_for_marker(&mut self, line: usize, marker: &str) -> usize {
@@ -234,6 +264,20 @@ impl<'a> StreamingValidator<'a> {
                 }
             }
         }
+        let from = self.messages.len();
+        let state = self.start_tag_events(name_str, attrs, self_closing, line, col);
+        self.range_tag_messages(from);
+        state
+    }
+
+    fn start_tag_events(
+        &mut self,
+        name_str: String,
+        attrs: Vec<(String, String)>,
+        self_closing: bool,
+        line: usize,
+        col: usize,
+    ) -> Option<TokenizerState> {
         let byte_offset = self.line_index.line_offset(line);
         self.scan_policy
             .tracker
@@ -248,6 +292,7 @@ impl<'a> StreamingValidator<'a> {
             line,
             col,
             byte_offset,
+            content_offset: None,
         };
 
         if !self.first_tag_seen {
@@ -377,6 +422,12 @@ impl<'a> StreamingValidator<'a> {
         if self.tree.active() {
             self.replay_tree_events(line, col);
         }
+        let from = self.messages.len();
+        self.end_tag_checks(name_str, line, col);
+        self.range_tag_messages(from);
+    }
+
+    fn end_tag_checks(&mut self, name_str: &str, line: usize, col: usize) {
         if self.halted() {
             return;
         }
@@ -471,9 +522,11 @@ impl<'a> StreamingValidator<'a> {
             self.replay_tree_events(end.line, end.col);
         }
         if !self.halted() {
+            let from = self.messages.len();
             for rule in &mut self.rules {
                 self.messages.extend(rule.on_finish(&self.ctx));
             }
+            self.range_tag_messages(from);
         }
 
         if let Some(unclosed) = self.ctx.open_elements.iter().find(|e| {

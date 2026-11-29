@@ -3,8 +3,9 @@ pub mod css_validator;
 pub mod pseudo_elements;
 pub mod tokenizer;
 
+use self::body_scope::StyleSource;
 use self::css_validator::CssValidator;
-use crate::context::{ElementContext, ValidationContext};
+use crate::context::{ElementContext, Utf16Columns, ValidationContext};
 use crate::rule::Rule;
 use vnu_core::VNuMessage;
 
@@ -19,6 +20,8 @@ struct StyleCapture {
     in_template: bool,
     line: usize,
     col: usize,
+    /// Byte offset of the style text in the source, just past the start tag's `>`.
+    text_offset: Option<usize>,
     buffer: String,
 }
 
@@ -144,6 +147,7 @@ impl Rule for StyleRule {
                 in_template,
                 line: tag.line,
                 col: tag.col,
+                text_offset: tag.content_offset,
                 buffer: String::new(),
             });
         }
@@ -153,7 +157,7 @@ impl Rule for StyleRule {
 
     fn on_end_tag(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         name: &str,
         _line: usize,
         _col: usize,
@@ -163,12 +167,29 @@ impl Rule for StyleRule {
 
         if name.eq_ignore_ascii_case("style") {
             if let Some(capture) = self.current_style.take() {
+                // Offsets into the buffer hold in the source only while the two agree
+                // (html5ever turns CRLF into LF).
+                let mut origin = capture
+                    .text_offset
+                    .zip(ctx.line_index)
+                    .filter(|(offset, _)| {
+                        ctx.source
+                            .get(*offset..)
+                            .is_some_and(|rest| rest.starts_with(capture.buffer.as_str()))
+                    })
+                    .map(|(offset, line_index)| StyleSource {
+                        source: ctx.source,
+                        line_index,
+                        offset,
+                        columns: Utf16Columns::default(),
+                    });
                 msgs.extend(CssValidator::validate(
                     &capture.buffer,
                     capture.in_body,
                     capture.in_template,
                     capture.line,
                     capture.col,
+                    origin.as_mut(),
                 ));
             }
         }
