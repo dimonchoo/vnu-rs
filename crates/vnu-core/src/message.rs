@@ -16,6 +16,8 @@ pub enum MessageSubType {
     Fatal,
     Schema,
     Internal,
+    /// Java's `io` subtype: the document could not be fetched.
+    Io,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

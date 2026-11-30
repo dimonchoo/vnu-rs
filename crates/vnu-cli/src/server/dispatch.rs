@@ -1,4 +1,5 @@
 use super::assets::INDEX_HTML;
+use super::fetch::{check_document, doc_request};
 use super::parse::{
     HttpMethod, ParseHeadError, RequestHead, parse_request_head, read_post_body, reset_body_buffer,
 };
@@ -59,7 +60,32 @@ pub fn dispatch_request(
                 && !head.path.contains("out=text")
                 && head.path != "/healthz";
 
-            if serves_html {
+            if let Some((address, show_source)) = doc_request(&head.path) {
+                match check_document(engine, &address, show_source) {
+                    Ok(json) => {
+                        send_response(
+                            write_stream,
+                            resp_buf,
+                            "200 OK",
+                            "application/json; charset=utf-8",
+                            &json,
+                            keep_alive,
+                        ) && keep_alive
+                    }
+                    Err(e) => {
+                        eprintln!("Internal validation error: {}", e);
+                        send_response(
+                            write_stream,
+                            resp_buf,
+                            "500 Internal Server Error",
+                            "text/plain",
+                            "Internal Server Error",
+                            false,
+                        );
+                        false
+                    }
+                }
+            } else if serves_html {
                 send_response(
                     write_stream,
                     resp_buf,

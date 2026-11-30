@@ -6,7 +6,8 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 
-RUN cargo build --release --bin vnu
+# -p: only vnu-cli's features, so vnu-oracle's OpenSSL reqwest is not built.
+RUN cargo build --release -p vnu-cli --bin vnu
 
 # Ultra-minimal Alpine image (~7 MB total)
 FROM alpine:3.21
