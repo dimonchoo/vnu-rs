@@ -61,13 +61,6 @@ impl Rule for MetadataRule {
             ));
         } else if name_lower == "link" || name_lower == "script" {
             self.link_or_script_seen = true;
-            if name_lower == "script" && tag.has_attr("language") {
-                msgs.push(VNuMessage::warning(
-                    "The “language” attribute on the “script” element is obsolete. Use the “type” attribute instead.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
         }
 
         msgs

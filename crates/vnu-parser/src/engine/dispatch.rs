@@ -27,6 +27,10 @@ pub struct StreamingValidator<'a> {
     tag_cursor_line: usize,
     tag_cursor_byte: usize,
     tags: TagLocator<'a>,
+    /// Byte offset in the source just past the last character token found there.
+    text_pos: usize,
+    /// Where the text that Java hands to `characters()` in one call starts.
+    chunk_start: Option<usize>,
     /// Tree construction and its parse errors, like nu htmlparser.
     tree: TreeAdapter,
     tree_events: Vec<TreeEvent>,
@@ -45,18 +49,24 @@ impl<'a> StreamingValidator<'a> {
         char_rule_indices: Vec<usize>,
         stray_rule_indices: Vec<usize>,
         mut schema: SchemaValidator,
+        xhtml: bool,
     ) -> Self {
         schema.reset();
         let mut ctx = ValidationContext::new(source);
         ctx.line_index = Some(line_index);
-        let normalizer = super::attribute_normalization::XhtmlAttributeNormalizer::build(source);
+        ctx.is_xhtml = xhtml;
+        let normalizer =
+            super::attribute_normalization::XhtmlAttributeNormalizer::build(source, xhtml);
         Self {
             ctx,
             rules,
             char_rule_indices,
             stray_rule_indices,
             messages: Vec::new(),
-            scan_policy: ScanPolicy::default(),
+            scan_policy: ScanPolicy {
+                xhtml,
+                ..ScanPolicy::default()
+            },
             in_script_or_style: false,
             first_tag_seen: false,
             line_index,
@@ -64,6 +74,8 @@ impl<'a> StreamingValidator<'a> {
             tag_cursor_line: 0,
             tag_cursor_byte: 0,
             tags: TagLocator::new(source, line_index),
+            text_pos: 0,
+            chunk_start: None,
             forbidden_chars: source.chars().filter(|&c| is_forbidden(c)).collect(),
             tree: TreeAdapter::default(),
             tree_events: Vec::new(),
@@ -175,9 +187,17 @@ impl<'a> StreamingValidator<'a> {
     /// column of its `<`. Messages reported there get the tag's whole range, like
     /// Java's, which spans from `<` to `>` even when the tag runs over several lines.
     pub fn locate_start_tag(&mut self, end_line: usize, name: &str) -> (usize, usize) {
+        let after_dropped_whitespace = self.tree.drops_whitespace();
         self.tags
-            .start_tag(end_line, name)
+            .start_tag(end_line, name, after_dropped_whitespace)
             .unwrap_or_else(|| (end_line, self.column_for_tag(end_line, name, false)))
+    }
+
+    /// Line and byte column of the `<` of the doctype that ends on `end_line`.
+    pub fn locate_doctype(&mut self, end_line: usize) -> (usize, usize) {
+        self.tags
+            .start_tag(end_line, "!doctype", false)
+            .unwrap_or_else(|| (end_line, self.column_for_marker(end_line, "<!")))
     }
 
     /// Byte column of the end tag that ends on `end_line`.
@@ -224,6 +244,7 @@ impl<'a> StreamingValidator<'a> {
         if self.halted() {
             return;
         }
+        let from = self.messages.len();
         self.tree.doctype(&d, line, col, &mut self.messages);
         self.scan_policy
             .tracker
@@ -234,6 +255,8 @@ impl<'a> StreamingValidator<'a> {
             self.messages
                 .extend(rule.on_doctype(&self.ctx, name, line, col));
         }
+        // Java gives doctype messages the doctype's whole range, like a start tag's.
+        self.range_tag_messages(from);
     }
 
     pub fn on_start_tag(
@@ -298,9 +321,7 @@ impl<'a> StreamingValidator<'a> {
         if !self.first_tag_seen {
             self.first_tag_seen = true;
             // Java parses XHTML and SVG with an XML parser: no HTML tree construction.
-            let xml = name_str.eq_ignore_ascii_case("svg")
-                || (name_str.eq_ignore_ascii_case("html")
-                    && elem.has_attr_val("xmlns", "http://www.w3.org/1999/xhtml"));
+            let xml = name_str.eq_ignore_ascii_case("svg") || self.ctx.is_xhtml;
             self.tree.decide(xml, &mut self.messages);
             self.ctx.html_parser = self.tree.active();
             if elem.has_attr_val("xmlns", "http://www.w3.org/1999/xhtml")
@@ -348,9 +369,6 @@ impl<'a> StreamingValidator<'a> {
 
         if name_str.eq_ignore_ascii_case("html") {
             self.ctx.html_seen = true;
-            if elem.has_attr_val("xmlns", "http://www.w3.org/1999/xhtml") {
-                self.ctx.is_xhtml = true;
-            }
         } else if name_str.eq_ignore_ascii_case("head") {
             self.ctx.head_seen = true;
         } else if name_str.eq_ignore_ascii_case("body") {
@@ -418,11 +436,11 @@ impl<'a> StreamingValidator<'a> {
         if self.halted() {
             return;
         }
+        let from = self.messages.len();
         self.tree.end_tag(name_str, line, col, &mut self.messages);
         if self.tree.active() {
             self.replay_tree_events(line, col);
         }
-        let from = self.messages.len();
         self.end_tag_checks(name_str, line, col);
         self.range_tag_messages(from);
     }
@@ -455,6 +473,43 @@ impl<'a> StreamingValidator<'a> {
         if self.halted() {
             return;
         }
+        // Java's tokenizer hands a character reference to `characters()` on its own.
+        let start = self.text_pos.max(self.tags.cursor());
+        let char_ref = self.is_char_ref(text);
+        if char_ref {
+            self.end_text_chunk();
+        }
+        self.chunk_start.get_or_insert(start);
+        self.feed_characters(text, line);
+        if char_ref {
+            self.end_text_chunk();
+        }
+    }
+
+    /// True when `text` came from a character reference rather than literal source
+    /// text, found by following the character tokens through the source.
+    fn is_char_ref(&mut self, text: &str) -> bool {
+        let source = self.ctx.source;
+        let pos = self.text_pos.max(self.tags.cursor()).min(source.len());
+        let rest = &source[pos..];
+        let name = rest.strip_prefix('&').map_or(0, |r| {
+            r.bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || *b == b'#')
+                .count()
+        });
+        if name > 0 {
+            self.text_pos = pos + 1 + name + usize::from(rest[1 + name..].starts_with(';'));
+            return true;
+        }
+        if rest.starts_with(text) {
+            self.text_pos = pos + text.len();
+        } else if text == "\n" && rest.starts_with('\r') {
+            self.text_pos = pos + if rest.starts_with("\r\n") { 2 } else { 1 };
+        }
+        false
+    }
+
+    fn feed_characters(&mut self, text: &str, line: usize) {
         self.tree.characters(text, line, &mut self.messages);
         if self.tree.active() {
             let from = self.messages.len();
@@ -480,7 +535,25 @@ impl<'a> StreamingValidator<'a> {
         }
     }
 
-    pub fn on_comment(&mut self, _comment: &str, _line: usize, _col: usize) {
+    /// Ends the text that Java's tokenizer would hand over in one `characters()`
+    /// call; its messages get the text's range.
+    pub fn end_text_chunk(&mut self) {
+        if self.halted() {
+            return;
+        }
+        let start = self.chunk_start.take();
+        let from = self.messages.len();
+        for &idx in &self.char_rule_indices {
+            self.messages.extend(self.rules[idx].end_text_chunk());
+        }
+        if let Some(line) = self.messages[from..].first().and_then(|m| m.last_line) {
+            self.tags
+                .range_text_messages_from(start, line, &mut self.messages[from..]);
+        }
+    }
+
+    pub fn on_comment(&mut self, comment: &str, _line: usize, _col: usize) {
+        self.scan_policy.tracker.on_comment(comment);
         self.tree.comment();
         if !self.halted() {
             self.schema.flush_characters(&mut self.messages);
@@ -520,7 +593,10 @@ impl<'a> StreamingValidator<'a> {
         SchemaValidator,
     ) {
         let end = self.line_index.location(self.ctx.source.len());
+        let from = self.messages.len();
         self.tree.eof(end.line, end.col, &mut self.messages);
+        // Java reports the end of file at the document's last character.
+        self.tags.range_eof_messages(&mut self.messages[from..]);
         if self.tree.active() {
             self.replay_tree_events(end.line, end.col);
         }

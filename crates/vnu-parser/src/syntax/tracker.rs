@@ -79,6 +79,15 @@ impl SyntaxTracker {
         }
     }
 
+    /// Java warns about `--` inside a comment; a comment ending in `-` is
+    /// followed by `-->`, which makes one too.
+    #[inline]
+    pub fn on_comment(&mut self, text: &str) {
+        if text.contains("--") || text.ends_with('-') {
+            self.needs_scan = true;
+        }
+    }
+
     #[inline]
     pub fn on_parse_error(&mut self) {
         self.needs_scan = true;

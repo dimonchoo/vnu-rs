@@ -17,6 +17,8 @@ pub struct RequestHead {
     pub keep_alive: bool,
     pub path: String,
     pub accept_html: bool,
+    /// `Content-Type: application/xhtml+xml`: Java parses the body as XML.
+    pub xhtml: bool,
 }
 
 #[derive(Debug)]
@@ -68,6 +70,7 @@ pub fn parse_request_head<R: BufRead>(
     let mut content_length = 0usize;
     let mut total_header_bytes = line_buf.len();
     let mut accept_html = false;
+    let mut xhtml = false;
 
     loop {
         line_buf.clear();
@@ -97,6 +100,11 @@ pub fn parse_request_head<R: BufRead>(
                         }
                     } else if k_trim.eq_ignore_ascii_case("accept") && v.contains("text/html") {
                         accept_html = true;
+                    } else if k_trim.eq_ignore_ascii_case("content-type") {
+                        xhtml = v
+                            .trim()
+                            .to_ascii_lowercase()
+                            .starts_with("application/xhtml+xml");
                     }
                 }
             }
@@ -113,6 +121,7 @@ pub fn parse_request_head<R: BufRead>(
         keep_alive,
         path,
         accept_html,
+        xhtml,
     })
 }
 

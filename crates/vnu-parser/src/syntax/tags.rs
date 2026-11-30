@@ -4,7 +4,7 @@ use vnu_core::VNuMessage;
 pub fn handle_tag_open(
     bytes: &[u8],
     idx: usize,
-    src: &str,
+    xhtml: bool,
     line_index: &LineIndex,
     msgs: &mut Vec<VNuMessage>,
 ) -> usize {
@@ -15,9 +15,7 @@ pub fn handle_tag_open(
     let next = bytes[idx + 1];
 
     if next == b'?' {
-        if !src.trim_start().starts_with("<?xml")
-            && memchr::memmem::find(src.as_bytes(), b"http://www.w3.org/1999/xhtml").is_none()
-        {
+        if !xhtml {
             msgs.push(VNuMessage::error(
                 "Saw “<?”. Probable cause: Attempt to use an XML processing instruction in HTML. (XML processing instructions are not supported in HTML.)".to_string(),
                 1,
@@ -59,7 +57,7 @@ pub fn handle_tag_open(
         return 2;
     }
 
-    scan_start_tag(bytes, idx, src, line_index, msgs)
+    scan_start_tag(bytes, idx, line_index, msgs)
 }
 
 fn handle_end_tag(bytes: &[u8], idx: usize, msgs: &mut Vec<VNuMessage>) -> usize {
@@ -130,7 +128,6 @@ fn is_space(b: u8) -> bool {
 fn scan_start_tag(
     bytes: &[u8],
     idx: usize,
-    src: &str,
     line_index: &LineIndex,
     msgs: &mut Vec<VNuMessage>,
 ) -> usize {
@@ -184,9 +181,9 @@ fn scan_start_tag(
                 b'>' => return j - idx + 1,
                 _ => {
                     match c {
-                        b'<' => msgs.push(VNuMessage::error("Saw “<” when expecting an attribute name. Probable cause: Missing “>” immediately before.", 1, 1)),
-                        b'=' => msgs.push(VNuMessage::error("Saw “=” when expecting an attribute name. Probable cause: Attribute name missing.", 1, 1)),
-                        b'"' | b'\'' => msgs.push(VNuMessage::error(format!("Saw “{}” when expecting an attribute name. Probable cause: “=” missing immediately before.", c as char), 1, 1)),
+                        b'<' => msgs.push(at(line_index, j, "Saw “<” when expecting an attribute name. Probable cause: Missing “>” immediately before.")),
+                        b'=' => msgs.push(at(line_index, j, "Saw “=” when expecting an attribute name. Probable cause: Attribute name missing.")),
+                        b'"' | b'\'' => msgs.push(at(line_index, j, format!("Saw “{}” when expecting an attribute name. Probable cause: “=” missing immediately before.", c as char))),
                         _ => {}
                     }
                     name_start = j;
@@ -210,7 +207,7 @@ fn scan_start_tag(
                     complete_name(&mut names, msgs, name_start, j);
                     return j - idx + 1;
                 }
-                b'"' | b'\'' | b'<' => quote_or_lt_in_attribute_name(c, msgs),
+                b'"' | b'\'' | b'<' => quote_or_lt_in_attribute_name(c, line_index, j, msgs),
                 _ => {}
             },
             AfterAttributeName => match c {
@@ -220,7 +217,7 @@ fn scan_start_tag(
                 b'>' => return j - idx + 1,
                 _ => {
                     if matches!(c, b'"' | b'\'' | b'<') {
-                        quote_or_lt_in_attribute_name(c, msgs);
+                        quote_or_lt_in_attribute_name(c, line_index, j, msgs);
                     }
                     name_start = j;
                     state = AttributeName;
@@ -230,16 +227,22 @@ fn scan_start_tag(
                 _ if is_space(c) => {}
                 b'"' | b'\'' => state = AttributeValueQuoted(c),
                 b'>' => {
-                    msgs.push(VNuMessage::error("Attribute value missing.", 1, 1));
+                    msgs.push(at(line_index, j, "Attribute value missing."));
                     return j - idx + 1;
                 }
                 _ => {
                     match c {
-                        b'=' => msgs.push(VNuMessage::error("“=” at the start of an unquoted attribute value. Probable cause: Stray duplicate equals sign.", 1, 1)),
-                        b'<' => msgs.push(VNuMessage::error("“<” at the start of an unquoted attribute value. Probable cause: Missing “>” immediately before.", 1, 1)),
-                        b'`' => msgs.push(VNuMessage::error("“`” at the start of an unquoted attribute value. Probable cause: Using the wrong character as a quote.", 1, 1)),
+                        b'=' => msgs.push(at(line_index, j, "“=” at the start of an unquoted attribute value. Probable cause: Stray duplicate equals sign.")),
+                        b'<' => msgs.push(at(line_index, j, "“<” at the start of an unquoted attribute value. Probable cause: Missing “>” immediately before.")),
+                        b'`' => msgs.push(at(line_index, j, "“`” at the start of an unquoted attribute value. Probable cause: Using the wrong character as a quote.")),
                         b'&' => {
-                            super::charrefs::handle_charref(bytes, j, src, msgs);
+                            super::charrefs::handle_charref(
+                                bytes,
+                                j,
+                                super::charrefs::CharRefIn::Attribute,
+                                line_index,
+                                msgs,
+                            );
                         }
                         _ => {}
                     }
@@ -250,18 +253,30 @@ fn scan_start_tag(
                 if c == quote {
                     state = AfterAttributeValueQuoted;
                 } else if c == b'&' {
-                    super::charrefs::handle_charref(bytes, j, src, msgs);
+                    super::charrefs::handle_charref(
+                                bytes,
+                                j,
+                                super::charrefs::CharRefIn::Attribute,
+                                line_index,
+                                msgs,
+                            );
                 }
             }
             AttributeValueUnquoted => match c {
                 _ if is_space(c) => state = BeforeAttributeName,
                 b'>' => return j - idx + 1,
                 b'&' => {
-                    super::charrefs::handle_charref(bytes, j, src, msgs);
+                    super::charrefs::handle_charref(
+                                bytes,
+                                j,
+                                super::charrefs::CharRefIn::Attribute,
+                                line_index,
+                                msgs,
+                            );
                 }
-                b'<' => msgs.push(VNuMessage::error("“<” in an unquoted attribute value. Probable cause: Missing “>” immediately before.", 1, 1)),
-                b'`' => msgs.push(VNuMessage::error("“`” in an unquoted attribute value. Probable cause: Using the wrong character as a quote.", 1, 1)),
-                b'"' | b'\'' | b'=' => msgs.push(VNuMessage::error(format!("“{}” in an unquoted attribute value. Probable causes: Attributes running together or a URL query string in an unquoted attribute value.", c as char), 1, 1)),
+                b'<' => msgs.push(at(line_index, j, "“<” in an unquoted attribute value. Probable cause: Missing “>” immediately before.")),
+                b'`' => msgs.push(at(line_index, j, "“`” in an unquoted attribute value. Probable cause: Using the wrong character as a quote.")),
+                b'"' | b'\'' | b'=' => msgs.push(at(line_index, j, format!("“{}” in an unquoted attribute value. Probable causes: Attributes running together or a URL query string in an unquoted attribute value.", c as char))),
                 _ => {}
             },
             AfterAttributeValueQuoted => match c {
@@ -269,7 +284,7 @@ fn scan_start_tag(
                 b'/' => state = SelfClosingStartTag,
                 b'>' => return j - idx + 1,
                 _ => {
-                    msgs.push(VNuMessage::error("No space between attributes.", 1, 1));
+                    msgs.push(at(line_index, j, "No space between attributes."));
                     state = BeforeAttributeName;
                     continue;
                 }
@@ -277,10 +292,10 @@ fn scan_start_tag(
             SelfClosingStartTag => match c {
                 b'>' => return j - idx + 1,
                 _ => {
-                    msgs.push(VNuMessage::error(
+                    msgs.push(at(
+                        line_index,
+                        j,
                         "A slash was not immediately followed by “>”.",
-                        1,
-                        1,
                     ));
                     state = BeforeAttributeName;
                     continue;
@@ -302,23 +317,37 @@ fn scan_start_tag(
     len - idx
 }
 
-fn quote_or_lt_in_attribute_name(c: u8, msgs: &mut Vec<VNuMessage>) {
-    if c == b'<' {
-        msgs.push(VNuMessage::error(
+fn quote_or_lt_in_attribute_name(
+    c: u8,
+    line_index: &LineIndex,
+    offset: usize,
+    msgs: &mut Vec<VNuMessage>,
+) {
+    msgs.push(if c == b'<' {
+        at(
+            line_index,
+            offset,
             "“<” in attribute name. Probable cause: “>” missing immediately before.",
-            1,
-            1,
-        ));
+        )
     } else {
-        msgs.push(VNuMessage::error(
+        at(
+            line_index,
+            offset,
             format!(
                 "Quote “{}” in attribute name. Probable cause: Matching quote missing somewhere earlier.",
                 c as char
             ),
-            1,
-            1,
-        ));
-    }
+        )
+    });
+}
+
+/// Java reports a tokenizer error at the character it read, with no first position.
+fn at(line_index: &LineIndex, offset: usize, text: impl Into<String>) -> VNuMessage {
+    let loc = line_index.location(offset);
+    let mut msg = VNuMessage::error(text, loc.line, loc.col);
+    msg.first_line = None;
+    msg.first_column = None;
+    msg
 }
 
 /// `<!` that is not a comment, doctype or CDATA section: a bogus comment up to `>`.

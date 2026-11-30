@@ -10,57 +10,62 @@ pub fn validate_context_roles(
 ) {
     let role = tag.get_attr("role").unwrap_or("");
 
-    // li inside composite widgets
+    // li roles, like Java's Assertions: checked against the explicit roles of
+    // all ancestors.
     if elem_name.eq_ignore_ascii_case("li") && !role.is_empty() {
-        if (ctx.has_ancestor_role("listbox") || ctx.has_ancestor_role("list"))
-            && !roles
-                .iter()
-                .any(|&r| r.eq_ignore_ascii_case("group") || r.eq_ignore_ascii_case("option"))
-        {
+        let has = |name: &str| roles.iter().any(|r| r.eq_ignore_ascii_case(name));
+        let any_ancestor_role = ctx
+            .open_elements
+            .iter()
+            .any(|e| e.get_attr("role").is_some_and(|r| !r.trim().is_empty()));
+        if (!any_ancestor_role || ctx.has_ancestor_role("list")) && !has("listitem") {
             msgs.push(VNuMessage::error(
-                "An “li” element that is a descendant of a “role=listbox” element or “role=list” element must not have any “role” value other than “group” or “option”.",
+                "An “li” element that is a descendant of a “ul”, “ol”, or “menu” element with no explicit “role” value, or a descendant of a “role=list” element, must not have any “role” value other than “listitem”.",
                 tag.line,
                 tag.col,
             ));
         }
-        const MENU_DESCENDANT_ROLES: &[&str] = &[
-            "group",
-            "menuitem",
-            "menuitemcheckbox",
-            "menuitemradio",
-            "separator",
-            "none",
-            "presentation",
-        ];
-        if (ctx.has_ancestor_role("menu") || ctx.has_ancestor_role("menubar"))
-            && !roles.iter().any(|&r| {
-                MENU_DESCENDANT_ROLES
-                    .iter()
-                    .any(|&mr| mr.eq_ignore_ascii_case(r))
-            })
-        {
-            msgs.push(VNuMessage::error(
-                "An “li” element that is a descendant of a “role=menu” element or “role=menubar” element must not have any “role” value other than “group”, “menuitem”, “menuitemcheckbox”, “menuitemradio”, or “separator”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if ctx.has_ancestor_role("tablist") && !roles.iter().any(|&r| r.eq_ignore_ascii_case("tab"))
-        {
-            msgs.push(VNuMessage::error(
-                "An “li” element that is a descendant of a “role=tablist” element must not have any “role” value other than “tab”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if ctx.has_ancestor_role("tree")
-            && !roles.iter().any(|&r| r.eq_ignore_ascii_case("treeitem"))
-        {
-            msgs.push(VNuMessage::error(
-                "An “li” element that is a descendant of a “role=tree” element must not have any “role” value other than “treeitem”.",
-                tag.line,
-                tag.col,
-            ));
+        if !has("none") && !has("presentation") && !has("generic") {
+            if ctx.has_ancestor_role("tablist") && !has("tab") {
+                msgs.push(VNuMessage::error(
+                    "An “li” element that is a descendant of a “role=tablist” element must not have any “role” value other than “tab”.",
+                    tag.line,
+                    tag.col,
+                ));
+            }
+            if ctx.has_ancestor_role("tree") && !has("treeitem") {
+                msgs.push(VNuMessage::error(
+                    "An “li” element that is a descendant of a “role=tree” element must not have any “role” value other than “treeitem”.",
+                    tag.line,
+                    tag.col,
+                ));
+            }
+            if (ctx.has_ancestor_role("listbox") || ctx.has_ancestor_role("list"))
+                && !has("group")
+                && !has("option")
+            {
+                msgs.push(VNuMessage::error(
+                    "An “li” element that is a descendant of a “role=listbox” element or “role=list” element must not have any “role” value other than “group” or “option”.",
+                    tag.line,
+                    tag.col,
+                ));
+            }
+            const MENU_DESCENDANT_ROLES: &[&str] = &[
+                "group",
+                "menuitem",
+                "menuitemcheckbox",
+                "menuitemradio",
+                "separator",
+            ];
+            if (ctx.has_ancestor_role("menu") || ctx.has_ancestor_role("menubar"))
+                && !MENU_DESCENDANT_ROLES.iter().any(|r| has(r))
+            {
+                msgs.push(VNuMessage::error(
+                    "An “li” element that is a descendant of a “role=menu” element or “role=menubar” element must not have any “role” value other than “group”, “menuitem”, “menuitemcheckbox”, “menuitemradio”, or “separator”.",
+                    tag.line,
+                    tag.col,
+                ));
+            }
         }
     }
 

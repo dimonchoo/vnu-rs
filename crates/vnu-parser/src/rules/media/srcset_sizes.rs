@@ -1,107 +1,6 @@
 use crate::context::ElementContext;
+use crate::schema::relaxng::datatypes::check_image_candidate_strings;
 use vnu_core::VNuMessage;
-
-pub fn parse_srcset(val: &str) -> Option<(bool, bool)> {
-    let s = val.trim();
-    if s.is_empty() || s != val {
-        return None;
-    }
-    if s.starts_with(',') || s.ends_with(',') || s.contains(",,") {
-        return None;
-    }
-    if s.contains("/*") || s.contains("*/") {
-        return None;
-    }
-    if s.chars()
-        .any(|c| matches!(c, '{' | '}' | '[' | ']' | '(' | ')' | '|'))
-    {
-        return None;
-    }
-
-    if !s.contains(char::is_whitespace) {
-        if (s.starts_with("http:") && !s.starts_with("http://"))
-            || (s.starts_with("https:") && !s.starts_with("https://"))
-            || (s.starts_with("ftp:") && !s.starts_with("ftp://"))
-        {
-            return None;
-        }
-        return Some((false, true));
-    }
-
-    let mut seen_w: Vec<u64> = Vec::new();
-    let mut seen_x: Vec<u64> = Vec::new();
-    let mut has_w = false;
-    let mut has_x = false;
-    let mut has_unadorned = false;
-
-    for cand in s.split(',') {
-        let tokens: Vec<&str> = cand.split_whitespace().collect();
-        if tokens.is_empty() {
-            return None;
-        }
-        let url = tokens[0];
-        if (url.starts_with("http:") && !url.starts_with("http://"))
-            || (url.starts_with("https:") && !url.starts_with("https://"))
-            || (url.starts_with("ftp:") && !url.starts_with("ftp://"))
-        {
-            return None;
-        }
-
-        let descriptors = &tokens[1..];
-        if descriptors.len() > 1 {
-            return None;
-        }
-        if descriptors.is_empty() {
-            if has_unadorned || seen_x.contains(&1000) {
-                return None;
-            }
-            has_unadorned = true;
-            seen_x.push(1000);
-        } else {
-            let desc = descriptors[0];
-            if let Some(num_str) = desc.strip_suffix('w') {
-                if num_str.is_empty()
-                    || num_str.starts_with('+')
-                    || num_str.starts_with('-')
-                    || !num_str.chars().all(|c| c.is_ascii_digit())
-                {
-                    return None;
-                }
-                let w: u64 = match num_str.parse() {
-                    Ok(val) if val > 0 => val,
-                    _ => return None,
-                };
-                if seen_w.contains(&w) {
-                    return None;
-                }
-                seen_w.push(w);
-                has_w = true;
-            } else if let Some(num_str) = desc.strip_suffix('x') {
-                if num_str.is_empty() || num_str.starts_with('+') || num_str.starts_with('-') {
-                    return None;
-                }
-                let x_float: f64 = match num_str.parse::<f64>() {
-                    Ok(val) if val > 0.0 && val.is_finite() => val,
-                    _ => return None,
-                };
-                let x_key = (x_float * 1000.0).round() as u64;
-                if seen_x.contains(&x_key) || (x_key == 1000 && has_unadorned) {
-                    return None;
-                }
-                seen_x.push(x_key);
-                has_x = true;
-            } else {
-                return None;
-            }
-        }
-
-        if has_w && (has_x || has_unadorned) {
-            return None;
-        }
-    }
-
-    Some((has_w, has_x || has_unadorned))
-}
 
 pub fn is_valid_sizes(val: &str) -> bool {
     let mut s = val.trim();
@@ -272,27 +171,16 @@ pub fn validate_media_attributes(
         let mut has_w = false;
 
         if let Some(ss) = tag.get_attr("srcset") {
-            if let Some((parsed_w, has_x_or_unadorned)) = parse_srcset(ss) {
-                has_w = parsed_w;
-                if has_sizes && has_x_or_unadorned {
-                    msgs.push(VNuMessage::error(
-                        format!(
-                            "Bad value “{}” for attribute “srcset” on element “{}”.",
-                            ss, el
-                        ),
-                        tag.line,
-                        tag.col,
-                    ));
-                }
-            } else {
-                msgs.push(VNuMessage::error(
+            match check_image_candidate_strings(ss, has_sizes) {
+                Ok(parsed_w) => has_w = parsed_w,
+                Err(detail) => msgs.push(VNuMessage::error(
                     format!(
-                        "Bad value “{}” for attribute “srcset” on element “{}”.",
-                        ss, el
+                        "Bad value “{}” for attribute “srcset” on element “{}”: {}",
+                        ss, el, detail
                     ),
                     tag.line,
                     tag.col,
-                ));
+                )),
             }
         }
 

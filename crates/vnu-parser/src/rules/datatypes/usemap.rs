@@ -1,25 +1,26 @@
-use crate::context::{ElementContext, ValidationContext};
+use crate::context::ElementContext;
 use std::collections::HashSet;
-use vnu_core::VNuMessage;
 
 pub fn validate_usemap(
-    ctx: &ValidationContext,
     tag: &ElementContext,
     el: &str,
     pending_usemap_checks: &mut Vec<(String, usize, usize)>,
     defined_map_names: &mut HashSet<String>,
-    msgs: &mut Vec<VNuMessage>,
 ) {
-    if let Some(usemap) = tag.get_attr("usemap") {
-        if el == "img" && ctx.is_descendant_of("a") {
-            msgs.push(VNuMessage::error(
-                "The element “img” with the attribute “usemap” must not appear as a descendant of the “a” element.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if let Some(target) = usemap.strip_prefix('#') {
-            pending_usemap_checks.push((target.to_string(), tag.line, tag.col));
+    // Java's UsemapChecker keeps one location per name (a LinkedHashMap: first
+    // seen order, last location) and reads the name after the first `#`.
+    let target = tag
+        .get_attr("usemap")
+        .and_then(|usemap| usemap.split_once('#'))
+        .map(|(_, target)| target)
+        .filter(|target| !target.is_empty() && matches!(el, "img" | "object"));
+    if let Some(target) = target {
+        match pending_usemap_checks
+            .iter_mut()
+            .find(|(name, ..)| name == target)
+        {
+            Some(entry) => (entry.1, entry.2) = (tag.line, tag.col),
+            None => pending_usemap_checks.push((target.to_string(), tag.line, tag.col)),
         }
     }
     if el == "map" {

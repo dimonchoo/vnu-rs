@@ -20,7 +20,8 @@ use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use activedescendant::ActiveDescendantState;
 use attributes_validation::{
-    validate_attributes, validate_descendant_constraints, validate_naming_rules,
+    validate_attributes, validate_descendant_constraints, validate_interactive_ancestor_roles,
+    validate_naming_rules,
 };
 use deprecated_attributes::validate_deprecated_attributes;
 use id_roles::AriaIdState;
@@ -63,13 +64,19 @@ impl Rule for AriaRule {
         }
         let elem_name = &tag.name;
 
-        if let Some(target_id) = tag.get_attr("aria-activedescendant") {
-            self.pending_activedescendants
-                .push((target_id.to_string(), tag.line, tag.col));
+        // Java checks each whitespace-separated token of the value.
+        if let Some(value) = tag.get_attr("aria-activedescendant") {
+            for target_id in value.split_ascii_whitespace() {
+                self.pending_activedescendants
+                    .push((target_id.to_string(), tag.line, tag.col));
+            }
         }
 
         validate_roles(tag, elem_name, &mut msgs);
         validate_descendant_constraints(ctx, tag, elem_name, &mut msgs);
+        if is_html_element(ctx, tag) {
+            validate_interactive_ancestor_roles(ctx, tag, &mut msgs);
+        }
         validate_naming_rules(tag, elem_name, &mut msgs);
         validate_attributes(tag, elem_name, &mut msgs);
         validate_misc_aria_patterns(ctx, tag, elem_name, &mut self.misc_state, &mut msgs);

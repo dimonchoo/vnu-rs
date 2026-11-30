@@ -59,6 +59,11 @@ impl TreeAdapter {
         self.active && self.tree.in_foreign()
     }
 
+    /// True when the tree builder drops whitespace without reporting it.
+    pub fn drops_whitespace(&self) -> bool {
+        self.active && self.tree.drops_whitespace()
+    }
+
     /// Called with the first start tag: XML documents get no HTML tree construction.
     pub fn decide(&mut self, xml_document: bool, out: &mut Vec<VNuMessage>) {
         if self.decided {

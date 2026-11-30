@@ -24,6 +24,8 @@ use vnu_core::{VNuMessage, VNuReport};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckMode {
     Html,
+    /// XHTML (`.xhtml`, `application/xhtml+xml`): Java parses it with an XML parser.
+    Xhtml,
     Css,
     Svg,
 }
@@ -73,6 +75,7 @@ impl ValidatorEngine {
     pub fn validate_as(&mut self, text: &str, mode: CheckMode) -> VNuReport {
         match mode {
             CheckMode::Html => self.validate(text),
+            CheckMode::Xhtml => self.validate_document(text, true),
             CheckMode::Css => {
                 self.line_index.reset(text);
                 let mut report = VNuReport::new();
@@ -85,6 +88,10 @@ impl ValidatorEngine {
     }
 
     pub fn validate(&mut self, html: &str) -> VNuReport {
+        self.validate_document(html, false)
+    }
+
+    fn validate_document(&mut self, html: &str, xhtml: bool) -> VNuReport {
         let mut report = VNuReport::new();
         self.line_index.reset(html);
 
@@ -104,6 +111,7 @@ impl ValidatorEngine {
                 char_indices,
                 stray_indices,
                 self.schema.take().unwrap_or_default(),
+                xhtml,
             )),
         };
 

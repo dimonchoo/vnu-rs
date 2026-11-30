@@ -1,5 +1,5 @@
 use crate::context::ElementContext;
-use crate::rules::media::srcset_sizes::parse_srcset;
+use crate::schema::relaxng::datatypes::check_image_candidate_strings;
 use vnu_core::VNuMessage;
 
 const PRELOAD_DESTINATIONS: &[&str] = &["fetch", "font", "image", "script", "style", "track"];
@@ -30,13 +30,20 @@ pub fn check_link_relations(
     }
 
     if let Some(ss) = tag.get_attr("imagesrcset") {
-        if let Some((has_w, _)) = parse_srcset(ss) {
-            if has_w && !tag.has_attr("imagesizes") {
-                msgs.push(VNuMessage::error(
+        match check_image_candidate_strings(ss, tag.has_attr("imagesizes")) {
+            Err(detail) => msgs.push(VNuMessage::error(
+                format!("Bad value “{ss}” for attribute “imagesrcset” on element “link”: {detail}"),
+                tag.line,
+                tag.col,
+            )),
+            Ok(has_w) => {
+                if has_w && !tag.has_attr("imagesizes") {
+                    msgs.push(VNuMessage::error(
                     "When the “imagesrcset” attribute has any image candidate string with a width descriptor, the “imagesizes” attribute must also be specified.",
                     tag.line,
                     tag.col,
                 ));
+                }
             }
         }
     }

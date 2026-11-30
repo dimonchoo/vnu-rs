@@ -1,10 +1,6 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
-use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
 use vnu_core::VNuMessage;
-
-const MAX_AGGREGATED_BYTES: usize = 64 * 1024;
-const MAX_AGGREGATED_RUNS: usize = 256;
 
 /// Java `LanguageDetectingChecker`: text in these elements is not used to detect the language.
 const SKIP_NAMES: &[&str] = &[
@@ -33,8 +29,6 @@ const MIN_CHARS: usize = 1024;
 pub struct LangDetectRule {
     html_lang: Option<String>,
     html_dir: Option<String>,
-    total_non_ascii_bytes: usize,
-    aggregated_runs: Vec<(String, usize, usize)>,
     non_whitespace_count: usize,
     hebrew_count: usize,
     japanese_count: usize,
@@ -49,8 +43,6 @@ impl Rule for LangDetectRule {
     fn reset(&mut self) {
         self.html_lang = None;
         self.html_dir = None;
-        self.total_non_ascii_bytes = 0;
-        self.aggregated_runs.clear();
         self.non_whitespace_count = 0;
         self.hebrew_count = 0;
         self.japanese_count = 0;
@@ -71,24 +63,10 @@ impl Rule for LangDetectRule {
         &mut self,
         ctx: &ValidationContext,
         text: &str,
-        line: usize,
-        col: usize,
+        _line: usize,
+        _col: usize,
     ) -> Vec<VNuMessage> {
         self.count_for_detection(ctx, text);
-
-        // Fast-path: Skip pure ASCII
-        if !text.as_bytes().iter().any(|&b| b >= 0x80) {
-            return vec![];
-        }
-
-        // Defer expensive Unicode inspection & NFC checking to on_finish
-        if self.total_non_ascii_bytes < MAX_AGGREGATED_BYTES
-            && self.aggregated_runs.len() < MAX_AGGREGATED_RUNS
-        {
-            self.total_non_ascii_bytes += text.len();
-            self.aggregated_runs.push((text.to_string(), line, col));
-        }
-
         vec![]
     }
 
@@ -111,28 +89,6 @@ impl Rule for LangDetectRule {
         let japanese_count = if enough_text { self.japanese_count } else { 0 };
         let chinese_count = if enough_text { self.chinese_count } else { 0 };
 
-        for (text, line, col) in &self.aggregated_runs {
-            // Generic Unicode Normalization Form C (NFC) check (capped to 5 warnings)
-            if msgs.len() < 5 && is_nfc_quick(text.chars()) != IsNormalized::Yes {
-                let nfc: String = text.nfc().collect();
-                if *text != nfc {
-                    let nfc_display = if nfc.ends_with(" ?") {
-                        format!("{} ", nfc.trim_end_matches('?').trim_end())
-                    } else {
-                        nfc
-                    };
-                    msgs.push(VNuMessage::warning(
-                        format!(
-                            "Text run is not in Unicode Normalization Form C. Should instead be “{}”. (Copy and paste that into your source document to replace the un-normalized text.)",
-                            nfc_display
-                        ),
-                        *line,
-                        *col,
-                    ));
-                }
-            }
-        }
-
         // Lang and Dir detection
         if hebrew_count > 50 && hebrew_count > chinese_count {
             if self.html_dir.as_deref() == Some("ltr") && self.html_lang.as_deref() == Some("he") {
@@ -142,7 +98,9 @@ impl Rule for LangDetectRule {
                     1,
                 ));
             } else if let Some(ref lang) = self.html_lang {
-                if lang != "he" {
+                // Java compares the language subtag (`ULocale.getLanguage()`).
+                let language = lang.split(['-', '_']).next().unwrap_or_default();
+                if !language.eq_ignore_ascii_case("he") {
                     msgs.push(VNuMessage::warning(
                         format!(
                             "This document appears to be written in Hebrew but the “html” start tag has “lang=\"{}\"”. Consider using “lang=\"he\"” (or variant) instead.",

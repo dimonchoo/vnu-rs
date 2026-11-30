@@ -46,6 +46,8 @@ enum Kind {
     Absolute,
     /// `IriRefHttpOrHttps`: "http or https URL".
     HttpOrHttps,
+    /// `ImageCandidateURL`: a URL whose parse errors quote the literal.
+    ImageCandidate,
 }
 
 /// `IriRef.checkValid` for the given variant, under the datatype name `name`
@@ -91,9 +93,15 @@ fn check_iri(name: &str, kind: Kind, s: &str) -> Result<(), DatatypeException> {
         None => return Ok(()),
         Some(Ok(url)) => url,
         Some(Err(message)) => {
+            // `reportValue()`: the literal, elided, before the parse error.
+            let prologue = if kind == Kind::ImageCandidate {
+                format!("{}: ", super::image_candidates::elide(s))
+            } else {
+                String::new()
+            };
             return Err(bad(
                 name,
-                format!("{}.", message.as_deref().unwrap_or("null")),
+                format!("{prologue}{}.", message.as_deref().unwrap_or("null")),
             ));
         }
     };
@@ -113,6 +121,19 @@ impl Html5Datatype for IriRef {
 
     fn check(&self, s: &str) -> Result<(), DatatypeException> {
         check_iri(self.name(), Kind::Ref, s)
+    }
+}
+
+#[derive(Debug)]
+pub struct ImageCandidateUrl;
+
+impl Html5Datatype for ImageCandidateUrl {
+    fn name(&self) -> &'static str {
+        "image-candidate URL"
+    }
+
+    fn check(&self, s: &str) -> Result<(), DatatypeException> {
+        check_iri(self.name(), Kind::ImageCandidate, s)
     }
 }
 

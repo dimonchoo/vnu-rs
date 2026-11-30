@@ -90,7 +90,7 @@ pub fn dispatch_request(
                 false
             } else {
                 let body_str = String::from_utf8_lossy(body_buf);
-                match validate_content(engine, &body_str, false) {
+                match validate_content(engine, &body_str, head.xhtml, false) {
                     Ok((_report, json)) => {
                         send_response(
                             write_stream,

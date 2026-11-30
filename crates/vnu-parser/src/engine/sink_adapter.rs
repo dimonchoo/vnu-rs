@@ -50,7 +50,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
         match token {
             Token::DoctypeToken(d) => {
                 let mut inner = self.inner.borrow_mut();
-                let col = inner.column_for_marker(line, "<!");
+                let (line, col) = inner.locate_doctype(line);
                 inner.on_doctype(d, line, col);
             }
             Token::TagToken(tag) => match tag.kind {
@@ -62,6 +62,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
                         .collect();
 
                     let mut inner = self.inner.borrow_mut();
+                    inner.end_text_chunk();
                     let (start_line, col) = inner.locate_start_tag(line, tag.name.as_ref());
                     inner.normalizer.normalize_attributes(line, &mut attrs);
                     let state = inner.on_start_tag(
@@ -86,6 +87,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
                 }
                 TagKind::EndTag => {
                     let mut inner = self.inner.borrow_mut();
+                    inner.end_text_chunk();
                     let col = inner.locate_end_tag(line, tag.name.as_ref());
                     inner.on_end_tag(tag.name.as_ref(), line, col);
                 }
@@ -95,6 +97,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
             }
             Token::CommentToken(c) => {
                 let mut inner = self.inner.borrow_mut();
+                inner.end_text_chunk();
                 inner.skip_comment(line);
                 inner.on_comment(&c, line, 1);
             }
@@ -104,7 +107,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
             Token::ParseError(err) => {
                 self.inner.borrow_mut().on_parse_error(err, line, 1);
             }
-            Token::EOFToken => {}
+            Token::EOFToken => self.inner.borrow_mut().end_text_chunk(),
         }
 
         raw_kind.unwrap_or(TokenSinkResult::Continue)

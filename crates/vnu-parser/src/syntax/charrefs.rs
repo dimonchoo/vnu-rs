@@ -1,6 +1,24 @@
+use crate::context::LineIndex;
+use html5ever::data::NAMED_ENTITIES;
 use vnu_core::VNuMessage;
 
-pub fn handle_charref(bytes: &[u8], idx: usize, _src: &str, msgs: &mut Vec<VNuMessage>) -> usize {
+/// Where a character reference is read: Java's tokenizer treats a named reference
+/// without a semicolon differently in text and in attribute values.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum CharRefIn {
+    Text,
+    Attribute,
+}
+
+/// Reports Java's errors for the character reference whose `&` is at `idx` and
+/// returns how many bytes it took.
+pub fn handle_charref(
+    bytes: &[u8],
+    idx: usize,
+    place: CharRefIn,
+    line_index: &LineIndex,
+    msgs: &mut Vec<VNuMessage>,
+) -> usize {
     if idx + 1 >= bytes.len() {
         return 1;
     }
@@ -46,6 +64,7 @@ pub fn handle_charref(bytes: &[u8], idx: usize, _src: &str, msgs: &mut Vec<VNuMe
         };
 
         if let Some(cp) = cp_opt {
+            let from = msgs.len();
             if !has_semi {
                 msgs.push(VNuMessage::error(
                     "Character reference was not terminated by a semicolon.".to_string(),
@@ -54,19 +73,99 @@ pub fn handle_charref(bytes: &[u8], idx: usize, _src: &str, msgs: &mut Vec<VNuMe
                 ));
             }
             validate_codepoint(cp, msgs);
+            // Java reports these at the `;`, or at the character that ended the
+            // digits, with no start position.
+            let loc = line_index.location(end.min(bytes.len().saturating_sub(1)));
+            for msg in &mut msgs[from..] {
+                msg.first_line = None;
+                msg.first_column = None;
+                msg.last_line = Some(loc.line);
+                msg.last_column = Some(loc.col);
+            }
         }
 
         (end - idx) + if has_semi { 1 } else { 0 }
     } else {
-        if bytes[idx..].starts_with(b"&amp") && !bytes[idx..].starts_with(b"&amp;") {
-            msgs.push(VNuMessage::error(
-                "Named character reference was not terminated by a semicolon. (Or “&” should have been escaped as “&amp;”.)".to_string(),
-                1,
-                1,
-            ));
-        }
-        1
+        named_charref(bytes, idx, place, line_index, msgs)
     }
+}
+
+/// Java `Tokenizer` named character reference states: the longest entity name
+/// (with or without its semicolon) that the text after `&` starts with.
+fn named_charref(
+    bytes: &[u8],
+    idx: usize,
+    place: CharRefIn,
+    line_index: &LineIndex,
+    msgs: &mut Vec<VNuMessage>,
+) -> usize {
+    if !bytes[idx + 1].is_ascii_alphabetic() {
+        return 1;
+    }
+    // Java keeps reading while the text is a prefix of some name; `stop` is the
+    // first byte that is not, and `matched` the length of the longest full name.
+    let name_start = idx + 1;
+    let mut end = name_start;
+    let mut matched = None;
+    while end < bytes.len() {
+        let Ok(prefix) = std::str::from_utf8(&bytes[name_start..=end]) else {
+            break;
+        };
+        let Some(&value) = NAMED_ENTITIES.get(prefix) else {
+            break;
+        };
+        end += 1;
+        if value != (0, 0) {
+            matched = Some(end);
+        }
+        if bytes[end - 1] == b';' {
+            break;
+        }
+    }
+    let stop = bytes.get(end).copied();
+    // Java reports these two at the `&`, with no start position.
+    let at = |offset: usize, text: &str| {
+        let loc = line_index.location(offset);
+        let mut msg = VNuMessage::error(text, loc.line, loc.col);
+        msg.first_line = None;
+        msg.first_column = None;
+        msg
+    };
+    let no_match = || {
+        at(
+            idx,
+            "“&” did not start a character reference. (“&” probably should have been escaped as “&amp;”.)",
+        )
+    };
+    let Some(matched) = matched else {
+        if stop == Some(b';') {
+            msgs.push(no_match());
+        }
+        return end - idx;
+    };
+    if bytes[matched - 1] == b';' {
+        return end - idx;
+    }
+    match place {
+        CharRefIn::Attribute => {
+            let next = if matched == end { stop } else { Some(bytes[matched]) };
+            if next.is_some_and(|c| c == b'=' || c.is_ascii_alphanumeric()) {
+                if stop == Some(b';') {
+                    msgs.push(no_match());
+                }
+            } else {
+                msgs.push(at(
+                    idx,
+                    "The string following “&” was interpreted as a character reference. (“&” probably should have been escaped as “&amp;”.)",
+                ));
+            }
+        }
+        CharRefIn::Text => msgs.push(at(
+            end,
+            "Named character reference was not terminated by a semicolon. (Or “&” should have been escaped as “&amp;”.)",
+        )),
+    }
+    end - idx
 }
 
 fn validate_codepoint(cp: u32, msgs: &mut Vec<VNuMessage>) {

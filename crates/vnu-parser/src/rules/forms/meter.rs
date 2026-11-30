@@ -183,22 +183,6 @@ pub fn validate_meter(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
         ));
     }
 
-    if tag.has_attr("aria-valuemax") {
-        if tag.has_attr("max") {
-            msgs.push(VNuMessage::error(
-                "The “aria-valuemax” attribute must not be used on an element which has a “max” attribute.",
-                tag.line,
-                tag.col,
-            ));
-        } else {
-            msgs.push(VNuMessage::warning(
-                "The “aria-valuemax” attribute should not be used on a “meter” element.",
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
     if tag.has_attr("aria-valuemin") {
         if tag.has_attr("min") {
             msgs.push(VNuMessage::error(
@@ -209,6 +193,22 @@ pub fn validate_meter(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
         } else {
             msgs.push(VNuMessage::warning(
                 "The “aria-valuemin” attribute should not be used on a “meter” element.",
+                tag.line,
+                tag.col,
+            ));
+        }
+    }
+
+    if tag.has_attr("aria-valuemax") {
+        if tag.has_attr("max") {
+            msgs.push(VNuMessage::error(
+                "The “aria-valuemax” attribute must not be used on an element which has a “max” attribute.",
+                tag.line,
+                tag.col,
+            ));
+        } else {
+            msgs.push(VNuMessage::warning(
+                "The “aria-valuemax” attribute should not be used on a “meter” element.",
                 tag.line,
                 tag.col,
             ));

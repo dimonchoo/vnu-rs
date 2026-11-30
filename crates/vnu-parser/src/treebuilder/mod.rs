@@ -282,6 +282,15 @@ impl TreeBuilder {
         self.halted
     }
 
+    /// True in the modes that drop whitespace without reporting it, so Java's
+    /// locator records no position for it.
+    pub fn drops_whitespace(&self) -> bool {
+        matches!(
+            self.mode,
+            Mode::Initial | Mode::BeforeHtml | Mode::BeforeHead
+        )
+    }
+
     /// True when the current node is not an HTML element (CDATA sections allowed).
     pub fn in_foreign(&self) -> bool {
         self.stack.last().is_some_and(|n| n.ns != Ns::Html)

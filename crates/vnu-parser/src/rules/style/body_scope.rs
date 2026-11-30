@@ -274,12 +274,48 @@ impl StyleSource<'_> {
     /// (first line, first column, last line, last column) of the CSS bytes
     /// `start..end`, the last column at their last character.
     fn range(&mut self, start: usize, end: usize) -> Option<(usize, usize, usize, usize)> {
-        let first = self.offset + start;
-        let text = self.source.get(first..self.offset + end)?;
+        let first = self.source_offset(start);
+        let text = self.source.get(first..self.source_offset(end))?;
         let last = first + text.char_indices().next_back()?.0;
         let (first_line, first_column) = self.position(first);
         let (last_line, last_column) = self.position(last);
         Some((first_line, first_column, last_line, last_column))
+    }
+
+    /// Source offset of the CSS byte `css_offset`. The parser read each CRLF or
+    /// CR of the source as one LF.
+    fn source_offset(&self, css_offset: usize) -> usize {
+        let bytes = self.source.as_bytes();
+        let (mut at, mut remaining) = (self.offset, css_offset);
+        while let Some(cr) = memchr::memchr(b'\r', &bytes[at.min(bytes.len())..]) {
+            if cr >= remaining {
+                break;
+            }
+            let crlf = bytes.get(at + cr + 1) == Some(&b'\n');
+            at += cr + 1 + usize::from(crlf);
+            remaining -= cr + 1;
+        }
+        at + remaining
+    }
+
+    /// Whether the source at `offset` reads as `css`, each CRLF or CR as one LF.
+    pub fn reads_as(source: &str, offset: usize, css: &str) -> bool {
+        let mut src = source
+            .as_bytes()
+            .get(offset..)
+            .unwrap_or_default()
+            .iter()
+            .peekable();
+        for &b in css.as_bytes() {
+            match src.next() {
+                Some(b'\r') if b == b'\n' => {
+                    src.next_if_eq(&&b'\n');
+                }
+                Some(&s) if s == b => {}
+                _ => return false,
+            }
+        }
+        true
     }
 
     fn position(&mut self, offset: usize) -> (usize, usize) {

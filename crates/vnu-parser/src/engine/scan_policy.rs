@@ -1,10 +1,11 @@
-use crate::context::LineIndex;
+use crate::context::{LineIndex, Utf16Columns};
 use crate::syntax::SyntaxTracker;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
 pub struct ScanPolicy {
     pub tracker: SyntaxTracker,
+    pub xhtml: bool,
 }
 
 impl ScanPolicy {
@@ -17,9 +18,24 @@ impl ScanPolicy {
             return;
         }
         let mut scanned = Vec::new();
-        crate::syntax::scan_syntax(html, line_index, &mut scanned);
+        crate::syntax::scan_syntax(html, self.xhtml, line_index, &mut scanned);
         if scanned.is_empty() {
             return;
+        }
+        // The scan gives byte columns; Java's are UTF-16 units.
+        let mut columns = Utf16Columns::default();
+        for msg in &mut scanned {
+            if let (Some(line), Some(col)) = (msg.last_line, msg.last_column) {
+                let mut offset = (line_index.line_offset(line) + col - 1).min(html.len());
+                while !html.is_char_boundary(offset) {
+                    offset -= 1;
+                }
+                let column = columns.column(line_index, html, offset);
+                if msg.first_line == msg.last_line && msg.first_column == msg.last_column {
+                    msg.first_column = msg.first_column.map(|_| column);
+                }
+                msg.last_column = Some(column);
+            }
         }
         let stream = std::mem::take(messages);
         messages.reserve(stream.len() + scanned.len());

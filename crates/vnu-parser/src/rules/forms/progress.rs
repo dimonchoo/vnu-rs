@@ -26,7 +26,8 @@ pub fn validate_progress(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
         ));
     }
 
-    if tag.has_attr("aria-valuemax") {
+    // With a "max" attribute, the aria rule reports the conflict instead, like Java.
+    if tag.has_attr("aria-valuemax") && !tag.has_attr("max") {
         msgs.push(VNuMessage::warning(
             "The “aria-valuemax” attribute should not be used on a “progress” element.",
             tag.line,

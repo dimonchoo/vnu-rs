@@ -168,32 +168,34 @@ pub fn validate_element_prohibitions(
         }
     }
 
-    // aria-valuemax / aria-valuemin conflicts
-    if tag.has_attr("aria-valuemax") && tag.has_attr("max") {
-        msgs.push(VNuMessage::error(
-            "The “aria-valuemax” attribute must not be used on an element which has a “max” attribute.",
-            tag.line,
-            tag.col,
-        ));
-    }
-    if tag.has_attr("aria-valuemin") && tag.has_attr("min") {
+    // aria-valuemin / aria-valuemax conflicts, in Java's order; the meter rule
+    // reports them for "meter".
+    let meter = elem_name.eq_ignore_ascii_case("meter");
+    if !meter && tag.has_attr("aria-valuemin") && tag.has_attr("min") {
         msgs.push(VNuMessage::error(
             "The “aria-valuemin” attribute must not be used on an element which has a “min” attribute.",
             tag.line,
             tag.col,
         ));
     }
+    if !meter && tag.has_attr("aria-valuemax") && tag.has_attr("max") {
+        msgs.push(VNuMessage::error(
+            "The “aria-valuemax” attribute must not be used on an element which has a “max” attribute.",
+            tag.line,
+            tag.col,
+        ));
+    }
     if elem_name.eq_ignore_ascii_case("input") && tag.has_attr_val("type", "number") {
-        if tag.has_attr("aria-valuemax") {
+        if tag.has_attr("aria-valuemin") {
             msgs.push(VNuMessage::warning(
-                "The “aria-valuemax” attribute should not be used on an “input” element which has a “type” attribute whose value is “number”.",
+                "The “aria-valuemin” attribute should not be used on an “input” element which has a “type” attribute whose value is “number”.",
                 tag.line,
                 tag.col,
             ));
         }
-        if tag.has_attr("aria-valuemin") {
+        if tag.has_attr("aria-valuemax") {
             msgs.push(VNuMessage::warning(
-                "The “aria-valuemin” attribute should not be used on an “input” element which has a “type” attribute whose value is “number”.",
+                "The “aria-valuemax” attribute should not be used on an “input” element which has a “type” attribute whose value is “number”.",
                 tag.line,
                 tag.col,
             ));
