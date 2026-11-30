@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@media screen and { p { color: red } }
+@media (min-width) { p { color: red } }
+@media (min-width: foo) { p { color: red } }
+@media (min-width: 10) { p { color: red } }
+@media (foo: bar) { p { color: red } }
+@media screen and (max-width 600px) { p { color: red } }
+@media screen and max-width: 600px { p { color: red } }
+@media foo { p { color: red } }
+@media not { p { color: red } }
+@media only { p { color: red } }
+@media screen, { p { color: red } }
+@media (orientation: diagonal) { p { color: red } }
+@media (width: 1px 2px) { p { color: red } }
+@media (min-resolution: 2) { p { color: red } }
+@media screen and and print { p { color: red } }
+@media screen and (color), and (grid) { p { color: red } }
+@media { p { color: red } }
+@media screen { p { color: foo } }
+</style></head><body><p>t</p></body></html>

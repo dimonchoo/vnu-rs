@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@foo;
+@foo bar;
+@foo { p { color: red } }
+@bar baz { color: red }
+@-webkit-foo { p { color: red } }
+@-moz-document url-prefix() { p { color: red } }
+@document url(http://example.com/) { p { color: red } }
+@viewport { width: device-width }
+@-ms-viewport { width: device-width }
+@starting-style { p { opacity: 0 } }
+@view-transition { navigation: auto }
+@position-try --x { top: anchor(bottom) }
+@custom-media --narrow (max-width: 30em);
+@apply --mixin;
+@tailwind base;
+@include foo;
+@mixin bar { color: red }
+</style></head><body><p>t</p></body></html>

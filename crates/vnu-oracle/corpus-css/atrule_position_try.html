@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@position-try --top { position-area: top; margin: 4px; }
+@position-try --flip { inset: auto; top: anchor(bottom); left: anchor(left); width: anchor-size(width) }
+@position-try --bad { color: red; display: block }
+@position-try --bad2 { top: foo }
+@position-try notdashed { top: 0 }
+p { position-try-fallbacks: --top, flip-block; position-anchor: --a; anchor-name: --a }
+</style></head><body><p>t</p></body></html>

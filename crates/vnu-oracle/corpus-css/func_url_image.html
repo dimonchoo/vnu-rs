@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+p { background-image: url(a.png) } p { background-image: url("a.png"), url('b.png') }
+p { background-image: image-set("a.png" 1x, "a-2x.png" 2x) } p { background-image: -webkit-image-set(url(a.png) 1x) }
+p { background-image: image-set(url(a.avif) type("image/avif"), url(a.jpg) type("image/jpeg")) }
+p { background-image: image-set("a.png" 1dppx) } p { background-image: image-set("a.png" foo) }
+p { background-image: image-set() } p { background-image: image(a.png) } p { background-image: element(#x) }
+p { background-image: cross-fade(url(a.png) 50%, url(b.png)) } p { background-image: paint(foo) }
+p { list-style-image: url(x.svg) } p { cursor: url(c.cur), auto } p { cursor: url(c.png) 4 12, pointer }
+p { cursor: url(c.png) } p { mask: url(#m) } p { clip-path: url(#c) } p { filter: url(#f) }
+p { shape-outside: url(a.png) } p { border-image-source: url(b.png) } p { content: url(a.png) }
+</style></head><body><p>t</p></body></html>

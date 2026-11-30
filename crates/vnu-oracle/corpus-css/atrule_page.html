@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@page { margin: 1cm }
+@page :first { margin-top: 2cm }
+@page :left { margin-left: 3cm }
+@page :right { margin-right: 3cm }
+@page :blank { margin: 0 }
+@page wide { size: a4 landscape }
+@page wide:first { size: letter }
+@page { size: 8.5in 11in; marks: crop cross; bleed: 3mm }
+@page { size: auto }
+@page { size: A4 }
+@page { page-orientation: rotate-left }
+@page { page: foo }
+p { page: wide; break-before: page }
+</style></head><body><p>t</p></body></html>

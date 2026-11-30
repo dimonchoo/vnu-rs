@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@supports (display: grid) { p { display: grid } }
+@supports not (display: grid) { p { float: left } }
+@supports (display: grid) and (gap: 1px) { p { color: red } }
+@supports (display: grid) or (display: flex) { p { color: red } }
+@supports ((display: grid) and (not (display: inline-grid))) { p { color: red } }
+@supports selector(:has(a)) { p { color: red } }
+@supports font-tech(color-COLRv1) { p { color: red } }
+@supports font-format(woff2) { p { color: red } }
+@supports (--x: 1) { p { color: red } }
+@supports (-webkit-appearance: none) { p { color: red } }
+@supports (display: foo) { p { color: red } }
+@supports (foo: bar) { p { color: red } }
+</style></head><body><p>t</p></body></html>

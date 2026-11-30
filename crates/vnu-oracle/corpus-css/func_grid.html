@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+p { grid-template-columns: repeat(3, 1fr) } p { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) }
+p { grid-template-columns: [a] 1fr [b c] 2fr [d] } p { grid-template-columns: fit-content(200px) 1fr }
+p { grid-template-columns: subgrid [a] [b] } p { grid-template-columns: masonry } p { grid-template-rows: auto 1fr auto }
+p { grid-template-areas: "a b" "c d" } p { grid-template-areas: "a b" "c" } p { grid-template-areas: "a ." "... b" }
+p { grid-template: "a a" 40px "b c" 40px / 1fr 1fr } p { grid-area: 1 / 2 / 3 / 4 } p { grid-area: a }
+p { grid-column: span 2 / -1 } p { grid-row: auto / span 3 } p { grid-column: 1 / 2 / 3 } p { grid-column: span 0 }
+p { grid-template-columns: repeat(0, 1fr) } p { grid-template-columns: repeat(2) } p { grid-template-columns: minmax(1fr, 2fr) }
+p { grid-template-columns: 1fr [a } p { grid: auto-flow dense / 1fr 1fr } p { grid-auto-flow: row dense column }
+</style></head><body><p>t</p></body></html>
