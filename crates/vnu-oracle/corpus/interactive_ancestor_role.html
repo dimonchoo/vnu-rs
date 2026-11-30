@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Interactive content inside roles</title></head>
+<body>
+<ul role="menu">
+<li role="menuitem"><a href="#one">One</a></li>
+<li role="menuitem"><a>Two</a></li>
+</ul>
+<div role="tab"><span tabindex="0">tab</span><input type="text"><input type="hidden" name="h"></div>
+<div role="img"><button type="button">b</button><label>l</label></div>
+<div role="option"><div role="checkbox"><span role="button">x</span></div></div>
+<div role="link"><video controls src="v.mp4"></video><img src="i.png" alt="" usemap="#m"></div>
+<div role="menuitem foo"><a href="#two">ignored: role is not one token</a></div>
+</body>
+</html>

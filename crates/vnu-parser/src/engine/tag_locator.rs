@@ -36,13 +36,37 @@ impl<'a> TagLocator<'a> {
         }
     }
 
+    /// Byte offset just past the last tag or comment located in the source.
+    pub fn cursor(&self) -> usize {
+        self.cursor
+    }
+
     /// Line and byte column of the `<` of the start tag that ends on `end_line`.
-    pub fn start_tag(&mut self, end_line: usize, name: &str) -> Option<(usize, usize)> {
+    ///
+    /// Java's range starts just past the previous position its locator recorded.
+    /// With `after_dropped_whitespace`, whitespace before the tag that the tree
+    /// builder drops records none, so the range takes it in.
+    pub fn start_tag(
+        &mut self,
+        end_line: usize,
+        name: &str,
+        after_dropped_whitespace: bool,
+    ) -> Option<(usize, usize)> {
+        let previous_end = self.cursor;
         let (lt, gt) = self.find(end_line, name, false)?;
         let start = self.line_index.location(lt);
+        let first = if after_dropped_whitespace
+            && self.source.as_bytes()[previous_end..lt]
+                .iter()
+                .all(u8::is_ascii_whitespace)
+        {
+            previous_end
+        } else {
+            lt
+        };
         let span = TagSpan {
-            first_line: start.line,
-            first_column: self.columns.column(self.line_index, self.source, lt),
+            first_line: self.line_index.location(first).line,
+            first_column: self.columns.column(self.line_index, self.source, first),
             last_line: end_line,
             last_column: self.columns.column(self.line_index, self.source, gt),
             end: gt,
@@ -52,10 +76,22 @@ impl<'a> TagLocator<'a> {
     }
 
     /// Byte column of the end tag that ends on `end_line`, when it starts there too.
+    /// Its range, `<` to `>`, is kept like a start tag's.
     pub fn end_tag(&mut self, end_line: usize, name: &str) -> Option<usize> {
-        let (lt, _) = self.find(end_line, name, true)?;
+        let (lt, gt) = self.find(end_line, name, true)?;
         let start = self.line_index.location(lt);
-        (start.line == end_line).then_some(start.col)
+        if start.line != end_line {
+            return None;
+        }
+        let span = TagSpan {
+            first_line: start.line,
+            first_column: self.columns.column(self.line_index, self.source, lt),
+            last_line: end_line,
+            last_column: self.columns.column(self.line_index, self.source, gt),
+            end: gt,
+        };
+        self.spans.insert((start.line, start.col), span);
+        Some(start.col)
     }
 
     /// Moves the cursor past the comment that ends on `end_line`, so a tag inside
@@ -103,8 +139,19 @@ impl<'a> TagLocator<'a> {
     /// Gives the messages a character token on `line` caused its range, like Java's:
     /// from just past the last tag to the character before the next `<` or `&`.
     pub fn range_text_messages(&mut self, line: usize, messages: &mut [VNuMessage]) {
+        self.range_text_messages_from(None, line, messages);
+    }
+
+    /// Like [`Self::range_text_messages`], for text that starts at `start` rather
+    /// than just past the last tag.
+    pub fn range_text_messages_from(
+        &mut self,
+        start: Option<usize>,
+        line: usize,
+        messages: &mut [VNuMessage],
+    ) {
         let bytes = self.source.as_bytes();
-        let start = self.cursor.min(bytes.len());
+        let start = start.unwrap_or(self.cursor).min(bytes.len());
         let Some(stop) = memchr::memchr2(b'<', b'&', &bytes[start..]).map(|p| start + p) else {
             return;
         };
@@ -117,7 +164,9 @@ impl<'a> TagLocator<'a> {
             self.line_index.location(start),
             self.line_index.location(end),
         );
-        if !(first.line..=last.line).contains(&line) {
+        // html5ever gives text that ends in a line feed the line after it.
+        let last_line = last.line + usize::from(bytes[end] == b'\n');
+        if !(first.line..=last_line).contains(&line) {
             return;
         }
         let first_column = self.columns.column(self.line_index, self.source, start);
@@ -130,6 +179,36 @@ impl<'a> TagLocator<'a> {
             }
             message.first_line = Some(first.line);
             message.first_column = Some(first_column);
+            message.last_line = Some(last.line);
+            message.last_column = Some(last_column);
+        }
+    }
+
+    /// Gives the end-of-file messages Java's range: the document's last character,
+    /// from the last tag's `<` when the document ends with a tag.
+    pub fn range_eof_messages(&mut self, messages: &mut [VNuMessage]) {
+        let Some((end, last_char)) = self.source.char_indices().next_back() else {
+            return;
+        };
+        let before = &self.source[..end];
+        let start = if last_char == '>' {
+            before.rfind('<').unwrap_or(end)
+        } else {
+            end
+        };
+        let (first, last) = (
+            self.line_index.location(start),
+            self.line_index.location(end),
+        );
+        let first_column = self.columns.column(self.line_index, self.source, start);
+        let last_column = self.columns.column(self.line_index, self.source, end);
+        let point = start == end;
+        for message in messages {
+            if !message.message.starts_with("End of file seen") {
+                continue;
+            }
+            message.first_line = (!point).then_some(first.line);
+            message.first_column = (!point).then_some(first_column);
             message.last_line = Some(last.line);
             message.last_column = Some(last_column);
         }

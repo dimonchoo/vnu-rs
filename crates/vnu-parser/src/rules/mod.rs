@@ -15,6 +15,7 @@ pub mod lists;
 pub mod media;
 pub mod meta;
 pub mod nesting;
+pub mod normalization;
 pub mod obsolete;
 pub mod scripting;
 pub mod style;
@@ -40,7 +41,7 @@ pub use link::LinkRule;
 pub use lists::{DlRule, LiRule, MenuRule};
 pub use media::MediaRule;
 pub use meta::MetaRule;
-pub use nesting::NestingRule;
+pub use nesting::{ExclusionsRule, NestingRule};
 pub use obsolete::ObsoleteRule;
 pub use scripting::ScriptingRule;
 pub use style::StyleRule;
@@ -68,6 +69,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(ImgAltRule::default()),
         Box::new(TimeTextRule::default()),
         Box::new(ObsoleteRule),
+        Box::new(ExclusionsRule),
         Box::new(ScriptingRule::default()),
         Box::new(DlRule::default()),
         Box::new(LiRule),
@@ -91,6 +93,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         rules.push(Box::new(LangDetectRule::default()));
     }
     rules.push(Box::new(XmlStylesheetRule));
+    rules.push(Box::new(normalization::NormalizationRule::default()));
     rules
 }
 

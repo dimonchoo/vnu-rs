@@ -83,34 +83,45 @@ impl Rule for ScriptingRule {
         let script_type = tag.get_attr("type").map(|s| s.trim()).unwrap_or("");
         let has_src = tag.has_attr("src");
 
-        // 1. Language attribute checks
+        // Java: the obsolete-attribute warnings come from the attribute loop,
+        // before the script element checks.
         if tag.has_attr("language") {
-            if tag.has_attr("type") && !script_type.eq_ignore_ascii_case("text/javascript") {
+            msgs.push(VNuMessage::warning(
+                "The “language” attribute on the “script” element is obsolete. Use the “type” attribute instead.",
+                tag.line,
+                tag.col,
+            ));
+        }
+        let charset = tag.get_attr("charset");
+        if charset.is_some() {
+            msgs.push(VNuMessage::warning(
+                "The “charset” attribute on the “script” element is obsolete.",
+                tag.line,
+                tag.col,
+            ));
+        }
+        if tag.has_attr_val("language", "javascript")
+            && tag
+                .get_attr("type")
+                .is_some_and(|t| !t.eq_ignore_ascii_case("text/javascript"))
+        {
+            msgs.push(VNuMessage::error(
+                "A “script” element with the “language=\"JavaScript\"” attribute set must not have a “type” attribute whose value is not “text/javascript”.",
+                tag.line,
+                tag.col,
+            ));
+        }
+        if let Some(charset) = charset {
+            if !charset.eq_ignore_ascii_case("utf-8") {
                 msgs.push(VNuMessage::error(
-                    "A “script” element with the “language=\"JavaScript\"” attribute set must not have a “type” attribute whose value is not “text/javascript”.",
-                    tag.line,
-                    tag.col,
-                ));
-            } else {
-                msgs.push(VNuMessage::warning(
-                    "The “language” attribute on the “script” element is obsolete. Use the “type” attribute instead.",
+                    "The only allowed value for the “charset” attribute for the “script” element is “utf-8”. (But the attribute is not needed and should be omitted altogether.)",
                     tag.line,
                     tag.col,
                 ));
             }
-        }
-
-        // 2. Charset attribute checks
-        if let Some(charset) = tag.get_attr("charset") {
             if !has_src {
                 msgs.push(VNuMessage::error(
                     "Element “script” must not have attribute “charset” unless attribute “src” is also specified.",
-                    tag.line,
-                    tag.col,
-                ));
-            } else if !charset.eq_ignore_ascii_case("utf-8") {
-                msgs.push(VNuMessage::error(
-                    "The only allowed value for the “charset” attribute for the “script” element is “utf-8”. (But the attribute is not needed and should be omitted altogether.)",
                     tag.line,
                     tag.col,
                 ));

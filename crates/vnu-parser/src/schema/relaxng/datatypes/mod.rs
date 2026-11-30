@@ -10,6 +10,7 @@
 
 mod charset_data;
 mod datetime;
+mod image_candidates;
 mod language;
 pub mod mime;
 mod misc;
@@ -18,6 +19,7 @@ mod rel_value;
 mod simple;
 mod url;
 
+pub use image_candidates::check_image_candidate_strings;
 use vnu_core::VNuMessage;
 use vnu_relaxng::{
     AnyStringDatatype, BuiltinDatatypeLibraryFactory, Datatype, DatatypeException,

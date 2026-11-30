@@ -3,10 +3,6 @@ use crate::rule::Rule;
 use std::collections::HashSet;
 use vnu_core::VNuMessage;
 
-const DISALLOWED_IN_DT: &[&str] = &[
-    "article", "nav", "section", "header", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "hgroup",
-];
-
 #[derive(Default)]
 pub struct DlRule {
     dl_stack: Vec<DlState>,
@@ -69,18 +65,6 @@ impl Rule for DlRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let el = tag.name.to_ascii_lowercase();
-
-        // 1. Disallowed descendants in dt
-        if DISALLOWED_IN_DT.contains(&el.as_str()) && ctx.is_descendant_of("dt") {
-            msgs.push(VNuMessage::error(
-                format!(
-                    "The element “{}” must not appear as a descendant of the “dt” element.",
-                    el
-                ),
-                tag.line,
-                tag.col,
-            ));
-        }
 
         // 2. Dl tag opening
         if el == "dl" {

@@ -13,7 +13,7 @@ use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use element_attrs::validate_element_attributes;
 use element_datatypes::validate_element_datatypes;
-use media_query::is_valid_media_query_list;
+use media_query::media_query_list_error;
 use microdata::validate_microdata;
 use mime::is_valid_mime_type;
 use tokens::*;
@@ -219,12 +219,10 @@ impl Rule for DatatypesRule {
         }
 
         validate_usemap(
-            ctx,
             tag,
             &el,
             &mut self.pending_usemap_checks,
             &mut self.defined_map_names,
-            &mut msgs,
         );
 
         validate_microdata(
@@ -243,8 +241,8 @@ impl Rule for DatatypesRule {
             }
         }
 
-        // 3. Hash name: usemap="..."
-        if let Some(usemap) = tag.get_attr("usemap") {
+        // 3. Hash name: usemap="..." (the schema types it on `img` only)
+        if let Some(usemap) = tag.get_attr("usemap").filter(|_| !by_schema && el == "img") {
             if !usemap.starts_with('#') || usemap.len() < 2 {
                 msgs.push(bad_value_error(usemap, "usemap", &el, tag.line, tag.col));
             }
@@ -272,8 +270,14 @@ impl Rule for DatatypesRule {
 
         // Media query list on media attribute
         if let Some(m) = tag.get_attr("media") {
-            if matches!(el.as_str(), "link" | "style" | "source") && !is_valid_media_query_list(m) {
-                msgs.push(bad_value_error(m, "media", &el, tag.line, tag.col));
+            if let Some(detail) = media_query_list_error(m)
+                .filter(|_| matches!(el.as_str(), "link" | "style" | "source"))
+            {
+                msgs.push(VNuMessage::error(
+                    format!("Bad value “{m}” for attribute “media” on element “{el}”: {detail}"),
+                    tag.line,
+                    tag.col,
+                ));
             }
         }
 

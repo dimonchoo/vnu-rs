@@ -6,11 +6,9 @@ pub struct XhtmlAttributeNormalizer {
 }
 
 impl XhtmlAttributeNormalizer {
-    pub fn build(source: &str) -> Self {
+    pub fn build(source: &str, xhtml: bool) -> Self {
         let mut casing_by_line = HashMap::new();
-        if !source.contains("http://www.w3.org/1999/xhtml")
-            && !source.trim_start().starts_with("<?xml")
-        {
+        if !xhtml {
             return Self { casing_by_line };
         }
 

@@ -1,11 +1,11 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::rules::nesting::{has_foreign_ancestor, is_html};
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
 pub struct ForeignSvgRule {
     svg_depth: usize,
-    svg_a_depth: usize,
     fe_func_r_count: Vec<usize>,
     font_missing_glyph_seen: Vec<bool>,
 }
@@ -17,7 +17,6 @@ impl Rule for ForeignSvgRule {
 
     fn reset(&mut self) {
         self.svg_depth = 0;
-        self.svg_a_depth = 0;
         self.fe_func_r_count.clear();
         self.font_missing_glyph_seen.clear();
     }
@@ -52,9 +51,9 @@ impl Rule for ForeignSvgRule {
                 tag.col,
             ));
         }
-        if el == "a" {
-            self.svg_a_depth += 1;
-            if self.svg_a_depth > 1 {
+        // Java counts only SVG-namespace `a` elements, not HTML ones in foreignObject.
+        if el == "a" && !is_html(ctx, "a") {
+            if has_foreign_ancestor(ctx, "a") {
                 msgs.push(VNuMessage::error(
                     "The SVG element “a” must not appear as a descendant of another SVG element “a”.",
                     tag.line,
@@ -279,8 +278,6 @@ impl Rule for ForeignSvgRule {
 
         if el == "svg" && self.svg_depth > 0 {
             self.svg_depth -= 1;
-        } else if el == "a" && self.svg_a_depth > 0 {
-            self.svg_a_depth -= 1;
         } else if el == "fecomponenttransfer" || el == "feComponentTransfer" {
             self.fe_func_r_count.pop();
         } else if el == "font" {

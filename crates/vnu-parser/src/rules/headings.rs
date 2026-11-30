@@ -11,7 +11,17 @@ pub struct HeadingsRule {
     /// Java reports the missing level 1 at the first heading.
     first_heading: Option<(usize, usize)>,
     last_heading: Option<(String, usize)>,
+    /// Skipped-level errors, which Java's HeadingHierarchyChecker reports at the end.
+    skipped_levels: Vec<VNuMessage>,
+    /// Java `hasHeadingoffset`: some element so far has a `headingoffset` attribute.
+    has_heading_offset: bool,
+    /// Java `hasTopLevelH1`: an `h1` outside every sectioning element.
+    has_top_level_h1: bool,
+    /// Java `secondLevelH1s`: `h1` start tags inside exactly one sectioning element.
+    second_level_h1s: Vec<(usize, usize)>,
 }
+
+const H1_WARNING: &str = "Consider using the “h1” element as a top-level heading only — or else use the “headingoffset” attribute (otherwise, all “h1” elements are treated as top-level headings by many screen readers and other tools).";
 
 struct HeadingCapture {
     line: usize,
@@ -30,6 +40,10 @@ impl Rule for HeadingsRule {
         self.has_level_1 = false;
         self.first_heading = None;
         self.last_heading = None;
+        self.skipped_levels.clear();
+        self.has_heading_offset = false;
+        self.has_top_level_h1 = false;
+        self.second_level_h1s.clear();
     }
 
     fn interested_in_start_tag(&self, tag: &ElementContext) -> bool {
@@ -42,11 +56,15 @@ impl Rule for HeadingsRule {
             || n.eq_ignore_ascii_case("aside")
             || n.eq_ignore_ascii_case("nav")
             || (self.current_heading.is_some() && n.eq_ignore_ascii_case("img"))
+            || tag.has_attr("headingoffset")
     }
 
     fn on_start_tag(&mut self, _ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let name_lower = tag.name.to_ascii_lowercase();
+        if tag.has_attr("headingoffset") {
+            self.has_heading_offset = true;
+        }
 
         if matches!(name_lower.as_str(), "article" | "aside" | "nav" | "section") {
             let labelled = tag
@@ -70,13 +88,20 @@ impl Rule for HeadingsRule {
             self.first_heading.get_or_insert((tag.line, tag.col));
             if level == 1 {
                 self.has_level_1 = true;
+                if !self.has_heading_offset {
+                    match self.section_stack.len() {
+                        0 => self.has_top_level_h1 = true,
+                        1 => self.second_level_h1s.push((tag.line, tag.col)),
+                        _ => msgs.push(VNuMessage::warning(H1_WARNING, tag.line, tag.col)),
+                    }
+                }
             }
 
             if let Some((prev_tag, prev_level)) = &self.last_heading {
                 if level > *prev_level + 1 {
                     let skipped = level - prev_level - 1;
                     let plural = if skipped == 1 { "" } else { "s" };
-                    msgs.push(VNuMessage::error(
+                    self.skipped_levels.push(VNuMessage::error(
                         format!(
                             "The heading “{}” (with computed level {}) follows the heading “{}” (with computed level {}), skipping {} heading level{}.",
                             name_lower, level, prev_tag, prev_level, skipped, plural
@@ -173,6 +198,14 @@ impl Rule for HeadingsRule {
 
     fn on_finish(&mut self, _ctx: &ValidationContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
+        // Java's Assertions ends the document before its HeadingHierarchyChecker.
+        // Java keeps these in a HashSet, so its order is arbitrary; use document order.
+        if self.has_top_level_h1 && !self.has_heading_offset {
+            for &(line, col) in &self.second_level_h1s {
+                msgs.push(VNuMessage::warning(H1_WARNING, line, col));
+            }
+        }
+        msgs.append(&mut self.skipped_levels);
         if let Some((line, col)) = self.first_heading.filter(|_| !self.has_level_1) {
             msgs.push(VNuMessage::warning(
                 "This document has heading elements but none of them has a computed heading level of 1.",

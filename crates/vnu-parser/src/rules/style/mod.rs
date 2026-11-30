@@ -173,9 +173,7 @@ impl Rule for StyleRule {
                     .text_offset
                     .zip(ctx.line_index)
                     .filter(|(offset, _)| {
-                        ctx.source
-                            .get(*offset..)
-                            .is_some_and(|rest| rest.starts_with(capture.buffer.as_str()))
+                        StyleSource::reads_as(ctx.source, *offset, &capture.buffer)
                     })
                     .map(|(offset, line_index)| StyleSource {
                         source: ctx.source,

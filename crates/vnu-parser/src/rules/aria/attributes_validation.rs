@@ -1,5 +1,5 @@
 use super::naming::is_prohibited_from_being_named;
-use super::roles::{PROHIBIT_INTERACTIVE_ROLES, VALID_ARIA_ATTRIBUTES};
+use super::roles::{PROHIBITED_INTERACTIVE_ANCESTOR_ROLES, VALID_ARIA_ATTRIBUTES};
 use crate::context::{ElementContext, ValidationContext};
 use vnu_core::VNuMessage;
 
@@ -61,36 +61,50 @@ pub fn validate_descendant_constraints(
             }
         }
     }
+}
 
-    // Interactive descendants inside prohibited roles - walk upward only to first interactive role
-    for parent in ctx.open_elements.iter().rev() {
-        if let Some(r) = parent.get_attr("role") {
-            for role_token in r.split_whitespace() {
-                if PROHIBIT_INTERACTIVE_ROLES
-                    .iter()
-                    .any(|&p| p.eq_ignore_ascii_case(role_token))
-                {
-                    if elem_name.eq_ignore_ascii_case("a") && tag.has_attr("href") {
-                        msgs.push(VNuMessage::warning(
-                            format!(
-                                "The element “a” with the attribute “href” should not appear as a descendant of an element with the attribute “role={}”.",
-                                role_token
-                            ),
-                            tag.line,
-                            tag.col,
-                        ));
-                    }
-                    if tag.has_attr("tabindex") {
-                        msgs.push(VNuMessage::warning(
-                            format!(
-                                "An element with the attribute “tabindex” should not appear as a descendant of an element with the attribute “role={}”.",
-                                role_token
-                            ),
-                            tag.line,
-                            tag.col,
-                        ));
-                    }
-                }
+/// Java `Assertions.checkForInteractiveAncestorRole`: warns once per ancestor whose
+/// `role` attribute is exactly one of the roles that must not hold interactive
+/// content. Java first describes the element by the first matching case below
+/// (elements with a prohibited-ancestor mask skip them, except `a href`), then
+/// warns again for any interactive element by its name.
+pub fn validate_interactive_ancestor_roles(
+    ctx: &ValidationContext,
+    tag: &ElementContext,
+    msgs: &mut Vec<VNuMessage>,
+) {
+    const INTERACTIVE_ELEMENTS: &[&str] = &[
+        "a", "button", "details", "dialog", "embed", "iframe", "label", "select", "textarea",
+    ];
+    const MASKED_ELEMENTS: &[&str] = &[
+        "address", "article", "dfn", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6",
+        "header", "hgroup", "label", "meter", "nav", "noscript", "progress", "section", "table",
+    ];
+    let name = tag.name.as_str();
+    let description = if name == "a" && tag.has_attr("href") {
+        Some(format!("The element “{name}” with the attribute “href”"))
+    } else if INTERACTIVE_ELEMENTS.contains(&name) || MASKED_ELEMENTS.contains(&name) {
+        None
+    } else {
+        crate::rules::nesting::interactive_description(tag, name)
+    };
+    let interactive = INTERACTIVE_ELEMENTS
+        .contains(&name)
+        .then(|| format!("The element “{name}”"));
+
+    for description in description.iter().chain(interactive.iter()) {
+        for ancestor in ctx.open_elements.iter().rev() {
+            let Some(ancestor_role) = ancestor.get_attr("role") else {
+                continue;
+            };
+            if PROHIBITED_INTERACTIVE_ANCESTOR_ROLES.contains(&ancestor_role) {
+                msgs.push(VNuMessage::warning(
+                    format!(
+                        "{description} should not appear as a descendant of an element with the attribute “role={ancestor_role}”."
+                    ),
+                    tag.line,
+                    tag.col,
+                ));
             }
         }
     }

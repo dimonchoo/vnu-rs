@@ -66,6 +66,12 @@ pub trait Rule: Send + Sync {
         false
     }
 
+    /// Called where Java's tokenizer would end a `characters()` chunk (at `<`
+    /// or `&`); html5ever splits text more finely.
+    fn end_text_chunk(&mut self) -> Vec<VNuMessage> {
+        vec![]
+    }
+
     fn on_finish(&mut self, _ctx: &ValidationContext) -> Vec<VNuMessage> {
         vec![]
     }

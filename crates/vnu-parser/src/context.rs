@@ -155,8 +155,6 @@ pub struct ValidationContext<'a> {
 
 impl<'a> ValidationContext<'a> {
     pub fn new(source: &'a str) -> Self {
-        let is_xhtml = source.trim_start().starts_with("<?xml")
-            || memchr::memmem::find(source.as_bytes(), b"http://www.w3.org/1999/xhtml").is_some();
         Self {
             source,
             mode: DocumentMode::Html,
@@ -166,7 +164,7 @@ impl<'a> ValidationContext<'a> {
             head_seen: false,
             title_seen: false,
             body_seen: false,
-            is_xhtml,
+            is_xhtml: false,
             html_parser: false,
             id_to_tag: std::collections::HashMap::new(),
             line_index: None,

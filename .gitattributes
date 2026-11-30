@@ -1,0 +1,2 @@
+# Oracle corpus files are compared byte for byte; keep their line endings.
+crates/vnu-oracle/corpus/** -text

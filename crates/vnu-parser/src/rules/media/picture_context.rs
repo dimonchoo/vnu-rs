@@ -1,4 +1,5 @@
 use crate::context::{ElementContext, ValidationContext};
+use crate::schema::relaxng::datatypes::check_image_candidate_strings;
 use vnu_core::VNuMessage;
 
 const DISALLOWED_ON_PICTURE: &[&str] = &[
@@ -170,8 +171,7 @@ pub fn handle_picture_child(
             .unwrap_or(false);
         let has_w = tag
             .get_attr("srcset")
-            .and_then(super::srcset_sizes::parse_srcset)
-            .is_some_and(|(w, _)| w);
+            .is_some_and(|ss| check_image_candidate_strings(ss, false) == Ok(true));
 
         state.sources.push(SourceInfo {
             has_media: tag.has_attr("media"),

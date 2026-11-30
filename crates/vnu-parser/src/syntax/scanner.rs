@@ -27,7 +27,7 @@ fn stamp(msgs: &mut [VNuMessage], stamped: &mut usize, line_index: &LineIndex, o
 /// Reports Java's tokenizer errors for `src`. Each message gets the location of the
 /// construct that caused it, so the caller can merge the messages into the token
 /// stream in document order.
-pub fn scan_syntax(src: &str, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>) {
+pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>) {
     let mut stamped = msgs.len();
     let mut start = 0;
     let bytes = src.as_bytes();
@@ -74,7 +74,8 @@ pub fn scan_syntax(src: &str, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>
 
         // 2. Character reference start: '&'
         if b == b'&' {
-            let advanced = charrefs::handle_charref(bytes, i, src, msgs);
+            let advanced =
+                charrefs::handle_charref(bytes, i, charrefs::CharRefIn::Text, line_index, msgs);
             i += advanced.max(1);
             continue;
         }
@@ -93,6 +94,7 @@ pub fn scan_syntax(src: &str, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>
                     i,
                     &mut open_comments,
                     &mut close_comments,
+                    line_index,
                     msgs,
                 );
                 i += advanced.max(1);
@@ -137,7 +139,7 @@ pub fn scan_syntax(src: &str, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>
                 }
             }
 
-            let advanced = tags::handle_tag_open(bytes, i, src, line_index, msgs).max(1);
+            let advanced = tags::handle_tag_open(bytes, i, xhtml, line_index, msgs).max(1);
             if let Some(name) = raw_text_start_tag(bytes, i) {
                 // Script and style source is not markup. A "<" inside it is not a tag.
                 i = raw_element_end(bytes, i + advanced, name);

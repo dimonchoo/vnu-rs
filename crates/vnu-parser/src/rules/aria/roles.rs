@@ -178,13 +178,21 @@ pub const VALID_ARIA_ATTRIBUTES: &[&str] = &[
     "aria-valuetext",
 ];
 
-pub const PROHIBIT_INTERACTIVE_ROLES: &[&str] = &[
+/// Java `Assertions.PROHIBITED_INTERACTIVE_ANCESTOR_ROLES`.
+pub const PROHIBITED_INTERACTIVE_ANCESTOR_ROLES: &[&str] = &[
+    "button",
     "checkbox",
+    "img",
+    "link",
+    "math",
     "menuitem",
     "menuitemcheckbox",
     "menuitemradio",
     "option",
+    "progressbar",
     "radio",
+    "separator",
+    "slider",
     "switch",
     "tab",
 ];

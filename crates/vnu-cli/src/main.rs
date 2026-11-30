@@ -63,6 +63,12 @@ fn select_check(file_path: &str, opts: &CliOptions) -> Option<CheckMode> {
     if opts.skip_non_html && !is_html {
         return None;
     }
+    // Java parses .xhtml/.xht files with an XML parser.
+    if ends_with_ignore_ascii_case(file_path, ".xhtml")
+        || ends_with_ignore_ascii_case(file_path, ".xht")
+    {
+        return Some(CheckMode::Xhtml);
+    }
     Some(CheckMode::Html)
 }
 

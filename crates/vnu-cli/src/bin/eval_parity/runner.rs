@@ -4,8 +4,8 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use vnu_core::{MessageSubType, MessageType, VNuMessage, VNuReport};
-use vnu_parser::ValidatorEngine;
 use vnu_parser::schema::relaxng::messages::display_wording;
+use vnu_parser::{CheckMode, ValidatorEngine};
 
 pub struct ThreadBatchResult {
     pub total: usize,
@@ -141,7 +141,13 @@ pub fn run_parity_workers(
                     let cat = key.split('/').take(3).collect::<Vec<_>>().join("/");
                     *local_cat_total.entry(cat.clone()).or_default() += 1;
 
-                    let report = engine.validate(&src);
+                    // Java's TestRunner parses .xhtml files with an XML parser.
+                    let mode = if key.ends_with(".xhtml") || key.ends_with(".xht") {
+                        CheckMode::Xhtml
+                    } else {
+                        CheckMode::Html
+                    };
+                    let report = engine.validate_as(&src, mode);
                     let found = case_passes(key, exp_opt.as_deref(), &report, strict);
 
                     if found {

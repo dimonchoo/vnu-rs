@@ -25,7 +25,48 @@ const LENGTH_UNITS: &[&str] = &[
 ];
 const RESOLUTION_UNITS: &[&str] = &["dpi", "dpcm", "dppx", "x"];
 
-pub fn is_valid_media_query_list(val: &str) -> bool {
+/// The CSS validator's message for an invalid media query list (the first invalid
+/// query decides it), or `None` when the list is valid.
+pub fn media_query_list_error(val: &str) -> Option<String> {
+    if is_valid_media_query_list(val) {
+        return None;
+    }
+    let part = val
+        .split(',')
+        .map(str::trim)
+        .find(|p| p.is_empty() || !is_valid_single_media_query(p))
+        .unwrap_or("");
+    let lower = part.to_ascii_lowercase();
+    let query = ["not ", "only "]
+        .iter()
+        .find_map(|r| lower.strip_prefix(r))
+        .unwrap_or(&lower)
+        .trim_start();
+    if !query.is_empty() && !query.starts_with('(') {
+        let media = query
+            .split(|c: char| c.is_ascii_whitespace() || c == '(')
+            .next()
+            .unwrap_or("");
+        if DEPRECATED_MEDIA_TYPES.contains(&media) {
+            return Some(format!("The media “{media}” has been deprecated"));
+        }
+        if !ALLOWED_MEDIA_TYPES.contains(&media) && media != "and" {
+            return Some(format!("unrecognized media “{media}”."));
+        }
+    }
+    let deprecated_feature = query.split('(').skip(1).find_map(|f| {
+        let name = f.split([':', ')']).next().unwrap_or("").trim();
+        DEPRECATED_FEATURES.contains(&name).then_some(name)
+    });
+    if let Some(name) = deprecated_feature {
+        return Some(format!(
+            "Deprecated media feature “{name}”. For guidance, see the Deprecated Media Features section in the current Media Queries specification."
+        ));
+    }
+    Some("Parse Error.".to_string())
+}
+
+fn is_valid_media_query_list(val: &str) -> bool {
     // The CSS validator reads an empty list as `@media  {}`, which is valid.
     if val.trim().is_empty() {
         return true;
