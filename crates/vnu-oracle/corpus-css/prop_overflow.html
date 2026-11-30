@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* overflow: valid */
+.v0 { overflow: inherit }
+.v1 { overflow: var(--x) }
+.v2 { overflow: visible }
+.v3 { overflow: hidden }
+.v4 { overflow: clip }
+.v5 { overflow: scroll }
+.v6 { overflow: auto }
+/* overflow: invalid */
+.i0 { overflow: 0 }
+.i1 { overflow: 1px 2px 3px }
+.i2 { overflow: 10qq }
+.i3 { overflow: calc(1px+2%) }
+.i4 { overflow: 1px !imp }
+.i5 { overflow: calc(1px * 2px) }
+.i6 { overflow: foo }
+</style></head><body><p>t</p></body></html>

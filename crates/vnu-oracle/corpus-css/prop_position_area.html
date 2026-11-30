@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* position-area: valid */
+.v0 { position-area: revert }
+.v1 { position-area: var(--x) }
+.v2 { position-area: left }
+.v3 { position-area: center }
+.v4 { position-area: right }
+.v5 { position-area: span-left }
+.v6 { position-area: none }
+/* position-area: invalid */
+.i0 { position-area: 0 }
+.i1 { position-area: 1px 2px 3px }
+.i2 { position-area: 10qq }
+.i3 { position-area: calc(1px+2%) }
+.i4 { position-area: 1px !imp }
+.i5 { position-area: calc(1px * 2px) }
+.i6 { position-area: foo }
+</style></head><body><p>t</p></body></html>

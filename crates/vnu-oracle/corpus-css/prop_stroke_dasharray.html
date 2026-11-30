@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* stroke-dasharray: valid */
+.v0 { stroke-dasharray: revert-layer }
+.v1 { stroke-dasharray: var(--x) }
+.v2 { stroke-dasharray: calc(10px + 2%) }
+.v3 { stroke-dasharray: min(1px, 2em) }
+.v4 { stroke-dasharray: 0 0 }
+.v5 { stroke-dasharray: 0 }
+/* stroke-dasharray: invalid */
+.i0 { stroke-dasharray: 1s }
+.i1 { stroke-dasharray: 10qq }
+.i2 { stroke-dasharray: -1 }
+.i3 { stroke-dasharray: calc(1px+2%) }
+.i4 { stroke-dasharray: rgb(1,2) }
+.i5 { stroke-dasharray: 1px !imp }
+.i6 { stroke-dasharray: foo }
+</style></head><body><p>t</p></body></html>

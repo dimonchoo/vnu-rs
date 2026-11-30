@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* overflow-inline: valid */
+.v0 { overflow-inline: revert-layer }
+.v1 { overflow-inline: var(--x) }
+.v2 { overflow-inline: auto }
+/* overflow-inline: invalid */
+.i0 { overflow-inline: 0 }
+.i1 { overflow-inline: 1px 2px }
+.i2 { overflow-inline: 10qq }
+.i3 { overflow-inline: calc(1px+2%) }
+.i4 { overflow-inline: 1px !imp }
+.i5 { overflow-inline: calc(1px * 2px) }
+.i6 { overflow-inline: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* nav-up: valid */
+.v0 { nav-up: revert-layer }
+.v1 { nav-up: var(--x) }
+.v2 { nav-up: auto }
+.v3 { nav-up: #fff }
+/* nav-up: invalid */
+.i0 { nav-up: current }
+.i1 { nav-up: 1px 2px 3px }
+.i2 { nav-up: 10qq }
+.i3 { nav-up: calc(1px+2%) }
+.i4 { nav-up: 1px !imp }
+.i5 { nav-up: calc(1px * 2px) }
+.i6 { nav-up: foo }
+</style></head><body><p>t</p></body></html>

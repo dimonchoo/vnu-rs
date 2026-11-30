@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* lighting-color: valid */
+.v0 { lighting-color: revert-layer }
+.v1 { lighting-color: var(--x) }
+.v2 { lighting-color: rgb(0 0 0 / 50%) }
+.v3 { lighting-color: rgba(0,0,0,.5) }
+.v4 { lighting-color: red }
+.v5 { lighting-color: #fff }
+/* lighting-color: invalid */
+.i0 { lighting-color: 0 }
+.i1 { lighting-color: 1px 2px }
+.i2 { lighting-color: 10qq }
+.i3 { lighting-color: calc(1px+2%) }
+.i4 { lighting-color: rgb(1,2) }
+.i5 { lighting-color: 1px !imp }
+.i6 { lighting-color: foo }
+</style></head><body><p>t</p></body></html>

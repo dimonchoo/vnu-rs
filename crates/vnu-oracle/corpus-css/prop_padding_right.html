@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* padding-right: valid */
+.v0 { padding-right: revert }
+.v1 { padding-right: var(--x) }
+.v2 { padding-right: calc(10px + 2%) }
+.v3 { padding-right: min(1px, 2em) }
+.v4 { padding-right: 0 }
+.v5 { padding-right: 10px }
+/* padding-right: invalid */
+.i0 { padding-right: 1 }
+.i1 { padding-right: 1s }
+.i2 { padding-right: 1px 2px }
+.i3 { padding-right: 10qq }
+.i4 { padding-right: calc(1px+2%) }
+.i5 { padding-right: 1px !imp }
+.i6 { padding-right: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-group-align: valid */
+.v0 { text-group-align: revert-layer }
+.v1 { text-group-align: var(--x) }
+.v2 { text-group-align: none }
+.v3 { text-group-align: start }
+.v4 { text-group-align: end }
+.v5 { text-group-align: left }
+.v6 { text-group-align: center }
+/* text-group-align: invalid */
+.i0 { text-group-align: 0 }
+.i1 { text-group-align: 1px 2px }
+.i2 { text-group-align: 10qq }
+.i3 { text-group-align: calc(1px+2%) }
+.i4 { text-group-align: 1px !imp }
+.i5 { text-group-align: calc(1px * 2px) }
+.i6 { text-group-align: foo }
+</style></head><body><p>t</p></body></html>

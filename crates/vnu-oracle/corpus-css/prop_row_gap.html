@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* row-gap: valid */
+.v0 { row-gap: unset }
+.v1 { row-gap: var(--x) }
+.v2 { row-gap: normal }
+.v3 { row-gap: calc(10px + 2%) }
+.v4 { row-gap: min(1px, 2em) }
+.v5 { row-gap: 0 }
+.v6 { row-gap: 10px }
+/* row-gap: invalid */
+.i0 { row-gap: 1 }
+.i1 { row-gap: 1s }
+.i2 { row-gap: 1px 2px }
+.i3 { row-gap: 10qq }
+.i4 { row-gap: calc(1px+2%) }
+.i5 { row-gap: 1px !imp }
+.i6 { row-gap: foo }
+</style></head><body><p>t</p></body></html>

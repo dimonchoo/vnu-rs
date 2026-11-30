@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* marquee-direction: valid */
+.v0 { marquee-direction: revert }
+.v1 { marquee-direction: var(--x) }
+.v2 { marquee-direction: forward }
+.v3 { marquee-direction: reverse }
+/* marquee-direction: invalid */
+.i0 { marquee-direction: 0 }
+.i1 { marquee-direction: 1px 2px }
+.i2 { marquee-direction: 10qq }
+.i3 { marquee-direction: calc(1px+2%) }
+.i4 { marquee-direction: 1px !imp }
+.i5 { marquee-direction: calc(1px * 2px) }
+.i6 { marquee-direction: foo }
+</style></head><body><p>t</p></body></html>

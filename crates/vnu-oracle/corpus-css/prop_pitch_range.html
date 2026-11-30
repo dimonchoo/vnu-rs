@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* pitch-range: valid */
+.v0 { pitch-range: inherit }
+.v1 { pitch-range: var(--x) }
+.v2 { pitch-range: 0 }
+.v3 { pitch-range: 1 }
+.v4 { pitch-range: 1.5 }
+.v5 { pitch-range: 2 }
+/* pitch-range: invalid */
+.i0 { pitch-range: deprecatedproperty }
+.i1 { pitch-range: 1px 2px }
+.i2 { pitch-range: 10qq }
+.i3 { pitch-range: -1 }
+.i4 { pitch-range: calc(1px+2%) }
+.i5 { pitch-range: linear-gradient() }
+.i6 { pitch-range: foo }
+</style></head><body><p>t</p></body></html>

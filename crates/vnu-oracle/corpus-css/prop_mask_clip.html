@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* mask-clip: valid */
+.v0 { mask-clip: revert-layer }
+.v1 { mask-clip: var(--x) }
+.v2 { mask-clip: no-clip }
+/* mask-clip: invalid */
+.i0 { mask-clip: 0 }
+.i1 { mask-clip: 10qq }
+.i2 { mask-clip: calc(1px+2%) }
+.i3 { mask-clip: 1px !imp }
+.i4 { mask-clip: calc(1px * 2px) }
+.i5 { mask-clip: inherit inherit }
+.i6 { mask-clip: foo }
+</style></head><body><p>t</p></body></html>

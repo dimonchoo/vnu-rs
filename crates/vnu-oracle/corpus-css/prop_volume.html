@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* volume: valid */
+.v0 { volume: revert-layer }
+.v1 { volume: var(--x) }
+.v2 { volume: silent }
+.v3 { volume: x-soft }
+.v4 { volume: soft }
+.v5 { volume: medium }
+.v6 { volume: 0 }
+.v7 { volume: 1 }
+.v8 { volume: 1.5 }
+.v9 { volume: 50% }
+/* volume: invalid */
+.i0 { volume: deprecatedproperty }
+.i1 { volume: 1px 2px }
+.i2 { volume: 10qq }
+.i3 { volume: calc(1px+2%) }
+.i4 { volume: 1px !imp }
+.i5 { volume: calc(1px * 2px) }
+.i6 { volume: foo }
+</style></head><body><p>t</p></body></html>

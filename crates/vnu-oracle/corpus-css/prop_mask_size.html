@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* mask-size: valid */
+.v0 { mask-size: initial }
+.v1 { mask-size: var(--x) }
+.v2 { mask-size: calc(10px + 2%) }
+.v3 { mask-size: min(1px, 2em) }
+.v4 { mask-size: 0 0 }
+.v5 { mask-size: 0 }
+/* mask-size: invalid */
+.i0 { mask-size: 1 }
+.i1 { mask-size: 1s }
+.i2 { mask-size: 1px 2px 3px }
+.i3 { mask-size: 10qq }
+.i4 { mask-size: calc(1px+2%) }
+.i5 { mask-size: rgb(1,2) }
+.i6 { mask-size: foo }
+</style></head><body><p>t</p></body></html>

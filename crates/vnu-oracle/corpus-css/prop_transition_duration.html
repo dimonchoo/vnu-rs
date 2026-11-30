@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* transition-duration: valid */
+.v0 { transition-duration: revert }
+.v1 { transition-duration: var(--x) }
+.v2 { transition-duration: 1s }
+.v3 { transition-duration: 100ms }
+/* transition-duration: invalid */
+.i0 { transition-duration: 0 }
+.i1 { transition-duration: 10qq }
+.i2 { transition-duration: calc(1px+2%) }
+.i3 { transition-duration: 1px !imp }
+.i4 { transition-duration: calc(1px * 2px) }
+.i5 { transition-duration: inherit inherit }
+.i6 { transition-duration: foo }
+</style></head><body><p>t</p></body></html>

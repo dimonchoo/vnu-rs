@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* transition-delay: valid */
+.v0 { transition-delay: unset }
+.v1 { transition-delay: var(--x) }
+.v2 { transition-delay: 1s }
+.v3 { transition-delay: 100ms }
+/* transition-delay: invalid */
+.i0 { transition-delay: 0 }
+.i1 { transition-delay: 10qq }
+.i2 { transition-delay: calc(1px+2%) }
+.i3 { transition-delay: 1px !imp }
+.i4 { transition-delay: calc(1px * 2px) }
+.i5 { transition-delay: inherit inherit }
+.i6 { transition-delay: foo }
+</style></head><body><p>t</p></body></html>

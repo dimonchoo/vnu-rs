@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-indent: valid */
+.v0 { text-indent: inherit }
+.v1 { text-indent: var(--x) }
+.v2 { text-indent: calc(10px + 2%) }
+.v3 { text-indent: min(1px, 2em) }
+.v4 { text-indent: 0 }
+.v5 { text-indent: 10px }
+/* text-indent: invalid */
+.i0 { text-indent: hanging }
+.i1 { text-indent: 1 }
+.i2 { text-indent: 1px 2px 3px 4px }
+.i3 { text-indent: 10qq }
+.i4 { text-indent: calc(1px+2%) }
+.i5 { text-indent: 1px !imp }
+.i6 { text-indent: foo }
+</style></head><body><p>t</p></body></html>

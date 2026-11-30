@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* mask-border-width: valid */
+.v0 { mask-border-width: revert }
+.v1 { mask-border-width: var(--x) }
+.v2 { mask-border-width: auto }
+.v3 { mask-border-width: calc(10px + 2%) }
+.v4 { mask-border-width: min(1px, 2em) }
+.v5 { mask-border-width: 1 1 auto }
+.v6 { mask-border-width: 0 }
+/* mask-border-width: invalid */
+.i0 { mask-border-width: 1s }
+.i1 { mask-border-width: inset 0 0 1px red }
+.i2 { mask-border-width: 10qq }
+.i3 { mask-border-width: -1 }
+.i4 { mask-border-width: 1px, 2px }
+.i5 { mask-border-width: calc(1px+2%) }
+.i6 { mask-border-width: foo }
+</style></head><body><p>t</p></body></html>

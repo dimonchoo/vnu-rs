@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* transform: valid */
+.v0 { transform: unset }
+.v1 { transform: var(--x) }
+.v2 { transform: rotate(45deg) }
+.v3 { transform: translate(1px, 2px) scale(2) }
+.v4 { transform: none }
+/* transform: invalid */
+.i0 { transform: matrix }
+.i1 { transform: 10qq }
+.i2 { transform: calc(1px+2%) }
+.i3 { transform: translate(1px 2px 3px) }
+.i4 { transform: 1px !imp }
+.i5 { transform: calc(1px * 2px) }
+.i6 { transform: foo }
+</style></head><body><p>t</p></body></html>

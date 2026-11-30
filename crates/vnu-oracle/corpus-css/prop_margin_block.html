@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* margin-block: valid */
+.v0 { margin-block: revert }
+.v1 { margin-block: var(--x) }
+.v2 { margin-block: calc(10px + 2%) }
+.v3 { margin-block: min(1px, 2em) }
+.v4 { margin-block: 0 0 }
+.v5 { margin-block: 0 }
+/* margin-block: invalid */
+.i0 { margin-block: 1 }
+.i1 { margin-block: 1s }
+.i2 { margin-block: 1px 2px 3px }
+.i3 { margin-block: 10qq }
+.i4 { margin-block: 1px, 2px }
+.i5 { margin-block: calc(1px+2%) }
+.i6 { margin-block: foo }
+</style></head><body><p>t</p></body></html>

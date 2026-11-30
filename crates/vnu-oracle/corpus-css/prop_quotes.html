@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* quotes: valid */
+.v0 { quotes: revert-layer }
+.v1 { quotes: var(--x) }
+.v2 { quotes: auto }
+.v3 { quotes: "a" "b" }
+.v4 { quotes: none }
+/* quotes: invalid */
+.i0 { quotes: 0 }
+.i1 { quotes: 1px 2px 3px }
+.i2 { quotes: "Foo", sans-serif }
+.i3 { quotes: 10qq }
+.i4 { quotes: calc(1px+2%) }
+.i5 { quotes: 1px !imp }
+.i6 { quotes: foo }
+</style></head><body><p>t</p></body></html>

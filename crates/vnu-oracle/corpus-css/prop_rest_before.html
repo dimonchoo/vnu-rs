@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* rest-before: valid */
+.v0 { rest-before: revert }
+.v1 { rest-before: var(--x) }
+.v2 { rest-before: 1s }
+.v3 { rest-before: none }
+.v4 { rest-before: 100ms }
+/* rest-before: invalid */
+.i0 { rest-before: 0 }
+.i1 { rest-before: 1px 2px }
+.i2 { rest-before: 10qq }
+.i3 { rest-before: calc(1px+2%) }
+.i4 { rest-before: 1px !imp }
+.i5 { rest-before: calc(1px * 2px) }
+.i6 { rest-before: foo }
+</style></head><body><p>t</p></body></html>

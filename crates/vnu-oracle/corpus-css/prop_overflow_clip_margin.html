@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* overflow-clip-margin: valid */
+.v0 { overflow-clip-margin: revert }
+.v1 { overflow-clip-margin: var(--x) }
+.v2 { overflow-clip-margin: content-box }
+.v3 { overflow-clip-margin: padding-box }
+.v4 { overflow-clip-margin: border-box }
+.v5 { overflow-clip-margin: calc(10px + 2%) }
+.v6 { overflow-clip-margin: min(1px, 2em) }
+.v7 { overflow-clip-margin: 0 }
+.v8 { overflow-clip-margin: 10px }
+/* overflow-clip-margin: invalid */
+.i0 { overflow-clip-margin: 1 }
+.i1 { overflow-clip-margin: 50% }
+.i2 { overflow-clip-margin: 1px 2px 3px }
+.i3 { overflow-clip-margin: 10qq }
+.i4 { overflow-clip-margin: 1px, 2px }
+.i5 { overflow-clip-margin: calc(1px+2%) }
+.i6 { overflow-clip-margin: foo }
+</style></head><body><p>t</p></body></html>

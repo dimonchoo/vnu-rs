@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-spacing: valid */
+.v0 { text-spacing: unset }
+.v1 { text-spacing: var(--x) }
+.v2 { text-spacing: none }
+.v3 { text-spacing: auto }
+.v4 { text-spacing: normal }
+/* text-spacing: invalid */
+.i0 { text-spacing: 0 }
+.i1 { text-spacing: 10qq }
+.i2 { text-spacing: calc(1px+2%) }
+.i3 { text-spacing: 1px !imp }
+.i4 { text-spacing: calc(1px * 2px) }
+.i5 { text-spacing: foo }
+.i6 { text-spacing: 1px, 2px }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* position-try: valid */
+.v0 { position-try: revert-layer }
+.v1 { position-try: var(--x) }
+.v2 { position-try: none }
+.v3 { position-try: center }
+/* position-try: invalid */
+.i0 { position-try: 0 }
+.i1 { position-try: 10qq }
+.i2 { position-try: calc(1px+2%) }
+.i3 { position-try: 1px !imp }
+.i4 { position-try: calc(1px * 2px) }
+.i5 { position-try: foo }
+.i6 { position-try: 1px, 2px }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* position-anchor: valid */
+.v0 { position-anchor: unset }
+.v1 { position-anchor: var(--x) }
+.v2 { position-anchor: normal }
+.v3 { position-anchor: none }
+.v4 { position-anchor: auto }
+.v5 { position-anchor: match-parent }
+/* position-anchor: invalid */
+.i0 { position-anchor: 0 }
+.i1 { position-anchor: 1px 2px }
+.i2 { position-anchor: 10qq }
+.i3 { position-anchor: calc(1px+2%) }
+.i4 { position-anchor: 1px !imp }
+.i5 { position-anchor: calc(1px * 2px) }
+.i6 { position-anchor: foo }
+</style></head><body><p>t</p></body></html>

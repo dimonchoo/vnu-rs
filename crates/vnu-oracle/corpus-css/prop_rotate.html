@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* rotate: valid */
+.v0 { rotate: initial }
+.v1 { rotate: var(--x) }
+.v2 { rotate: 90deg }
+.v3 { rotate: none }
+/* rotate: invalid */
+.i0 { rotate: x }
+.i1 { rotate: inset 0 0 1px red }
+.i2 { rotate: 10qq }
+.i3 { rotate: calc(1px+2%) }
+.i4 { rotate: rgb(1,2) }
+.i5 { rotate: 1px !imp }
+.i6 { rotate: foo }
+</style></head><body><p>t</p></body></html>

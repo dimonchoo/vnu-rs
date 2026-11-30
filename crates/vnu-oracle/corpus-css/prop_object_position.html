@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* object-position: valid */
+.v0 { object-position: initial }
+.v1 { object-position: var(--x) }
+.v2 { object-position: calc(10px + 2%) }
+.v3 { object-position: min(1px, 2em) }
+.v4 { object-position: 0 0 }
+.v5 { object-position: 0 }
+/* object-position: invalid */
+.i0 { object-position: 1 }
+.i1 { object-position: 1s }
+.i2 { object-position: red }
+.i3 { object-position: a, b }
+.i4 { object-position: 10qq }
+.i5 { object-position: calc(1px+2%) }
+.i6 { object-position: foo }
+</style></head><body><p>t</p></body></html>

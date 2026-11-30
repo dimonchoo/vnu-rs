@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* mask-mode: valid */
+.v0 { mask-mode: unset }
+.v1 { mask-mode: var(--x) }
+.v2 { mask-mode: alpha }
+.v3 { mask-mode: luminance }
+.v4 { mask-mode: match-source }
+/* mask-mode: invalid */
+.i0 { mask-mode: 0 }
+.i1 { mask-mode: 10qq }
+.i2 { mask-mode: calc(1px+2%) }
+.i3 { mask-mode: 1px !imp }
+.i4 { mask-mode: calc(1px * 2px) }
+.i5 { mask-mode: inherit inherit }
+.i6 { mask-mode: foo }
+</style></head><body><p>t</p></body></html>

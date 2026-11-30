@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* opacity: valid */
+.v0 { opacity: unset }
+.v1 { opacity: var(--x) }
+.v2 { opacity: 16 / 9 }
+.v3 { opacity: 0 }
+.v4 { opacity: 1 }
+.v5 { opacity: 1.5 }
+/* opacity: invalid */
+.i0 { opacity: out-of-range }
+.i1 { opacity: 10qq }
+.i2 { opacity: calc(1px+2%) }
+.i3 { opacity: 1px !imp }
+.i4 { opacity: calc(1px * 2px) }
+.i5 { opacity: foo }
+.i6 { opacity: 1px, 2px }
+</style></head><body><p>t</p></body></html>

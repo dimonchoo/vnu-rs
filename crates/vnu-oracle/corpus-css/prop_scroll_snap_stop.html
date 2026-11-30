@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* scroll-snap-stop: valid */
+.v0 { scroll-snap-stop: revert }
+.v1 { scroll-snap-stop: var(--x) }
+.v2 { scroll-snap-stop: normal }
+.v3 { scroll-snap-stop: always }
+/* scroll-snap-stop: invalid */
+.i0 { scroll-snap-stop: 0 }
+.i1 { scroll-snap-stop: 1px 2px }
+.i2 { scroll-snap-stop: 10qq }
+.i3 { scroll-snap-stop: calc(1px+2%) }
+.i4 { scroll-snap-stop: 1px !imp }
+.i5 { scroll-snap-stop: calc(1px * 2px) }
+.i6 { scroll-snap-stop: foo }
+</style></head><body><p>t</p></body></html>

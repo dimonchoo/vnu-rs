@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* max-height: valid */
+.v0 { max-height: revert-layer }
+.v1 { max-height: var(--x) }
+.v2 { max-height: calc(10px + 2%) }
+.v3 { max-height: min(1px, 2em) }
+.v4 { max-height: 0 }
+.v5 { max-height: 10px }
+/* max-height: invalid */
+.i0 { max-height: 1 }
+.i1 { max-height: 1s }
+.i2 { max-height: 1px 2px }
+.i3 { max-height: 10qq }
+.i4 { max-height: calc(1px+2%) }
+.i5 { max-height: 1px !imp }
+.i6 { max-height: foo }
+</style></head><body><p>t</p></body></html>

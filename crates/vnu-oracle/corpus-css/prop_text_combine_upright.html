@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-combine-upright: valid */
+.v0 { text-combine-upright: revert }
+.v1 { text-combine-upright: var(--x) }
+.v2 { text-combine-upright: digits }
+.v3 { text-combine-upright: all }
+.v4 { text-combine-upright: none }
+/* text-combine-upright: invalid */
+.i0 { text-combine-upright: 0 }
+.i1 { text-combine-upright: 1px 2px 3px }
+.i2 { text-combine-upright: 10qq }
+.i3 { text-combine-upright: calc(1px+2%) }
+.i4 { text-combine-upright: 1px !imp }
+.i5 { text-combine-upright: calc(1px * 2px) }
+.i6 { text-combine-upright: foo }
+</style></head><body><p>t</p></body></html>

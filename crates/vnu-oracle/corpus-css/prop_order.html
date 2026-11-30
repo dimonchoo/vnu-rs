@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* order: valid */
+.v0 { order: revert }
+.v1 { order: var(--x) }
+.v2 { order: 0 }
+.v3 { order: 1 }
+.v4 { order: 2 }
+.v5 { order: 100 }
+/* order: invalid */
+.i0 { order: 1.5 }
+.i1 { order: 10px }
+.i2 { order: 1px 2px }
+.i3 { order: 10qq }
+.i4 { order: calc(1px+2%) }
+.i5 { order: 1px !imp }
+.i6 { order: foo }
+</style></head><body><p>t</p></body></html>

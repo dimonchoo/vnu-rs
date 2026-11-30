@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* mask-border-slice: valid */
+.v0 { mask-border-slice: initial }
+.v1 { mask-border-slice: var(--x) }
+.v2 { mask-border-slice: 0 0 }
+.v3 { mask-border-slice: 0 }
+.v4 { mask-border-slice: 1 }
+.v5 { mask-border-slice: 1.5 }
+/* mask-border-slice: invalid */
+.i0 { mask-border-slice: fill }
+.i1 { mask-border-slice: 10px }
+.i2 { mask-border-slice: 10qq }
+.i3 { mask-border-slice: -1 }
+.i4 { mask-border-slice: calc(1px+2%) }
+.i5 { mask-border-slice: rgb(1,2) }
+.i6 { mask-border-slice: foo }
+</style></head><body><p>t</p></body></html>

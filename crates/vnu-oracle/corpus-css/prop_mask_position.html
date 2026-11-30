@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* mask-position: valid */
+.v0 { mask-position: revert-layer }
+.v1 { mask-position: var(--x) }
+.v2 { mask-position: calc(10px + 2%) }
+.v3 { mask-position: min(1px, 2em) }
+.v4 { mask-position: 0 0 }
+.v5 { mask-position: 0 }
+/* mask-position: invalid */
+.i0 { mask-position: 1 }
+.i1 { mask-position: 1s }
+.i2 { mask-position: red }
+.i3 { mask-position: a, b }
+.i4 { mask-position: 10qq }
+.i5 { mask-position: calc(1px+2%) }
+.i6 { mask-position: foo }
+</style></head><body><p>t</p></body></html>

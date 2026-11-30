@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* rest-after: valid */
+.v0 { rest-after: unset }
+.v1 { rest-after: var(--x) }
+.v2 { rest-after: 1s }
+.v3 { rest-after: none }
+.v4 { rest-after: 100ms }
+/* rest-after: invalid */
+.i0 { rest-after: 0 }
+.i1 { rest-after: 1px 2px }
+.i2 { rest-after: 10qq }
+.i3 { rest-after: calc(1px+2%) }
+.i4 { rest-after: 1px !imp }
+.i5 { rest-after: calc(1px * 2px) }
+.i6 { rest-after: foo }
+</style></head><body><p>t</p></body></html>

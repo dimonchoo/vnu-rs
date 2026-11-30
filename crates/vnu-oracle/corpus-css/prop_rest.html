@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* rest: valid */
+.v0 { rest: initial }
+.v1 { rest: var(--x) }
+.v2 { rest: none }
+.v3 { rest: x-weak }
+.v4 { rest: weak }
+.v5 { rest: medium }
+.v6 { rest: 1s }
+.v7 { rest: 100ms }
+/* rest: invalid */
+.i0 { rest: 0 }
+.i1 { rest: 1px 2px 3px }
+.i2 { rest: 10qq }
+.i3 { rest: calc(1px+2%) }
+.i4 { rest: 1px !imp }
+.i5 { rest: calc(1px * 2px) }
+.i6 { rest: foo }
+</style></head><body><p>t</p></body></html>

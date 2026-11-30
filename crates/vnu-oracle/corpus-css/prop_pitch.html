@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* pitch: valid */
+.v0 { pitch: revert-layer }
+.v1 { pitch: var(--x) }
+.v2 { pitch: x-low }
+.v3 { pitch: low }
+.v4 { pitch: medium }
+.v5 { pitch: high }
+/* pitch: invalid */
+.i0 { pitch: deprecatedproperty }
+.i1 { pitch: 1px 2px }
+.i2 { pitch: 10qq }
+.i3 { pitch: calc(1px+2%) }
+.i4 { pitch: 1px !imp }
+.i5 { pitch: calc(1px * 2px) }
+.i6 { pitch: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* margin-left: valid */
+.v0 { margin-left: inherit }
+.v1 { margin-left: var(--x) }
+.v2 { margin-left: calc(10px + 2%) }
+.v3 { margin-left: min(1px, 2em) }
+.v4 { margin-left: 0 }
+.v5 { margin-left: 10px }
+/* margin-left: invalid */
+.i0 { margin-left: 1 }
+.i1 { margin-left: 1s }
+.i2 { margin-left: 1px 2px }
+.i3 { margin-left: 10qq }
+.i4 { margin-left: calc(1px+2%) }
+.i5 { margin-left: 1px !imp }
+.i6 { margin-left: foo }
+</style></head><body><p>t</p></body></html>

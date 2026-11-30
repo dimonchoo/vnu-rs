@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* mask-type: valid */
+.v0 { mask-type: unset }
+.v1 { mask-type: var(--x) }
+.v2 { mask-type: luminance }
+.v3 { mask-type: alpha }
+/* mask-type: invalid */
+.i0 { mask-type: 0 }
+.i1 { mask-type: 10qq }
+.i2 { mask-type: calc(1px+2%) }
+.i3 { mask-type: 1px !imp }
+.i4 { mask-type: calc(1px * 2px) }
+.i5 { mask-type: foo }
+.i6 { mask-type: 1px, 2px }
+</style></head><body><p>t</p></body></html>

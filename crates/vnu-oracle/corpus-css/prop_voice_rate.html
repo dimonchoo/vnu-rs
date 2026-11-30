@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* voice-rate: valid */
+.v0 { voice-rate: initial }
+.v1 { voice-rate: var(--x) }
+.v2 { voice-rate: normal }
+.v3 { voice-rate: x-slow }
+.v4 { voice-rate: slow }
+.v5 { voice-rate: medium }
+.v6 { voice-rate: 50% }
+/* voice-rate: invalid */
+.i0 { voice-rate: 0 }
+.i1 { voice-rate: 1px 2px 3px }
+.i2 { voice-rate: 10qq }
+.i3 { voice-rate: calc(1px+2%) }
+.i4 { voice-rate: 1px !imp }
+.i5 { voice-rate: calc(1px * 2px) }
+.i6 { voice-rate: foo }
+</style></head><body><p>t</p></body></html>

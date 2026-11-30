@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* play-during: valid */
+.v0 { play-during: revert-layer }
+.v1 { play-during: var(--x) }
+.v2 { play-during: auto }
+.v3 { play-during: url(a.png) }
+.v4 { play-during: none }
+/* play-during: invalid */
+.i0 { play-during: mix }
+.i1 { play-during: 1px 2px 3px 4px }
+.i2 { play-during: 10qq }
+.i3 { play-during: calc(1px+2%) }
+.i4 { play-during: 1px !imp }
+.i5 { play-during: calc(1px * 2px) }
+.i6 { play-during: foo }
+</style></head><body><p>t</p></body></html>

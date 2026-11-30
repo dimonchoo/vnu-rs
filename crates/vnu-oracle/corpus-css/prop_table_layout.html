@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* table-layout: valid */
+.v0 { table-layout: unset }
+.v1 { table-layout: var(--x) }
+.v2 { table-layout: auto }
+.v3 { table-layout: fixed }
+/* table-layout: invalid */
+.i0 { table-layout: 0 }
+.i1 { table-layout: 1px 2px }
+.i2 { table-layout: 10qq }
+.i3 { table-layout: calc(1px+2%) }
+.i4 { table-layout: 1px !imp }
+.i5 { table-layout: calc(1px * 2px) }
+.i6 { table-layout: foo }
+</style></head><body><p>t</p></body></html>

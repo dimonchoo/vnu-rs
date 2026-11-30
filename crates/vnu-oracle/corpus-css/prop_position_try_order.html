@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* position-try-order: valid */
+.v0 { position-try-order: initial }
+.v1 { position-try-order: var(--x) }
+.v2 { position-try-order: normal }
+.v3 { position-try-order: most-width }
+.v4 { position-try-order: most-height }
+.v5 { position-try-order: most-block-size }
+/* position-try-order: invalid */
+.i0 { position-try-order: 0 }
+.i1 { position-try-order: 1px 2px }
+.i2 { position-try-order: 10qq }
+.i3 { position-try-order: calc(1px+2%) }
+.i4 { position-try-order: rgb(1,2) }
+.i5 { position-try-order: 1px !imp }
+.i6 { position-try-order: foo }
+</style></head><body><p>t</p></body></html>
