@@ -1,0 +1,381 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+
+body:has(.pageslug-aie) #topbar {
+    display: none !important;
+}
+
+@media screen and (max-width: 768px) and (pointer: coarse) {
+  /* Target WebKit/Blink specific behaviors */
+  @supports (-webkit-app-region: none) {
+    body:has(.pageslug-aie) .dc-page {
+      padding-top: 56px !important;
+    }
+  }
+}
+
+body:not(.hidden-shell) .pageslug-aie {
+    margin-top: -56px !important;
+}
+
+/* ==========================================================================
+   THE 418 CHALLENGE: THEME-AWARE RETRO EDITION
+   ========================================================================== */
+.articletag-418challenge {
+  font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif !important;
+  cursor: crosshair !important;
+}
+
+/* Destroy modern rounded corners and add brutal borders */
+.articletag-418challenge .crayons-card,
+.articletag-418challenge .crayons-article__main,
+.articletag-418challenge .crayons-article__header {
+  border-radius: 0 !important;
+  margin-bottom: 2rem !important;
+}
+
+/* Typography specifics */
+.articletag-418challenge h1,
+.articletag-418challenge h2,
+.articletag-418challenge h3 {
+  text-transform: uppercase !important;
+}
+
+/* Fake <marquee> effect for the main article title */
+.articletag-418challenge h1.fs-3xl {
+  animation: retro-slide 5s linear infinite alternate;
+  overflow: visible;
+}
+
+/* Spin those avatars */
+.articletag-418challenge .crayons-article__header__meta img {
+  border-radius: 0 !important; 
+  animation: retro-spin 5s linear infinite;
+}
+
+/* Obnoxious tags */
+.articletag-418challenge .crayons-tag {
+  border-radius: 0 !important;
+  font-weight: 900 !important;
+  transform: rotate(-3deg);
+  display: inline-block;
+}
+.articletag-418challenge .crayons-tag:nth-child(even) {
+  transform: rotate(3deg);
+}
+
+/* --------------------------------------------------------------------------
+   2. LIGHT THEME (Windows 95 / Office 97 Vibes)
+   -------------------------------------------------------------------------- */
+body:not(.dark-theme) .articletag-418challenge {
+  background-color: #008080 !important; /* Win95 Teal Desktop */
+}
+
+body:not(.dark-theme) .articletag-418challenge .crayons-card,
+body:not(.dark-theme) .articletag-418challenge .crayons-article__main,
+body:not(.dark-theme) .articletag-418challenge .crayons-article__header {
+  background-color: #c0c0c0 !important; /* Classic dialog gray */
+  color: #000000 !important;
+  border: 4px outset #ffffff !important;
+  box-shadow: 8px 8px 0px #000000 !important;
+}
+
+body:not(.dark-theme) .articletag-418challenge h1,
+body:not(.dark-theme) .articletag-418challenge h2,
+body:not(.dark-theme) .articletag-418challenge h3 {
+  color: #ff0000 !important;
+  text-shadow: 2px 2px 0px #ffff00 !important;
+  border-bottom: 3px dashed #0000ff !important;
+}
+
+body:not(.dark-theme) .articletag-418challenge a,
+body:not(.dark-theme) .articletag-418challenge .crayons-link {
+  color: #0000ff !important; /* Standard unvisited blue */
+  text-decoration: underline !important;
+  font-weight: bold !important;
+}
+
+body:not(.dark-theme) .articletag-418challenge a:hover,
+body:not(.dark-theme) .articletag-418challenge .crayons-link:hover {
+  background-color: #ffff00 !important;
+  color: #ff0000 !important;
+}
+
+body:not(.dark-theme) .articletag-418challenge .crayons-tag {
+  background: #ffff00 !important;
+  color: #ff0000 !important;
+  border: 2px dotted #0000ff !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. DARK THEME (1999 Hacker / Deep GeoCities Vibes)
+   -------------------------------------------------------------------------- */
+body.dark-theme .articletag-418challenge {
+  background-color: #000000 !important;
+  /* Dumb CSS: A scrolling, eye-bleeding neon green hacker grid with CRT scanlines */
+  background-image: 
+    linear-gradient(transparent 50%, rgba(0, 255, 0, 0.25) 50%), 
+    linear-gradient(90deg, rgba(0, 255, 0, 0.5) 1px, transparent 1px), 
+    linear-gradient(rgba(0, 255, 0, 0.5) 1px, transparent 1px) !important;
+  background-size: 100% 4px, 20px 20px, 20px 20px !important;
+  animation: retro-pan 60s linear infinite !important;
+}
+
+body.dark-theme .articletag-418challenge .crayons-card,
+body.dark-theme .articletag-418challenge .crayons-article__main,
+body.dark-theme .articletag-418challenge .crayons-article__header {
+  background-color: #111111 !important;
+  color: #00ff00 !important; /* Terminal Green */
+  border: 4px outset #555555 !important;
+  box-shadow: 8px 8px 0px #ff00ff !important; /* Hot pink shadow */
+}
+
+body.dark-theme .articletag-418challenge h1,
+body.dark-theme .articletag-418challenge h2,
+body.dark-theme .articletag-418challenge h3 {
+  color: #ff00ff !important; /* Magenta headers */
+  text-shadow: 2px 2px 0px #00ffff !important; /* Cyan shadow */
+  border-bottom: 3px dashed #00ff00 !important;
+}
+
+body.dark-theme .articletag-418challenge a,
+body.dark-theme .articletag-418challenge .crayons-link {
+  color: #00ffff !important; /* Cyan links */
+  text-decoration: underline !important;
+  font-weight: bold !important;
+}
+
+body.dark-theme .articletag-418challenge a:hover,
+body.dark-theme .articletag-418challenge .crayons-link:hover {
+  background-color: #ff00ff !important;
+  color: #ffffff !important;
+}
+
+body.dark-theme .articletag-418challenge .crayons-tag {
+  background: #000000 !important;
+  color: #00ff00 !important;
+  border: 2px dotted #ff00ff !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. ANIMATIONS
+   -------------------------------------------------------------------------- */
+@keyframes retro-spin {
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes retro-slide {
+  0% { transform: translateX(-2%); }
+  100% { transform: translateX(2%); }
+}
+
+@keyframes retro-pan {
+  0% { background-position: 0 0, 0 0, 0 0; }
+  /* Numbers must be multiples of the background-size (4px and 20px) to loop perfectly */
+  100% { background-position: 0 100px, 40px 40px, 40px 40px; }
+}
+
+/* --------------------------------------------------------------------------
+   5. BONUS: CAUTION TAPE REACTION BAR
+   -------------------------------------------------------------------------- */
+.articletag-418challenge .crayons-article-actions {
+  background: repeating-linear-gradient(
+    45deg,
+    #ffff00,
+    #ffff00 10px,
+    #000000 10px,
+    #000000 20px
+  ) !important;
+  border: 4px solid #ff0000 !important;
+  border-radius: 0 !important;
+}
+
+.articletag-418challenge .crayons-article-actions button {
+  background:black;
+  color: #ff00ff !important;
+}
+
+.articletag-418challenge .crayons-article-actions .crayons-reaction__count {
+    color: #ff00ff !important;
+    font-weight: bold !important;
+}
+
+.articletag-418challenge .crayons-icon:not(.crayons-icon--default) * {
+    fill: #ffff00 !important;
+}
+
+.articletag-418challenge .c-embed .crayons-btn--primary {
+  color: #00ff00 !important;
+}
+
+.articletag-418challenge .popover-billboard {
+margin-bottom: 0 !important;
+}
+
+.crayons-story__contentpreview .ltag__link--embedded {
+margin-top: 0 !important;
+}
+
+.subscription-icon {
+    max-height: 16px !important;
+    display: inline-block !important;
+}
+
+@media screen and (min-width: 950px) {
+    .event-show-layout {
+        margin-top: 24px !important;
+    }
+}
+
+@media screen and (max-width: 949px) {
+    .event-show-layout {
+        padding: 11px !important;
+    }
+}
+
+
+
+
+          :root {
+            --accent-brand-lighter-rgb: 86, 105, 285;
+            --accent-brand-rgb: 64, 78, 211;
+            --accent-brand-darker-rgb: 51, 62, 169;
+          }
+        
+
+  .long-bb-body {
+    max-height: calc(100vh - 200px);
+    overflow: hidden;
+  }
+  .long-bb-bottom {
+    height: 180px;
+    background: linear-gradient(to top, var(--card-bg), transparent);
+    margin-top: -180px;
+    position:relative;
+    z-index: 5;
+  }
+  :where(.crayons-layout__sidebar-left, .crayons-layout__sidebar-right),
+  :where(.crayons-layout__content, .crayons-layout__sidebar-left, .crayons-layout__sidebar-right, .sidebar-sticky-container) > :where(*) {
+    min-width: 0;
+  }
+  :where(.bb-shuffle-group, .crayons-article-sticky, .crayons-layout__comments-billboard, .js-bb-c, .js-billboard-container, .new-bb-container, .sidebar-bb, .below-post-bb, .feed-bb-c),
+  :where(.bb-shuffle-group, .crayons-article-sticky, .crayons-layout__comments-billboard, .js-bb-c, .js-billboard-container, .new-bb-container, .sidebar-bb, .below-post-bb, .feed-bb-c) > :where(*) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  :where([data-display-unit]:not([data-context-type='embed'])) {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  :where(.crayons-bb--plain) {
+    display: flow-root;
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+  :where(.text-styles--billboard) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  :where(.billboard-shadow-host) {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    isolation: isolate;
+    contain: layout style;
+  }
+  :where(.crayons-bb--plain, .text-styles--billboard:not(.popover-billboard__content)) {
+    overflow-x: clip;
+    overflow-clip-margin: 4px;
+  }
+  :where([data-display-unit]:not([data-context-type='embed'])) :where(img, video, canvas, iframe) {
+    max-width: 100%;
+  }
+  :where([data-display-unit]:not([data-context-type='embed'])) :where(img[width]:not([width='']), video[width]:not([width='']), img:not([height]), video:not([height]), img[height=''], video[height='']) {
+    height: auto;
+  }
+
+
+*{box-sizing:border-box}
+img[alt="MLH + DEV Developer Census"]{filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)}
+.w{--navy:#012A60;--red:#F41A18;--blue:#0049C2;--yellow:#FFC400;container-type:inline-size;padding:0 12px 12px 0}
+.c{background:var(--navy);color:#fff;border-radius:16px;padding:20px;box-shadow:4px 4px 0 var(--red),8px 8px 0 var(--blue),12px 12px 0 var(--yellow);display:grid;gap:16px}
+.logo{width:150px;height:auto;display:block}
+h3{margin:0;font-size:1.35rem;line-height:1.2;font-weight:800;color:#fff}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{background:#fff;color:var(--navy);border-radius:10px;padding:9px 12px;font-weight:700;font-size:.95rem;border-left:6px solid var(--k);display:flex;gap:10px;align-items:center}
+.list li span{margin-left:auto;font-size:.68rem;letter-spacing:.06em;font-weight:800;background:#eef2f8;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--yellow);color:var(--navy);font-weight:800;font-size:1rem;text-decoration:none;padding:12px 18px;border-radius:10px;box-shadow:0 4px 0 #b88d00}
+.cta:hover{transform:translateY(2px);box-shadow:0 2px 0 #b88d00}
+.meta{font-size:.84rem;color:#c9d6ef}.meta b{color:#fff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap}
+.top{display:flex;gap:20px;align-items:center}
+.big{font-size:2.4rem;font-weight:900;color:var(--yellow);line-height:1}
+@container (max-width:540px){.top{flex-direction:column;align-items:flex-start;gap:12px}.cta{width:100%}}
+
+
+  .long-bb-body {
+    max-height: calc(100vh - 200px);
+    overflow: hidden;
+  }
+  .long-bb-bottom {
+    height: 180px;
+    background: linear-gradient(to top, var(--card-bg), transparent);
+    margin-top: -180px;
+    position:relative;
+    z-index: 5;
+  }
+  :where(.crayons-layout__sidebar-left, .crayons-layout__sidebar-right),
+  :where(.crayons-layout__content, .crayons-layout__sidebar-left, .crayons-layout__sidebar-right, .sidebar-sticky-container) > :where(*) {
+    min-width: 0;
+  }
+  :where(.bb-shuffle-group, .crayons-article-sticky, .crayons-layout__comments-billboard, .js-bb-c, .js-billboard-container, .new-bb-container, .sidebar-bb, .below-post-bb, .feed-bb-c),
+  :where(.bb-shuffle-group, .crayons-article-sticky, .crayons-layout__comments-billboard, .js-bb-c, .js-billboard-container, .new-bb-container, .sidebar-bb, .below-post-bb, .feed-bb-c) > :where(*) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  :where([data-display-unit]:not([data-context-type='embed'])) {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  :where(.crayons-bb--plain) {
+    display: flow-root;
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+  :where(.text-styles--billboard) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  :where(.billboard-shadow-host) {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    isolation: isolate;
+    contain: layout style;
+  }
+  :where(.crayons-bb--plain, .text-styles--billboard:not(.popover-billboard__content)) {
+    overflow-x: clip;
+    overflow-clip-margin: 4px;
+  }
+  :where([data-display-unit]:not([data-context-type='embed'])) :where(img, video, canvas, iframe) {
+    max-width: 100%;
+  }
+  :where([data-display-unit]:not([data-context-type='embed'])) :where(img[width]:not([width='']), video[width]:not([width='']), img:not([height]), video:not([height]), img[height=''], video[height='']) {
+    height: auto;
+  }
+
+
+*{box-sizing:border-box}
+img[alt="MLH + DEV Developer Census"]{filter:drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff)}
+.w{--navy:#012A60;--red:#F41A18;--blue:#0049C2;--yellow:#FFC400;container-type:inline-size;padding:0 12px 12px 0}
+.c{background:var(--navy);color:#fff;border-radius:16px;padding:16px;box-shadow:4px 4px 0 var(--red),8px 8px 0 var(--blue),12px 12px 0 var(--yellow);display:grid;gap:12px}
+.logo{width:130px;height:auto;display:block}
+h3{margin:0;font-size:1.15rem;line-height:1.2;font-weight:800;color:#fff}
+.sub{margin:0;color:#c9d6ef;font-size:.95rem;line-height:1.45}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--yellow);color:var(--navy);font-weight:800;font-size:.95rem;text-decoration:none;padding:12px 18px;border-radius:10px;box-shadow:0 4px 0 #b88d00;width:100%}
+.cta:hover{transform:translateY(2px);box-shadow:0 2px 0 #b88d00}
+
+</style></head><body><p>t</p></body></html>
