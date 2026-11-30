@@ -58,14 +58,8 @@ impl From<ValueError> for InvalidParam {
     fn from(e: ValueError) -> Self {
         match e {
             ValueError::Invalid(e) => e,
-            ValueError::ClassCast(m) => InvalidParam {
-                error_type: "java.lang.ClassCastException".to_string(),
-                message: m,
-            },
-            ValueError::Java(m) => InvalidParam {
-                error_type: "java.lang.RuntimeException".to_string(),
-                message: m,
-            },
+            ValueError::ClassCast(m) => InvalidParam::runtime("java.lang.ClassCastException", m),
+            ValueError::Java(m) => InvalidParam::runtime("java.lang.RuntimeException", m),
         }
     }
 }
@@ -84,10 +78,15 @@ const NULL_POINTER: &str = "java.lang.NullPointerException";
 /// The `NullPointerException` Java throws on a missing value, where the
 /// caller expects an `InvalidParamException`.
 pub fn null_pointer() -> InvalidParam {
-    InvalidParam {
-        error_type: NULL_POINTER.to_string(),
-        message: String::new(),
-    }
+    InvalidParam::runtime(NULL_POINTER, "")
+}
+
+/// The `IndexOutOfBoundsException` of `list.get(0)` on an empty list.
+pub fn empty_list_get() -> InvalidParam {
+    InvalidParam::runtime(
+        "java.lang.IndexOutOfBoundsException",
+        "Index 0 out of bounds for length 0",
+    )
 }
 
 /// `new InvalidParamException("value", val, caller, ac)`.

@@ -59,10 +59,9 @@ impl NumberFormatError {
     pub fn or_invalid(self, syntax: impl FnOnce() -> InvalidParam) -> InvalidParam {
         match self {
             NumberFormatError::Syntax => syntax(),
-            NumberFormatError::TooLarge => InvalidParam {
-                error_type: "java.lang.OutOfMemoryError".to_string(),
-                message: "Java heap space".to_string(),
-            },
+            NumberFormatError::TooLarge => {
+                InvalidParam::runtime("java.lang.OutOfMemoryError", "Java heap space")
+            }
         }
     }
 }

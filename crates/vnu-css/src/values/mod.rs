@@ -27,7 +27,9 @@ mod list;
 mod numeric;
 
 pub use checkable::CssCheckableValue;
-pub use error::{ValueError, null_pointer, operator_error, unrecognize, value_error};
+pub use error::{
+    ValueError, empty_list_get, null_pointer, operator_error, unrecognize, value_error,
+};
 pub use helpers::{current_value, find_ident, value_is_ident};
 pub(crate) use helpers::{
     int_number, is_checkable_type, is_ident, is_one_of, java_hash_code, java_lower, need, or_null,

@@ -28,6 +28,38 @@ impl InvalidParam {
             message: process_error(error_type, args),
         }
     }
+
+    /// A Java runtime exception (`class` is its full name, e.g.
+    /// `java.lang.NullPointerException`) thrown where the caller expects an
+    /// `InvalidParamException`: `catch (InvalidParamException)` lets it pass.
+    pub fn runtime(class: &str, message: impl Into<String>) -> InvalidParam {
+        debug_assert!(class.starts_with(JAVA_PREFIX), "not a Java class: {class}");
+        InvalidParam {
+            error_type: class.to_string(),
+            message: message.into(),
+        }
+    }
+
+    /// Whether this is a Java runtime exception (see [`InvalidParam::runtime`])
+    /// rather than an `InvalidParamException`.
+    pub fn is_java_runtime(&self) -> bool {
+        self.error_type.starts_with(JAVA_PREFIX)
+    }
+}
+
+/// Package prefix of the runtime exception class names.
+const JAVA_PREFIX: &str = "java.";
+
+/// Java's `try { ... } catch (InvalidParamException e) { ... }`: `handler`
+/// replaces an `InvalidParamException`; runtime exceptions propagate.
+pub fn catch_invalid<T>(
+    result: Result<T, InvalidParam>,
+    handler: impl FnOnce(InvalidParam) -> Result<T, InvalidParam>,
+) -> Result<T, InvalidParam> {
+    match result {
+        Err(e) if !e.is_java_runtime() => handler(e),
+        r => r,
+    }
 }
 
 /// `InvalidParamException.processError`: `%s` takes the next argument and

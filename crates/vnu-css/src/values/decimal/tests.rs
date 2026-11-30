@@ -128,7 +128,7 @@ fn huge_length_is_a_runtime_error() {
     let e = l
         .set("1e2000000000px", &ApplContext::default())
         .unwrap_err();
-    assert!(e.error_type.starts_with("java."));
+    assert!(e.is_java_runtime());
     let e = l
         .set("1e-2147483648px", &ApplContext::default())
         .unwrap_err();

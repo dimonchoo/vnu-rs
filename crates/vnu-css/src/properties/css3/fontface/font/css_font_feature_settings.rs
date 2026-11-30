@@ -1,0 +1,16 @@
+//! Port of `org.w3c.css.properties.css3.fontface.CssFontFeatureSettings`.
+
+use crate::properties::css3::font::css_font_feature_settings::parse_font_feature_settings;
+use crate::util::{ApplContext, InvalidParam};
+use crate::values::CssExpression;
+
+pub const NAME: &str = "font-feature-settings";
+
+pub fn parse(
+    ac: &mut ApplContext,
+    expression: &mut CssExpression,
+    _check: bool,
+) -> Result<(), InvalidParam> {
+    parse_font_feature_settings(ac, expression, NAME)?;
+    Ok(())
+}
