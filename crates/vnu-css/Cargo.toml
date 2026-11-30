@@ -1,0 +1,8 @@
+[package]
+name = "vnu-css"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+description = "Port of the W3C CSS Validator as used by the Nu HTML Checker"
+
+[dependencies]
