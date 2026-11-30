@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* clip-rule: valid */
+.v0 { clip-rule: revert }
+.v1 { clip-rule: var(--x) }
+.v2 { clip-rule: nonzero }
+.v3 { clip-rule: evenodd }
+/* clip-rule: invalid */
+.i0 { clip-rule: 0 }
+.i1 { clip-rule: 1px 2px }
+.i2 { clip-rule: 10qq }
+.i3 { clip-rule: calc(1px+2%) }
+.i4 { clip-rule: 1px !imp }
+.i5 { clip-rule: calc(1px * 2px) }
+.i6 { clip-rule: foo }
+</style></head><body><p>t</p></body></html>

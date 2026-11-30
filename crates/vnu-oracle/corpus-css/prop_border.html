@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border: valid */
+.v0 { border: unset }
+.v1 { border: var(--x) }
+.v2 { border: calc(10px + 2%) }
+.v3 { border: min(1px, 2em) }
+.v4 { border: 1px dashed }
+.v5 { border: 0 }
+/* border: invalid */
+.i0 { border: 1 }
+.i1 { border: 50% }
+.i2 { border: 1px 2px 3px 4px }
+.i3 { border: 10qq }
+.i4 { border: 1px, 2px }
+.i5 { border: calc(1px+2%) }
+.i6 { border: foo }
+</style></head><body><p>t</p></body></html>

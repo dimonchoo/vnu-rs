@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* column-rule-width: valid */
+.v0 { column-rule-width: unset }
+.v1 { column-rule-width: var(--x) }
+.v2 { column-rule-width: calc(10px + 2%) }
+.v3 { column-rule-width: min(1px, 2em) }
+.v4 { column-rule-width: 0 }
+.v5 { column-rule-width: 10px }
+/* column-rule-width: invalid */
+.i0 { column-rule-width: 1 }
+.i1 { column-rule-width: 50% }
+.i2 { column-rule-width: 1px 2px }
+.i3 { column-rule-width: 10qq }
+.i4 { column-rule-width: calc(1px+2%) }
+.i5 { column-rule-width: 1px !imp }
+.i6 { column-rule-width: foo }
+</style></head><body><p>t</p></body></html>

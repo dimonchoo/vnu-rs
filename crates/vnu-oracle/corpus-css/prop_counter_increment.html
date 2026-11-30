@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* counter-increment: valid */
+.v0 { counter-increment: revert-layer }
+.v1 { counter-increment: var(--x) }
+.v2 { counter-increment: a b }
+.v3 { counter-increment: red }
+.v4 { counter-increment: auto }
+.v5 { counter-increment: none }
+/* counter-increment: invalid */
+.i0 { counter-increment: 0 }
+.i1 { counter-increment: a, b }
+.i2 { counter-increment: 10qq }
+.i3 { counter-increment: calc(1px+2%) }
+.i4 { counter-increment: 1px !imp }
+.i5 { counter-increment: calc(1px * 2px) }
+.i6 { counter-increment: 1px, 2px }
+</style></head><body><p>t</p></body></html>

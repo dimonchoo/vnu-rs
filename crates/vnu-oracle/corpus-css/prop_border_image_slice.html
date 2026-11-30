@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-image-slice: valid */
+.v0 { border-image-slice: revert }
+.v1 { border-image-slice: var(--x) }
+.v2 { border-image-slice: fill }
+.v3 { border-image-slice: 0 0 }
+.v4 { border-image-slice: 0 }
+.v5 { border-image-slice: 1 }
+.v6 { border-image-slice: 1.5 }
+/* border-image-slice: invalid */
+.i0 { border-image-slice: out-of-range }
+.i1 { border-image-slice: 1px 2px 3px 4px / 5px }
+.i2 { border-image-slice: 10qq }
+.i3 { border-image-slice: -1 }
+.i4 { border-image-slice: calc(1px+2%) }
+.i5 { border-image-slice: rgb(1,2) }
+.i6 { border-image-slice: foo }
+</style></head><body><p>t</p></body></html>

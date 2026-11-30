@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* animation-iteration-count: valid */
+.v0 { animation-iteration-count: revert }
+.v1 { animation-iteration-count: var(--x) }
+.v2 { animation-iteration-count: infinite }
+.v3 { animation-iteration-count: 0 }
+.v4 { animation-iteration-count: 1 }
+.v5 { animation-iteration-count: 1.5 }
+.v6 { animation-iteration-count: 2 }
+/* animation-iteration-count: invalid */
+.i0 { animation-iteration-count: 10px }
+.i1 { animation-iteration-count: 2 3 }
+.i2 { animation-iteration-count: 10qq }
+.i3 { animation-iteration-count: -1 }
+.i4 { animation-iteration-count: calc(1px+2%) }
+.i5 { animation-iteration-count: 1px !imp }
+.i6 { animation-iteration-count: foo }
+</style></head><body><p>t</p></body></html>

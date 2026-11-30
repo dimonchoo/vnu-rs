@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-image-outset: valid */
+.v0 { border-image-outset: initial }
+.v1 { border-image-outset: var(--x) }
+.v2 { border-image-outset: calc(10px + 2%) }
+.v3 { border-image-outset: min(1px, 2em) }
+.v4 { border-image-outset: 0 0 }
+.v5 { border-image-outset: 0 }
+/* border-image-outset: invalid */
+.i0 { border-image-outset: 50% }
+.i1 { border-image-outset: inset 0 0 1px red }
+.i2 { border-image-outset: 10qq }
+.i3 { border-image-outset: -1 }
+.i4 { border-image-outset: 1px, 2px }
+.i5 { border-image-outset: calc(1px+2%) }
+.i6 { border-image-outset: foo }
+</style></head><body><p>t</p></body></html>

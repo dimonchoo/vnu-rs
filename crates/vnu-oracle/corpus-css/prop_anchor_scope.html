@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* anchor-scope: valid */
+.v0 { anchor-scope: unset }
+.v1 { anchor-scope: var(--x) }
+.v2 { anchor-scope: all }
+.v3 { anchor-scope: none }
+/* anchor-scope: invalid */
+.i0 { anchor-scope: 0 }
+.i1 { anchor-scope: 10qq }
+.i2 { anchor-scope: calc(1px+2%) }
+.i3 { anchor-scope: 1px !imp }
+.i4 { anchor-scope: calc(1px * 2px) }
+.i5 { anchor-scope: foo }
+.i6 { anchor-scope: 1px, 2px }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* background-position: valid */
+.v0 { background-position: revert-layer }
+.v1 { background-position: var(--x) }
+.v2 { background-position: top }
+.v3 { background-position: bottom }
+.v4 { background-position: left }
+.v5 { background-position: right }
+.v6 { background-position: calc(10px + 2%) }
+.v7 { background-position: min(1px, 2em) }
+.v8 { background-position: 0 0 }
+.v9 { background-position: center }
+/* background-position: invalid */
+.i0 { background-position: incompatible }
+.i1 { background-position: 1 }
+.i2 { background-position: 10qq }
+.i3 { background-position: calc(1px+2%) }
+.i4 { background-position: rgb(1,2) }
+.i5 { background-position: 1px !imp }
+.i6 { background-position: foo }
+</style></head><body><p>t</p></body></html>

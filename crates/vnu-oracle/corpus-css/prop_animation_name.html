@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* animation-name: valid */
+.v0 { animation-name: revert-layer }
+.v1 { animation-name: var(--x) }
+.v2 { animation-name: a, b }
+.v3 { animation-name: red }
+.v4 { animation-name: auto }
+.v5 { animation-name: none }
+/* animation-name: invalid */
+.i0 { animation-name: 0 }
+.i1 { animation-name: a b }
+.i2 { animation-name: 10qq }
+.i3 { animation-name: calc(1px+2%) }
+.i4 { animation-name: 1px !imp }
+.i5 { animation-name: calc(1px * 2px) }
+.i6 { animation-name: 1px, 2px }
+</style></head><body><p>t</p></body></html>

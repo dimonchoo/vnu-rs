@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* animation-duration: valid */
+.v0 { animation-duration: initial }
+.v1 { animation-duration: var(--x) }
+.v2 { animation-duration: 1s }
+.v3 { animation-duration: 100ms }
+/* animation-duration: invalid */
+.i0 { animation-duration: 0 }
+.i1 { animation-duration: 10qq }
+.i2 { animation-duration: calc(1px+2%) }
+.i3 { animation-duration: rgb(1,2) }
+.i4 { animation-duration: 1px !imp }
+.i5 { animation-duration: calc(1px * 2px) }
+.i6 { animation-duration: foo }
+</style></head><body><p>t</p></body></html>

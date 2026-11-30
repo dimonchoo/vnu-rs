@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* hyphens: valid */
+.v0 { hyphens: inherit }
+.v1 { hyphens: var(--x) }
+.v2 { hyphens: manual }
+.v3 { hyphens: auto }
+.v4 { hyphens: none }
+/* hyphens: invalid */
+.i0 { hyphens: 0 }
+.i1 { hyphens: 1px 2px }
+.i2 { hyphens: 10qq }
+.i3 { hyphens: calc(1px+2%) }
+.i4 { hyphens: 1px !imp }
+.i5 { hyphens: calc(1px * 2px) }
+.i6 { hyphens: foo }
+</style></head><body><p>t</p></body></html>

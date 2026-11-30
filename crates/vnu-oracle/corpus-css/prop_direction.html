@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* direction: valid */
+.v0 { direction: initial }
+.v1 { direction: var(--x) }
+/* direction: invalid */
+.i0 { direction: 0 }
+.i1 { direction: 1px 2px }
+.i2 { direction: 10qq }
+.i3 { direction: calc(1px+2%) }
+.i4 { direction: 1px !imp }
+.i5 { direction: calc(1px * 2px) }
+.i6 { direction: foo }
+</style></head><body><p>t</p></body></html>

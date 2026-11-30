@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* empty-cells: valid */
+.v0 { empty-cells: inherit }
+.v1 { empty-cells: var(--x) }
+.v2 { empty-cells: show }
+.v3 { empty-cells: hide }
+/* empty-cells: invalid */
+.i0 { empty-cells: 0 }
+.i1 { empty-cells: 1px 2px }
+.i2 { empty-cells: 10qq }
+.i3 { empty-cells: calc(1px+2%) }
+.i4 { empty-cells: linear-gradient() }
+.i5 { empty-cells: 1px !imp }
+.i6 { empty-cells: foo }
+</style></head><body><p>t</p></body></html>

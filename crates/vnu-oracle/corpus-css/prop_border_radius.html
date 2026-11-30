@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-radius: valid */
+.v0 { border-radius: unset }
+.v1 { border-radius: var(--x) }
+.v2 { border-radius: calc(10px + 2%) }
+.v3 { border-radius: min(1px, 2em) }
+.v4 { border-radius: 1px 2px 3px 4px / 5px }
+.v5 { border-radius: 0 }
+/* border-radius: invalid */
+.i0 { border-radius: 1 }
+.i1 { border-radius: 1s }
+.i2 { border-radius: 10qq }
+.i3 { border-radius: 1px, 2px }
+.i4 { border-radius: calc(1px+2%) }
+.i5 { border-radius: rgb(1,2) }
+.i6 { border-radius: foo }
+</style></head><body><p>t</p></body></html>

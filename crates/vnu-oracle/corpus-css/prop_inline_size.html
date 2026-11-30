@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* inline-size: valid */
+.v0 { inline-size: revert }
+.v1 { inline-size: var(--x) }
+.v2 { inline-size: calc(10px + 2%) }
+.v3 { inline-size: min(1px, 2em) }
+.v4 { inline-size: 0 }
+.v5 { inline-size: 10px }
+/* inline-size: invalid */
+.i0 { inline-size: 1 }
+.i1 { inline-size: 1s }
+.i2 { inline-size: red }
+.i3 { inline-size: 10qq }
+.i4 { inline-size: calc(1px+2%) }
+.i5 { inline-size: 1px !imp }
+.i6 { inline-size: foo }
+</style></head><body><p>t</p></body></html>

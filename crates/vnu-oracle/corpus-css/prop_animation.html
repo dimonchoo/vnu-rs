@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* animation: valid */
+.v0 { animation: revert }
+.v1 { animation: var(--x) }
+.v2 { animation: cubic-bezier(0.1, 0.2, 0.3, 0.4) }
+.v3 { animation: a, b }
+.v4 { animation: 0 }
+.v5 { animation: 1 }
+/* animation: invalid */
+.i0 { animation: 10px }
+.i1 { animation: 10qq }
+.i2 { animation: -1 }
+.i3 { animation: calc(1px+2%) }
+.i4 { animation: cubic-bezier(2) }
+.i5 { animation: 1px !imp }
+.i6 { animation: 1px, 2px }
+</style></head><body><p>t</p></body></html>

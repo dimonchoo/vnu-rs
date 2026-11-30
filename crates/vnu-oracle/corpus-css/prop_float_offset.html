@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* float-offset: valid */
+.v0 { float-offset: inherit }
+.v1 { float-offset: var(--x) }
+.v2 { float-offset: calc(10px + 2%) }
+.v3 { float-offset: min(1px, 2em) }
+.v4 { float-offset: 0 }
+.v5 { float-offset: 10px }
+/* float-offset: invalid */
+.i0 { float-offset: 1 }
+.i1 { float-offset: 1s }
+.i2 { float-offset: 1px 2px }
+.i3 { float-offset: 10qq }
+.i4 { float-offset: calc(1px+2%) }
+.i5 { float-offset: 1px !imp }
+.i6 { float-offset: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-width: valid */
+.v0 { border-width: unset }
+.v1 { border-width: var(--x) }
+.v2 { border-width: thin }
+.v3 { border-width: medium }
+.v4 { border-width: thick }
+.v5 { border-width: calc(10px + 2%) }
+.v6 { border-width: min(1px, 2em) }
+.v7 { border-width: 0 0 }
+.v8 { border-width: 0 }
+/* border-width: invalid */
+.i0 { border-width: 1 }
+.i1 { border-width: 50% }
+.i2 { border-width: inset 0 0 1px red }
+.i3 { border-width: 10qq }
+.i4 { border-width: 1px, 2px }
+.i5 { border-width: calc(1px+2%) }
+.i6 { border-width: foo }
+</style></head><body><p>t</p></body></html>

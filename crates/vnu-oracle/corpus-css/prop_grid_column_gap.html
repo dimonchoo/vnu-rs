@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* grid-column-gap: valid */
+.v0 { grid-column-gap: unset }
+.v1 { grid-column-gap: var(--x) }
+.v2 { grid-column-gap: calc(10px + 2%) }
+.v3 { grid-column-gap: min(1px, 2em) }
+.v4 { grid-column-gap: 0 }
+.v5 { grid-column-gap: 10px }
+/* grid-column-gap: invalid */
+.i0 { grid-column-gap: 1 }
+.i1 { grid-column-gap: 1s }
+.i2 { grid-column-gap: 1px 2px }
+.i3 { grid-column-gap: 10qq }
+.i4 { grid-column-gap: calc(1px+2%) }
+.i5 { grid-column-gap: 1px !imp }
+.i6 { grid-column-gap: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* counter-set: valid */
+.v0 { counter-set: initial }
+.v1 { counter-set: var(--x) }
+.v2 { counter-set: a b }
+.v3 { counter-set: red }
+.v4 { counter-set: auto }
+.v5 { counter-set: none }
+/* counter-set: invalid */
+.i0 { counter-set: 0 }
+.i1 { counter-set: a, b }
+.i2 { counter-set: 10qq }
+.i3 { counter-set: calc(1px+2%) }
+.i4 { counter-set: rgb(1,2) }
+.i5 { counter-set: 1px !imp }
+.i6 { counter-set: 1px, 2px }
+</style></head><body><p>t</p></body></html>

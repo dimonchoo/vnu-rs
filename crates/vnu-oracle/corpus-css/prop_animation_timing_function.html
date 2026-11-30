@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* animation-timing-function: valid */
+.v0 { animation-timing-function: initial }
+.v1 { animation-timing-function: var(--x) }
+.v2 { animation-timing-function: ease }
+.v3 { animation-timing-function: ease-in }
+.v4 { animation-timing-function: ease-out }
+.v5 { animation-timing-function: ease-in-out }
+.v6 { animation-timing-function: cubic-bezier(0.1, 0.2, 0.3, 0.4) }
+/* animation-timing-function: invalid */
+.i0 { animation-timing-function: steps }
+.i1 { animation-timing-function: 10qq }
+.i2 { animation-timing-function: calc(1px+2%) }
+.i3 { animation-timing-function: cubic-bezier(2) }
+.i4 { animation-timing-function: 1px !imp }
+.i5 { animation-timing-function: calc(1px * 2px) }
+.i6 { animation-timing-function: foo }
+</style></head><body><p>t</p></body></html>

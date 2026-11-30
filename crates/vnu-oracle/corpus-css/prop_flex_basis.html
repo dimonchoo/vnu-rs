@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* flex-basis: valid */
+.v0 { flex-basis: unset }
+.v1 { flex-basis: var(--x) }
+.v2 { flex-basis: content }
+.v3 { flex-basis: calc(10px + 2%) }
+.v4 { flex-basis: min(1px, 2em) }
+.v5 { flex-basis: 0 }
+.v6 { flex-basis: 10px }
+/* flex-basis: invalid */
+.i0 { flex-basis: 1 }
+.i1 { flex-basis: 1px 2px }
+.i2 { flex-basis: 10qq }
+.i3 { flex-basis: calc(1px+2%) }
+.i4 { flex-basis: 1px !imp }
+.i5 { flex-basis: calc(1px * 2px) }
+.i6 { flex-basis: foo }
+</style></head><body><p>t</p></body></html>

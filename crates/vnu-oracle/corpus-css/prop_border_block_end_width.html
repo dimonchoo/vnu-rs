@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-block-end-width: valid */
+.v0 { border-block-end-width: revert }
+.v1 { border-block-end-width: var(--x) }
+.v2 { border-block-end-width: calc(10px + 2%) }
+.v3 { border-block-end-width: min(1px, 2em) }
+.v4 { border-block-end-width: 0 }
+.v5 { border-block-end-width: 10px }
+/* border-block-end-width: invalid */
+.i0 { border-block-end-width: 1 }
+.i1 { border-block-end-width: 50% }
+.i2 { border-block-end-width: 1px 2px }
+.i3 { border-block-end-width: 10qq }
+.i4 { border-block-end-width: calc(1px+2%) }
+.i5 { border-block-end-width: rgb(1,2) }
+.i6 { border-block-end-width: foo }
+</style></head><body><p>t</p></body></html>

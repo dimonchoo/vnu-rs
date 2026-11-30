@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* flex: valid */
+.v0 { flex: initial }
+.v1 { flex: var(--x) }
+.v2 { flex: auto }
+.v3 { flex: calc(10px + 2%) }
+.v4 { flex: min(1px, 2em) }
+.v5 { flex: 1 1 auto }
+.v6 { flex: 0 }
+/* flex: invalid */
+.i0 { flex: 1s }
+.i1 { flex: 1px 2px 3px 4px }
+.i2 { flex: 10qq }
+.i3 { flex: -1 }
+.i4 { flex: 1px, 2px }
+.i5 { flex: calc(1px+2%) }
+.i6 { flex: foo }
+</style></head><body><p>t</p></body></html>

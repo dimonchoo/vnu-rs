@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-inline: valid */
+.v0 { border-inline: initial }
+.v1 { border-inline: var(--x) }
+.v2 { border-inline: calc(10px + 2%) }
+.v3 { border-inline: min(1px, 2em) }
+.v4 { border-inline: 1px dashed }
+.v5 { border-inline: 0 }
+/* border-inline: invalid */
+.i0 { border-inline: 1 }
+.i1 { border-inline: 50% }
+.i2 { border-inline: 1px 2px 3px 4px }
+.i3 { border-inline: 10qq }
+.i4 { border-inline: 1px, 2px }
+.i5 { border-inline: calc(1px+2%) }
+.i6 { border-inline: foo }
+</style></head><body><p>t</p></body></html>

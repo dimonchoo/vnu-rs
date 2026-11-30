@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* contain-intrinsic-block-size: valid */
+.v0 { contain-intrinsic-block-size: unset }
+.v1 { contain-intrinsic-block-size: var(--x) }
+.v2 { contain-intrinsic-block-size: calc(10px + 2%) }
+.v3 { contain-intrinsic-block-size: min(1px, 2em) }
+.v4 { contain-intrinsic-block-size: 0 }
+.v5 { contain-intrinsic-block-size: 10px }
+/* contain-intrinsic-block-size: invalid */
+.i0 { contain-intrinsic-block-size: 1 }
+.i1 { contain-intrinsic-block-size: 50% }
+.i2 { contain-intrinsic-block-size: 1px 2px 3px }
+.i3 { contain-intrinsic-block-size: 10qq }
+.i4 { contain-intrinsic-block-size: 1px, 2px }
+.i5 { contain-intrinsic-block-size: calc(1px+2%) }
+.i6 { contain-intrinsic-block-size: foo }
+</style></head><body><p>t</p></body></html>

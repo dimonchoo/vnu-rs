@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* gap: valid */
+.v0 { gap: unset }
+.v1 { gap: var(--x) }
+.v2 { gap: calc(10px + 2%) }
+.v3 { gap: min(1px, 2em) }
+.v4 { gap: 0 0 }
+.v5 { gap: 0 }
+/* gap: invalid */
+.i0 { gap: 1 }
+.i1 { gap: 1s }
+.i2 { gap: 1px 2px 3px }
+.i3 { gap: 10qq }
+.i4 { gap: 1px, 2px }
+.i5 { gap: calc(1px+2%) }
+.i6 { gap: foo }
+</style></head><body><p>t</p></body></html>

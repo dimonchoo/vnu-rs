@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* hyphenate-limit-last: valid */
+.v0 { hyphenate-limit-last: unset }
+.v1 { hyphenate-limit-last: var(--x) }
+.v2 { hyphenate-limit-last: none }
+.v3 { hyphenate-limit-last: always }
+.v4 { hyphenate-limit-last: column }
+.v5 { hyphenate-limit-last: page }
+/* hyphenate-limit-last: invalid */
+.i0 { hyphenate-limit-last: 0 }
+.i1 { hyphenate-limit-last: 1px 2px }
+.i2 { hyphenate-limit-last: 10qq }
+.i3 { hyphenate-limit-last: calc(1px+2%) }
+.i4 { hyphenate-limit-last: 1px !imp }
+.i5 { hyphenate-limit-last: calc(1px * 2px) }
+.i6 { hyphenate-limit-last: foo }
+</style></head><body><p>t</p></body></html>

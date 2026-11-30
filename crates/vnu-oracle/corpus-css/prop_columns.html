@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* columns: valid */
+.v0 { columns: inherit }
+.v1 { columns: var(--x) }
+.v2 { columns: auto }
+.v3 { columns: calc(10px + 2%) }
+.v4 { columns: min(1px, 2em) }
+.v5 { columns: 1 }
+.v6 { columns: 10px }
+/* columns: invalid */
+.i0 { columns: 0 }
+.i1 { columns: 1.5 }
+.i2 { columns: 50% }
+.i3 { columns: 1px 2px }
+.i4 { columns: rotate(45deg) }
+.i5 { columns: a, b }
+.i6 { columns: foo }
+</style></head><body><p>t</p></body></html>

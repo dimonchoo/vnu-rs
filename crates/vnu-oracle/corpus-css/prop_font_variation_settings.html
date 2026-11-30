@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* font-variation-settings: valid */
+.v0 { font-variation-settings: revert }
+.v1 { font-variation-settings: var(--x) }
+.v2 { font-variation-settings: normal }
+.v3 { font-variation-settings: attr(data-x) }
+/* font-variation-settings: invalid */
+.i0 { font-variation-settings: 0 }
+.i1 { font-variation-settings: 10qq }
+.i2 { font-variation-settings: calc(1px+2%) }
+.i3 { font-variation-settings: 1px !imp }
+.i4 { font-variation-settings: calc(1px * 2px) }
+.i5 { font-variation-settings: foo }
+.i6 { font-variation-settings: 1px, 2px }
+</style></head><body><p>t</p></body></html>

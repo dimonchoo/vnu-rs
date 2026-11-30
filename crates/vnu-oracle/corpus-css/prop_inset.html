@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* inset: valid */
+.v0 { inset: inherit }
+.v1 { inset: var(--x) }
+.v2 { inset: calc(10px + 2%) }
+.v3 { inset: min(1px, 2em) }
+.v4 { inset: 0 0 }
+.v5 { inset: 0 }
+/* inset: invalid */
+.i0 { inset: 1 }
+.i1 { inset: 1s }
+.i2 { inset: inset 0 0 1px red }
+.i3 { inset: 10qq }
+.i4 { inset: 1px, 2px }
+.i5 { inset: calc(1px+2%) }
+.i6 { inset: foo }
+</style></head><body><p>t</p></body></html>

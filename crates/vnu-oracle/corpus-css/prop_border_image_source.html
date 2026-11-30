@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-image-source: valid */
+.v0 { border-image-source: revert-layer }
+.v1 { border-image-source: var(--x) }
+.v2 { border-image-source: url(a.png) }
+.v3 { border-image-source: linear-gradient(red, blue) }
+.v4 { border-image-source: none }
+/* border-image-source: invalid */
+.i0 { border-image-source: 0 }
+.i1 { border-image-source: 1px 2px }
+.i2 { border-image-source: 10qq }
+.i3 { border-image-source: calc(1px+2%) }
+.i4 { border-image-source: rgb(1,2) }
+.i5 { border-image-source: 1px !imp }
+.i6 { border-image-source: foo }
+</style></head><body><p>t</p></body></html>
