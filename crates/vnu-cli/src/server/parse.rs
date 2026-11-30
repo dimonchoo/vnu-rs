@@ -41,6 +41,16 @@ pub fn parse_request_head<R: BufRead>(
         Ok(0) => return Err(ParseHeadError::Eof),
         Ok(n) if n > MAX_HEADER_BYTES => return Err(ParseHeadError::HeadersTooLarge),
         Ok(_) => {}
+        // An idle keep-alive connection timed out: close it without a response,
+        // which a browser reusing it would take for the answer to its request.
+        Err(e)
+            if matches!(
+                e.kind(),
+                std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+            ) =>
+        {
+            return Err(ParseHeadError::Eof);
+        }
         Err(e) => {
             eprintln!("Failed to read HTTP request line: {}", e);
             return Err(ParseHeadError::BadRequest);

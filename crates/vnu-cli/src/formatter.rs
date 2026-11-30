@@ -85,11 +85,13 @@ fn gnu_flat_type(message: &VNuMessage) -> &'static str {
         (MessageType::Error, Some(MessageSubType::Warning)) => "error warning",
         (MessageType::Error, Some(MessageSubType::Schema)) => "error schema",
         (MessageType::Error, Some(MessageSubType::Internal)) => "error internal",
+        (MessageType::Error, Some(MessageSubType::Io)) => "error io",
         (MessageType::Info, None) => "info",
         (MessageType::Info, Some(MessageSubType::Warning)) => "info warning",
         (MessageType::Info, Some(MessageSubType::Fatal)) => "info fatal",
         (MessageType::Info, Some(MessageSubType::Schema)) => "info schema",
         (MessageType::Info, Some(MessageSubType::Internal)) => "info internal",
+        (MessageType::Info, Some(MessageSubType::Io)) => "info io",
         (MessageType::NonDocumentError, None) => "non-document-error",
         (MessageType::NonDocumentError, Some(MessageSubType::Warning)) => {
             "non-document-error warning"
@@ -101,6 +103,7 @@ fn gnu_flat_type(message: &VNuMessage) -> &'static str {
         (MessageType::NonDocumentError, Some(MessageSubType::Internal)) => {
             "non-document-error internal"
         }
+        (MessageType::NonDocumentError, Some(MessageSubType::Io)) => "non-document-error io",
     }
 }
 
@@ -233,6 +236,7 @@ fn xml_attrs(message: &VNuMessage) -> String {
             MessageSubType::Fatal => "fatal",
             MessageSubType::Schema => "schema",
             MessageSubType::Internal => "internal",
+            MessageSubType::Io => "io",
         };
         attrs.push_str(&format!(" type=\"{name}\""));
     }

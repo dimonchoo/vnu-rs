@@ -152,25 +152,15 @@
 				return;
 			}
 		} else if (state.activeTab === "url") {
-			const url = urlInput.value.trim();
+			let url = urlInput.value.trim();
 			if (!url) {
 				alert("Please enter a valid URL.");
 				return;
 			}
-			setLoading(true);
-			try {
-				const resp = await fetch(url);
-				if (!resp.ok) throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
-				content = await resp.text();
-			} catch (err) {
-				setLoading(false);
-				alert(
-					"Could not fetch URL: " +
-						err.message +
-						"\nEnsure the target server permits cross-origin requests (CORS).",
-				);
-				return;
-			}
+			if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = `https://${url}`;
+			// The server fetches the page: a browser can't read other sites (CORS).
+			await executeValidation(null, url);
+			return;
 		}
 
 		state.rawHtml = content;
@@ -190,15 +180,20 @@
 		}
 	}
 
-	async function executeValidation(html) {
+	/** Checks `html`, or the page at `url` that the server fetches. */
+	async function executeValidation(html, url) {
 		setLoading(true);
 		const t0 = performance.now();
 		try {
-			const res = await fetch("/?out=json", {
-				method: "POST",
-				headers: { "Content-Type": "text/html; charset=utf-8" },
-				body: html,
-			});
+			const res = url
+				? await fetch(
+						`/?out=json&showsource=yes&doc=${encodeURIComponent(url)}`,
+					)
+				: await fetch("/?out=json", {
+						method: "POST",
+						headers: { "Content-Type": "text/html; charset=utf-8" },
+						body: html,
+					});
 			const t1 = performance.now();
 			const elapsed = (t1 - t0).toFixed(1);
 
@@ -206,13 +201,35 @@
 				throw new Error(`Server returned ${res.status}`);
 			}
 			const data = await res.json();
-			state.messages = data.messages || [];
+			const messages = data.messages || [];
+			const failure = messages.find((m) => m.type === "non-document-error");
+			if (failure) {
+				showFailure(url, failure.message);
+				return;
+			}
+			if (url) state.rawHtml = data.source ? data.source.code : "";
+			state.messages = messages;
 			renderResults(elapsed);
 		} catch (err) {
-			alert(`Validation request failed: ${err.message}`);
+			showFailure(url, err.message);
 		} finally {
 			setLoading(false);
 		}
+	}
+
+	/** Shows why the document could not be checked, and no results. */
+	function showFailure(url, reason) {
+		state.messages = [];
+		state.rawHtml = "";
+		resultsArea.classList.remove("hidden");
+		statusBanner.className = "status-banner error";
+		statusTitle.textContent = url
+			? `Could not check ${url}.`
+			: "Could not check the document.";
+		statusMeta.textContent = reason;
+		messagesList.innerHTML = "";
+		renderSource();
+		resultsArea.scrollIntoView({ behavior: "smooth" });
 	}
 
 	function renderResults(elapsedMs) {

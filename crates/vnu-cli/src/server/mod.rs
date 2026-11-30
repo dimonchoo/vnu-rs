@@ -1,5 +1,6 @@
 pub mod assets;
 pub mod dispatch;
+pub mod fetch;
 pub mod parse;
 pub mod workers;
 
