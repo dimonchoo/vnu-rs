@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* voice-range: valid */
+.v0 { voice-range: inherit }
+.v1 { voice-range: var(--x) }
+.v2 { voice-range: x-low }
+.v3 { voice-range: low }
+.v4 { voice-range: medium }
+.v5 { voice-range: high }
+.v6 { voice-range: 50% }
+/* voice-range: invalid */
+.i0 { voice-range: 0 }
+.i1 { voice-range: 1px 2px 3px }
+.i2 { voice-range: 10qq }
+.i3 { voice-range: calc(1px+2%) }
+.i4 { voice-range: 1px !imp }
+.i5 { voice-range: calc(1px * 2px) }
+.i6 { voice-range: foo }
+</style></head><body><p>t</p></body></html>

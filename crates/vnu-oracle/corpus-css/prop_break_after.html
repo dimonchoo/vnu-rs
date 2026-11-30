@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* break-after: valid */
+.v0 { break-after: revert }
+.v1 { break-after: var(--x) }
+.v2 { break-after: auto }
+/* break-after: invalid */
+.i0 { break-after: 0 }
+.i1 { break-after: 1px 2px }
+.i2 { break-after: 10qq }
+.i3 { break-after: calc(1px+2%) }
+.i4 { break-after: 1px !imp }
+.i5 { break-after: calc(1px * 2px) }
+.i6 { break-after: foo }
+</style></head><body><p>t</p></body></html>

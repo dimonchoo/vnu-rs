@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* inset-block: valid */
+.v0 { inset-block: initial }
+.v1 { inset-block: var(--x) }
+.v2 { inset-block: calc(10px + 2%) }
+.v3 { inset-block: min(1px, 2em) }
+.v4 { inset-block: 0 0 }
+.v5 { inset-block: 0 }
+/* inset-block: invalid */
+.i0 { inset-block: 1 }
+.i1 { inset-block: 1s }
+.i2 { inset-block: 1px 2px 3px }
+.i3 { inset-block: 10qq }
+.i4 { inset-block: 1px, 2px }
+.i5 { inset-block: calc(1px+2%) }
+.i6 { inset-block: foo }
+</style></head><body><p>t</p></body></html>

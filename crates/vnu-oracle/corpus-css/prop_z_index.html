@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* z-index: valid */
+.v0 { z-index: revert-layer }
+.v1 { z-index: var(--x) }
+.v2 { z-index: 0 }
+.v3 { z-index: 1 }
+.v4 { z-index: auto }
+.v5 { z-index: 2 }
+/* z-index: invalid */
+.i0 { z-index: 1.5 }
+.i1 { z-index: 10px }
+.i2 { z-index: 1px 2px }
+.i3 { z-index: 10qq }
+.i4 { z-index: calc(1px+2%) }
+.i5 { z-index: 1px !imp }
+.i6 { z-index: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* cue-before: valid */
+.v0 { cue-before: revert-layer }
+.v1 { cue-before: var(--x) }
+.v2 { cue-before: url(a.png) }
+.v3 { cue-before: none }
+/* cue-before: invalid */
+.i0 { cue-before: 0 }
+.i1 { cue-before: 1px 2px 3px }
+.i2 { cue-before: 10qq }
+.i3 { cue-before: calc(1px+2%) }
+.i4 { cue-before: 1px !imp }
+.i5 { cue-before: calc(1px * 2px) }
+.i6 { cue-before: foo }
+</style></head><body><p>t</p></body></html>

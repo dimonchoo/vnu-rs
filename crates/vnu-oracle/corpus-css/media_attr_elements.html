@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style media="screen and (min-width: 1px)">
+p { color: red }</style>
+<style media="foo bar">
+p { color: red }</style>
+<meta name="theme-color" content="#fff" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000" media="dark">
+<link rel="preload" href="a.png" as="image" media="(max-width: 600px)"></head><body>
+<picture><source srcset="a.png" media="(min-width: 800px)"><source srcset="b.png" media="screen and"><img src="c.png" alt=""></picture>
+<picture><source srcset="a.png" media="(min-width: foo)"><img src="c.png" alt=""></picture>
+</body></html>

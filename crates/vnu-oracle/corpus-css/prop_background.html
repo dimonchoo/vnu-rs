@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* background: valid */
+.v0 { background: unset }
+.v1 { background: var(--x) }
+.v2 { background: calc(10px + 2%) }
+.v3 { background: min(1px, 2em) }
+.v4 { background: 0 0 }
+.v5 { background: 0 }
+/* background: invalid */
+.i0 { background: 1 }
+.i1 { background: 1s }
+.i2 { background: 10qq }
+.i3 { background: calc(1px+2%) }
+.i4 { background: rgb(1,2) }
+.i5 { background: 1px !imp }
+.i6 { background: foo }
+</style></head><body><p>t</p></body></html>

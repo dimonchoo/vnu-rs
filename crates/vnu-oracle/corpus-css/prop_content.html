@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* content: valid */
+.v0 { content: unset }
+.v1 { content: var(--x) }
+.v2 { content: normal }
+.v3 { content: contents }
+.v4 { content: open-quote }
+.v5 { content: close-quote }
+.v6 { content: url(a.png) }
+.v7 { content: linear-gradient(red, blue) }
+.v8 { content: "a" "b" }
+.v9 { content: none }
+/* content: invalid */
+.i0 { content: content }
+.i1 { content: "Foo", sans-serif }
+.i2 { content: 10qq }
+.i3 { content: calc(1px+2%) }
+.i4 { content: 1px !imp }
+.i5 { content: calc(1px * 2px) }
+.i6 { content: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-bottom-width: valid */
+.v0 { border-bottom-width: inherit }
+.v1 { border-bottom-width: var(--x) }
+.v2 { border-bottom-width: calc(10px + 2%) }
+.v3 { border-bottom-width: min(1px, 2em) }
+.v4 { border-bottom-width: 0 }
+.v5 { border-bottom-width: 10px }
+/* border-bottom-width: invalid */
+.i0 { border-bottom-width: 1 }
+.i1 { border-bottom-width: 50% }
+.i2 { border-bottom-width: 1px 2px }
+.i3 { border-bottom-width: 10qq }
+.i4 { border-bottom-width: calc(1px+2%) }
+.i5 { border-bottom-width: rgb(1,2) }
+.i6 { border-bottom-width: foo }
+</style></head><body><p>t</p></body></html>

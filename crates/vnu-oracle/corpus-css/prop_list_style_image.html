@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* list-style-image: valid */
+.v0 { list-style-image: revert-layer }
+.v1 { list-style-image: var(--x) }
+.v2 { list-style-image: url(a.png) }
+.v3 { list-style-image: linear-gradient(red, blue) }
+.v4 { list-style-image: none }
+/* list-style-image: invalid */
+.i0 { list-style-image: 0 }
+.i1 { list-style-image: 1px 2px }
+.i2 { list-style-image: 10qq }
+.i3 { list-style-image: calc(1px+2%) }
+.i4 { list-style-image: 1px !imp }
+.i5 { list-style-image: calc(1px * 2px) }
+.i6 { list-style-image: foo }
+</style></head><body><p>t</p></body></html>

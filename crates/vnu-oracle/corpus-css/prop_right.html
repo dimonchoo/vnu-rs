@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* right: valid */
+.v0 { right: inherit }
+.v1 { right: var(--x) }
+.v2 { right: calc(10px + 2%) }
+.v3 { right: min(1px, 2em) }
+.v4 { right: 0 }
+.v5 { right: 10px }
+/* right: invalid */
+.i0 { right: 1 }
+.i1 { right: 1s }
+.i2 { right: 1px 2px }
+.i3 { right: 10qq }
+.i4 { right: calc(1px+2%) }
+.i5 { right: linear-gradient() }
+.i6 { right: foo }
+</style></head><body><p>t</p></body></html>

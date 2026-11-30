@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* all: valid */
+.v0 { all: inherit }
+.v1 { all: var(--x) }
+/* all: invalid */
+.i0 { all: 0 }
+.i1 { all: 1px 2px }
+.i2 { all: 10qq }
+.i3 { all: calc(1px+2%) }
+.i4 { all: 1px !imp }
+.i5 { all: calc(1px * 2px) }
+.i6 { all: foo }
+</style></head><body><p>t</p></body></html>

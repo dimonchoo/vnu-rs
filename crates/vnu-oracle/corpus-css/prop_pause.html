@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* pause: valid */
+.v0 { pause: revert-layer }
+.v1 { pause: var(--x) }
+.v2 { pause: none }
+.v3 { pause: x-weak }
+.v4 { pause: weak }
+.v5 { pause: medium }
+.v6 { pause: 1s }
+.v7 { pause: 100ms }
+/* pause: invalid */
+.i0 { pause: 0 }
+.i1 { pause: 1px 2px 3px }
+.i2 { pause: 10qq }
+.i3 { pause: calc(1px+2%) }
+.i4 { pause: 1px !imp }
+.i5 { pause: calc(1px * 2px) }
+.i6 { pause: foo }
+</style></head><body><p>t</p></body></html>

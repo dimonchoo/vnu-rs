@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* transition: valid */
+.v0 { transition: initial }
+.v1 { transition: var(--x) }
+.v2 { transition: cubic-bezier(0.1, 0.2, 0.3, 0.4) }
+.v3 { transition: a, b }
+.v4 { transition: 1s }
+.v5 { transition: red }
+/* transition: invalid */
+.i0 { transition: 0 }
+.i1 { transition: inset 0 0 1px red }
+.i2 { transition: 10qq }
+.i3 { transition: calc(1px+2%) }
+.i4 { transition: rgb(1,2) }
+.i5 { transition: cubic-bezier(2) }
+.i6 { transition: 1px, 2px }
+</style></head><body><p>t</p></body></html>

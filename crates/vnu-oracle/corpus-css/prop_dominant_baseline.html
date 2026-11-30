@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* dominant-baseline: valid */
+.v0 { dominant-baseline: revert }
+.v1 { dominant-baseline: var(--x) }
+.v2 { dominant-baseline: auto }
+.v3 { dominant-baseline: use-script }
+.v4 { dominant-baseline: no-change }
+.v5 { dominant-baseline: reset-size }
+/* dominant-baseline: invalid */
+.i0 { dominant-baseline: 0 }
+.i1 { dominant-baseline: 1px 2px }
+.i2 { dominant-baseline: 10qq }
+.i3 { dominant-baseline: calc(1px+2%) }
+.i4 { dominant-baseline: 1px !imp }
+.i5 { dominant-baseline: calc(1px * 2px) }
+.i6 { dominant-baseline: foo }
+</style></head><body><p>t</p></body></html>

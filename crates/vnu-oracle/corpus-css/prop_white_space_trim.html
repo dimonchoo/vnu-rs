@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* white-space-trim: valid */
+.v0 { white-space-trim: unset }
+.v1 { white-space-trim: var(--x) }
+.v2 { white-space-trim: discard-before }
+.v3 { white-space-trim: discard-after }
+.v4 { white-space-trim: discard-inner }
+.v5 { white-space-trim: none }
+/* white-space-trim: invalid */
+.i0 { white-space-trim: 0 }
+.i1 { white-space-trim: 1px 2px 3px 4px }
+.i2 { white-space-trim: 10qq }
+.i3 { white-space-trim: calc(1px+2%) }
+.i4 { white-space-trim: 1px !imp }
+.i5 { white-space-trim: calc(1px * 2px) }
+.i6 { white-space-trim: foo }
+</style></head><body><p>t</p></body></html>

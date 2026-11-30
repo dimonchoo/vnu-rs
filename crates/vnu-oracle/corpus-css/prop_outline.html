@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* outline: valid */
+.v0 { outline: inherit }
+.v1 { outline: var(--x) }
+.v2 { outline: calc(10px + 2%) }
+.v3 { outline: min(1px, 2em) }
+.v4 { outline: 1px dashed }
+.v5 { outline: 0 }
+/* outline: invalid */
+.i0 { outline: 1 }
+.i1 { outline: 50% }
+.i2 { outline: 1px 2px 3px 4px }
+.i3 { outline: 10qq }
+.i4 { outline: 1px, 2px }
+.i5 { outline: calc(1px+2%) }
+.i6 { outline: foo }
+</style></head><body><p>t</p></body></html>

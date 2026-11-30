@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@counter-style thumbs {
+  system: cyclic;
+  symbols: "\1F44D";
+  suffix: " ";
+}
+@counter-style alpha2 { system: alphabetic; symbols: a b c; prefix: "("; suffix: ")"; }
+@counter-style fixed2 { system: fixed 3; symbols: x y z; fallback: decimal }
+@counter-style add { system: additive; additive-symbols: 10 X, 5 V, 1 I; range: 1 100; pad: 3 "0"; negative: "-"; speak-as: numbers }
+@counter-style ext { system: extends decimal; suffix: "> " }
+@counter-style bad { system: weird; symbols: ; range: 10 1 }
+@counter-style none { system: cyclic; symbols: a }
+@counter-style decimal { system: cyclic; symbols: a }
+@counter-style x { color: red }
+@counter-style y { pad: -1 "0"; range: foo }
+ol { list-style: thumbs }
+</style></head><body><p>t</p></body></html>

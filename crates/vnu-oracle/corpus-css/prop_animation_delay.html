@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* animation-delay: valid */
+.v0 { animation-delay: revert-layer }
+.v1 { animation-delay: var(--x) }
+.v2 { animation-delay: 1s }
+.v3 { animation-delay: 100ms }
+/* animation-delay: invalid */
+.i0 { animation-delay: 0 }
+.i1 { animation-delay: 10qq }
+.i2 { animation-delay: calc(1px+2%) }
+.i3 { animation-delay: 1px !imp }
+.i4 { animation-delay: calc(1px * 2px) }
+.i5 { animation-delay: inherit inherit }
+.i6 { animation-delay: foo }
+</style></head><body><p>t</p></body></html>

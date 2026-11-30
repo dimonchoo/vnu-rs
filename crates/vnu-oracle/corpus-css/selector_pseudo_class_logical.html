@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+:is(h1, h2) a { color: red }
+:where(.a, .b) p { color: red }
+:not(.a) { color: red }
+:not(.a, .b) { color: red }
+:not(:not(p)) { color: red }
+a:has(> img) { color: red }
+div:has(+ p) { color: red }
+div:has(~ p, > span) { color: red }
+:is() { color: red }
+:not() { color: red }
+:has() { color: red }
+:is(::before) { color: red }
+:not(p::after) { color: red }
+:where(:is(:not(.x))) { color: red }
+:matches(p) { color: red }
+:-webkit-any(p, a) { color: red }
+:-moz-any(p, a) { color: red }
+</style></head><body><p>t</p></body></html>

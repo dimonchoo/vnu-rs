@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* elevation: valid */
+.v0 { elevation: revert-layer }
+.v1 { elevation: var(--x) }
+.v2 { elevation: below }
+.v3 { elevation: level }
+.v4 { elevation: above }
+.v5 { elevation: higher }
+.v6 { elevation: 0 }
+.v7 { elevation: 90deg }
+/* elevation: invalid */
+.i0 { elevation: deprecatedproperty }
+.i1 { elevation: 1 }
+.i2 { elevation: 1px 2px }
+.i3 { elevation: 10qq }
+.i4 { elevation: calc(1px+2%) }
+.i5 { elevation: 1px !imp }
+.i6 { elevation: foo }
+</style></head><body><p>t</p></body></html>

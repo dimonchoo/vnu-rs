@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* mask-image: valid */
+.v0 { mask-image: initial }
+.v1 { mask-image: var(--x) }
+.v2 { mask-image: url(a.png) }
+.v3 { mask-image: linear-gradient(red, blue) }
+.v4 { mask-image: none }
+/* mask-image: invalid */
+.i0 { mask-image: 0 }
+.i1 { mask-image: 10qq }
+.i2 { mask-image: calc(1px+2%) }
+.i3 { mask-image: url(a.png) url(b.png) url(c.png) }
+.i4 { mask-image: 1px !imp }
+.i5 { mask-image: calc(1px * 2px) }
+.i6 { mask-image: foo }
+</style></head><body><p>t</p></body></html>

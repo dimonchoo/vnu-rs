@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* ruby-span: valid */
+.v0 { ruby-span: unset }
+.v1 { ruby-span: var(--x) }
+.v2 { ruby-span: none }
+/* ruby-span: invalid */
+.i0 { ruby-span: attr }
+.i1 { ruby-span: 10qq }
+.i2 { ruby-span: calc(1px+2%) }
+.i3 { ruby-span: 1px !imp }
+.i4 { ruby-span: calc(1px * 2px) }
+.i5 { ruby-span: foo }
+.i6 { ruby-span: 1px, 2px }
+</style></head><body><p>t</p></body></html>

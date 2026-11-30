@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* speak-numeral: valid */
+.v0 { speak-numeral: unset }
+.v1 { speak-numeral: var(--x) }
+.v2 { speak-numeral: digits }
+.v3 { speak-numeral: continuous }
+/* speak-numeral: invalid */
+.i0 { speak-numeral: deprecatedproperty }
+.i1 { speak-numeral: 1px 2px }
+.i2 { speak-numeral: 10qq }
+.i3 { speak-numeral: calc(1px+2%) }
+.i4 { speak-numeral: 1px !imp }
+.i5 { speak-numeral: calc(1px * 2px) }
+.i6 { speak-numeral: foo }
+</style></head><body><p>t</p></body></html>

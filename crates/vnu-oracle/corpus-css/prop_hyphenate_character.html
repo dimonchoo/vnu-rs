@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* hyphenate-character: valid */
+.v0 { hyphenate-character: inherit }
+.v1 { hyphenate-character: var(--x) }
+.v2 { hyphenate-character: auto }
+.v3 { hyphenate-character: attr(data-x) }
+.v4 { hyphenate-character: "str" }
+/* hyphenate-character: invalid */
+.i0 { hyphenate-character: 0 }
+.i1 { hyphenate-character: 1px 2px }
+.i2 { hyphenate-character: 10qq }
+.i3 { hyphenate-character: calc(1px+2%) }
+.i4 { hyphenate-character: linear-gradient() }
+.i5 { hyphenate-character: 1px !imp }
+.i6 { hyphenate-character: foo }
+</style></head><body><p>t</p></body></html>

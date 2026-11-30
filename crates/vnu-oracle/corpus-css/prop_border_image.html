@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* border-image: valid */
+.v0 { border-image: inherit }
+.v1 { border-image: var(--x) }
+.v2 { border-image: url(a.png) }
+.v3 { border-image: linear-gradient(red, blue) }
+.v4 { border-image: 16 / 9 }
+.v5 { border-image: 0 }
+/* border-image: invalid */
+.i0 { border-image: 10px }
+.i1 { border-image: 10qq }
+.i2 { border-image: -1 }
+.i3 { border-image: calc(1px+2%) }
+.i4 { border-image: url(a.png) url(b.png) url(c.png) }
+.i5 { border-image: rgb(1,2) }
+.i6 { border-image: foo }
+</style></head><body><p>t</p></body></html>

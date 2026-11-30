@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* user-select: valid */
+.v0 { user-select: revert }
+.v1 { user-select: var(--x) }
+.v2 { user-select: auto }
+.v3 { user-select: text }
+.v4 { user-select: none }
+.v5 { user-select: contain }
+/* user-select: invalid */
+.i0 { user-select: 0 }
+.i1 { user-select: 1px 2px }
+.i2 { user-select: 10qq }
+.i3 { user-select: calc(1px+2%) }
+.i4 { user-select: 1px !imp }
+.i5 { user-select: calc(1px * 2px) }
+.i6 { user-select: foo }
+</style></head><body><p>t</p></body></html>

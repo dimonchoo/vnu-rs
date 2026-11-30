@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* top: valid */
+.v0 { top: inherit }
+.v1 { top: var(--x) }
+.v2 { top: auto }
+.v3 { top: calc(10px + 2%) }
+.v4 { top: min(1px, 2em) }
+.v5 { top: 0 }
+.v6 { top: 10px }
+/* top: invalid */
+.i0 { top: 1 }
+.i1 { top: 1s }
+.i2 { top: 1px 2px }
+.i3 { top: 10qq }
+.i4 { top: calc(1px+2%) }
+.i5 { top: 1px !imp }
+.i6 { top: foo }
+</style></head><body><p>t</p></body></html>

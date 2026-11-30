@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* voice-stress: valid */
+.v0 { voice-stress: unset }
+.v1 { voice-stress: var(--x) }
+.v2 { voice-stress: normal }
+.v3 { voice-stress: strong }
+.v4 { voice-stress: moderate }
+.v5 { voice-stress: none }
+/* voice-stress: invalid */
+.i0 { voice-stress: 0 }
+.i1 { voice-stress: 1px 2px }
+.i2 { voice-stress: 10qq }
+.i3 { voice-stress: calc(1px+2%) }
+.i4 { voice-stress: 1px !imp }
+.i5 { voice-stress: calc(1px * 2px) }
+.i6 { voice-stress: foo }
+</style></head><body><p>t</p></body></html>

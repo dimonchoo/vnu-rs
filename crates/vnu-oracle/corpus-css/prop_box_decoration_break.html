@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* box-decoration-break: valid */
+.v0 { box-decoration-break: revert-layer }
+.v1 { box-decoration-break: var(--x) }
+.v2 { box-decoration-break: slice }
+.v3 { box-decoration-break: clone }
+/* box-decoration-break: invalid */
+.i0 { box-decoration-break: 0 }
+.i1 { box-decoration-break: 1px 2px }
+.i2 { box-decoration-break: 10qq }
+.i3 { box-decoration-break: calc(1px+2%) }
+.i4 { box-decoration-break: 1px !imp }
+.i5 { box-decoration-break: calc(1px * 2px) }
+.i6 { box-decoration-break: foo }
+</style></head><body><p>t</p></body></html>

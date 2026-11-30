@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* inset-inline: valid */
+.v0 { inset-inline: revert-layer }
+.v1 { inset-inline: var(--x) }
+.v2 { inset-inline: calc(10px + 2%) }
+.v3 { inset-inline: min(1px, 2em) }
+.v4 { inset-inline: 0 0 }
+.v5 { inset-inline: 0 }
+/* inset-inline: invalid */
+.i0 { inset-inline: 1 }
+.i1 { inset-inline: 1s }
+.i2 { inset-inline: 1px 2px 3px }
+.i3 { inset-inline: 10qq }
+.i4 { inset-inline: 1px, 2px }
+.i5 { inset-inline: calc(1px+2%) }
+.i6 { inset-inline: foo }
+</style></head><body><p>t</p></body></html>

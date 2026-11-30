@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* left: valid */
+.v0 { left: unset }
+.v1 { left: var(--x) }
+.v2 { left: calc(10px + 2%) }
+.v3 { left: min(1px, 2em) }
+.v4 { left: 0 }
+.v5 { left: 10px }
+/* left: invalid */
+.i0 { left: 1 }
+.i1 { left: 1s }
+.i2 { left: 1px 2px }
+.i3 { left: 10qq }
+.i4 { left: calc(1px+2%) }
+.i5 { left: 1px !imp }
+.i6 { left: foo }
+</style></head><body><p>t</p></body></html>

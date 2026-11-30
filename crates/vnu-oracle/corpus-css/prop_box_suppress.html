@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* box-suppress: valid */
+.v0 { box-suppress: unset }
+.v1 { box-suppress: var(--x) }
+.v2 { box-suppress: show }
+.v3 { box-suppress: discard }
+.v4 { box-suppress: hide }
+/* box-suppress: invalid */
+.i0 { box-suppress: 0 }
+.i1 { box-suppress: 1px 2px }
+.i2 { box-suppress: 10qq }
+.i3 { box-suppress: calc(1px+2%) }
+.i4 { box-suppress: 1px !imp }
+.i5 { box-suppress: calc(1px * 2px) }
+.i6 { box-suppress: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* flex-shrink: valid */
+.v0 { flex-shrink: initial }
+.v1 { flex-shrink: var(--x) }
+.v2 { flex-shrink: 0 }
+.v3 { flex-shrink: 1 }
+.v4 { flex-shrink: 1.5 }
+.v5 { flex-shrink: 2 }
+/* flex-shrink: invalid */
+.i0 { flex-shrink: 10px }
+.i1 { flex-shrink: 1px 2px }
+.i2 { flex-shrink: 10qq }
+.i3 { flex-shrink: -1 }
+.i4 { flex-shrink: calc(1px+2%) }
+.i5 { flex-shrink: rgb(1,2) }
+.i6 { flex-shrink: foo }
+</style></head><body><p>t</p></body></html>

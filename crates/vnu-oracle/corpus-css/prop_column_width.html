@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* column-width: valid */
+.v0 { column-width: revert-layer }
+.v1 { column-width: var(--x) }
+.v2 { column-width: auto }
+.v3 { column-width: max-content }
+.v4 { column-width: min-content }
+.v5 { column-width: calc(10px + 2%) }
+.v6 { column-width: min(1px, 2em) }
+.v7 { column-width: 0 }
+.v8 { column-width: 10px }
+/* column-width: invalid */
+.i0 { column-width: greaterequal }
+.i1 { column-width: 1 }
+.i2 { column-width: 1px 2px }
+.i3 { column-width: rotate(45deg) }
+.i4 { column-width: 10qq }
+.i5 { column-width: calc(1px+2%) }
+.i6 { column-width: foo }
+</style></head><body><p>t</p></body></html>

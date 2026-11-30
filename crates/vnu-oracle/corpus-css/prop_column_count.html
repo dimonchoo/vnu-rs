@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* column-count: valid */
+.v0 { column-count: initial }
+.v1 { column-count: var(--x) }
+.v2 { column-count: auto }
+.v3 { column-count: 1 }
+.v4 { column-count: 2 }
+.v5 { column-count: 100 }
+/* column-count: invalid */
+.i0 { column-count: 0 }
+.i1 { column-count: 1.5 }
+.i2 { column-count: 10px }
+.i3 { column-count: 1px 2px }
+.i4 { column-count: 10qq }
+.i5 { column-count: calc(1px+2%) }
+.i6 { column-count: foo }
+</style></head><body><p>t</p></body></html>

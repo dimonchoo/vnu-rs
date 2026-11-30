@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* grid-template-rows: valid */
+.v0 { grid-template-rows: unset }
+.v1 { grid-template-rows: var(--x) }
+.v2 { grid-template-rows: calc(10px + 2%) }
+.v3 { grid-template-rows: min(1px, 2em) }
+.v4 { grid-template-rows: 0 0 }
+.v5 { grid-template-rows: 0 }
+/* grid-template-rows: invalid */
+.i0 { grid-template-rows: 1 }
+.i1 { grid-template-rows: 1s }
+.i2 { grid-template-rows: 10qq }
+.i3 { grid-template-rows: 1px, 2px }
+.i4 { grid-template-rows: calc(1px+2%) }
+.i5 { grid-template-rows: 1px !imp }
+.i6 { grid-template-rows: foo }
+</style></head><body><p>t</p></body></html>

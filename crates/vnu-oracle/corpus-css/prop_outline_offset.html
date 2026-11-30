@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* outline-offset: valid */
+.v0 { outline-offset: unset }
+.v1 { outline-offset: var(--x) }
+.v2 { outline-offset: calc(10px + 2%) }
+.v3 { outline-offset: min(1px, 2em) }
+.v4 { outline-offset: 0 }
+.v5 { outline-offset: 10px }
+/* outline-offset: invalid */
+.i0 { outline-offset: 1 }
+.i1 { outline-offset: 50% }
+.i2 { outline-offset: 1px 2px }
+.i3 { outline-offset: 10qq }
+.i4 { outline-offset: calc(1px+2%) }
+.i5 { outline-offset: 1px !imp }
+.i6 { outline-offset: foo }
+</style></head><body><p>t</p></body></html>

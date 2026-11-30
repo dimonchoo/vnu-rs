@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* background-size: valid */
+.v0 { background-size: revert }
+.v1 { background-size: var(--x) }
+.v2 { background-size: auto }
+.v3 { background-size: cover }
+.v4 { background-size: contain }
+.v5 { background-size: calc(10px + 2%) }
+.v6 { background-size: min(1px, 2em) }
+.v7 { background-size: 0 0 }
+.v8 { background-size: 0 }
+/* background-size: invalid */
+.i0 { background-size: 1 }
+.i1 { background-size: 1s }
+.i2 { background-size: 1px 2px 3px }
+.i3 { background-size: 10qq }
+.i4 { background-size: calc(1px+2%) }
+.i5 { background-size: rgb(1,2) }
+.i6 { background-size: foo }
+</style></head><body><p>t</p></body></html>

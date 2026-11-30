@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* pause-after: valid */
+.v0 { pause-after: inherit }
+.v1 { pause-after: var(--x) }
+.v2 { pause-after: 1s }
+.v3 { pause-after: none }
+.v4 { pause-after: 100ms }
+/* pause-after: invalid */
+.i0 { pause-after: 0 }
+.i1 { pause-after: 1px 2px }
+.i2 { pause-after: 10qq }
+.i3 { pause-after: calc(1px+2%) }
+.i4 { pause-after: 1px !imp }
+.i5 { pause-after: calc(1px * 2px) }
+.i6 { pause-after: foo }
+</style></head><body><p>t</p></body></html>

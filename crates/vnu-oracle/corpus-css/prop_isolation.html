@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* isolation: valid */
+.v0 { isolation: unset }
+.v1 { isolation: var(--x) }
+.v2 { isolation: auto }
+.v3 { isolation: isolate }
+/* isolation: invalid */
+.i0 { isolation: 0 }
+.i1 { isolation: 1px 2px }
+.i2 { isolation: 10qq }
+.i3 { isolation: calc(1px+2%) }
+.i4 { isolation: 1px !imp }
+.i5 { isolation: calc(1px * 2px) }
+.i6 { isolation: foo }
+</style></head><body><p>t</p></body></html>

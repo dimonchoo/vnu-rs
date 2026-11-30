@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* baseline-shift: valid */
+.v0 { baseline-shift: revert-layer }
+.v1 { baseline-shift: var(--x) }
+.v2 { baseline-shift: baseline }
+.v3 { baseline-shift: sub }
+.v4 { baseline-shift: super }
+.v5 { baseline-shift: calc(10px + 2%) }
+.v6 { baseline-shift: min(1px, 2em) }
+.v7 { baseline-shift: 0 }
+.v8 { baseline-shift: 10px }
+/* baseline-shift: invalid */
+.i0 { baseline-shift: 1 }
+.i1 { baseline-shift: 1s }
+.i2 { baseline-shift: 1px 2px }
+.i3 { baseline-shift: 10qq }
+.i4 { baseline-shift: calc(1px+2%) }
+.i5 { baseline-shift: 1px !imp }
+.i6 { baseline-shift: foo }
+</style></head><body><p>t</p></body></html>

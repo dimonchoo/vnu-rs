@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* margin-inline: valid */
+.v0 { margin-inline: unset }
+.v1 { margin-inline: var(--x) }
+.v2 { margin-inline: calc(10px + 2%) }
+.v3 { margin-inline: min(1px, 2em) }
+.v4 { margin-inline: 0 0 }
+.v5 { margin-inline: 0 }
+/* margin-inline: invalid */
+.i0 { margin-inline: 1 }
+.i1 { margin-inline: 1s }
+.i2 { margin-inline: 1px 2px 3px }
+.i3 { margin-inline: 10qq }
+.i4 { margin-inline: 1px, 2px }
+.i5 { margin-inline: calc(1px+2%) }
+.i6 { margin-inline: foo }
+</style></head><body><p>t</p></body></html>

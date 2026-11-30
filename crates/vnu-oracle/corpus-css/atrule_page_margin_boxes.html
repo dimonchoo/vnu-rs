@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@page {
+  @top-left { content: "a" }
+  @top-center { content: "b" }
+  @top-right { content: "c" }
+  @top-left-corner { content: "d" }
+  @top-right-corner { content: "e" }
+  @bottom-left { content: counter(page) }
+  @bottom-center { content: "Page " counter(page) " of " counter(pages) }
+  @bottom-right { content: "f" }
+  @bottom-left-corner { content: "g" }
+  @bottom-right-corner { content: "h" }
+  @left-top { content: "i" }
+  @left-middle { content: "j" }
+  @left-bottom { content: "k" }
+  @right-top { content: "l" }
+  @right-middle { content: "m" }
+  @right-bottom { content: "n" }
+}
+@page :first { @top-center { content: none; color: red } }
+@page { @middle-center { content: "x" } }
+@page { @top { content: "x" } }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-spacing-trim: valid */
+.v0 { text-spacing-trim: revert }
+.v1 { text-spacing-trim: var(--x) }
+.v2 { text-spacing-trim: space-all }
+.v3 { text-spacing-trim: normal }
+.v4 { text-spacing-trim: trim-auto }
+.v5 { text-spacing-trim: trim-start }
+.v6 { text-spacing-trim: auto }
+/* text-spacing-trim: invalid */
+.i0 { text-spacing-trim: 0 }
+.i1 { text-spacing-trim: 1px 2px }
+.i2 { text-spacing-trim: 10qq }
+.i3 { text-spacing-trim: calc(1px+2%) }
+.i4 { text-spacing-trim: 1px !imp }
+.i5 { text-spacing-trim: calc(1px * 2px) }
+.i6 { text-spacing-trim: foo }
+</style></head><body><p>t</p></body></html>

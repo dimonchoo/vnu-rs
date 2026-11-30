@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* background-origin: valid */
+.v0 { background-origin: revert }
+.v1 { background-origin: var(--x) }
+.v2 { background-origin: border-box }
+.v3 { background-origin: padding-box }
+.v4 { background-origin: content-box }
+/* background-origin: invalid */
+.i0 { background-origin: 0 }
+.i1 { background-origin: 10qq }
+.i2 { background-origin: calc(1px+2%) }
+.i3 { background-origin: rgb(1,2) }
+.i4 { background-origin: 1px !imp }
+.i5 { background-origin: calc(1px * 2px) }
+.i6 { background-origin: foo }
+</style></head><body><p>t</p></body></html>

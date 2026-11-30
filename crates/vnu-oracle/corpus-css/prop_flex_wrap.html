@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* flex-wrap: valid */
+.v0 { flex-wrap: unset }
+.v1 { flex-wrap: var(--x) }
+.v2 { flex-wrap: nowrap }
+.v3 { flex-wrap: wrap }
+.v4 { flex-wrap: wrap-reverse }
+/* flex-wrap: invalid */
+.i0 { flex-wrap: 0 }
+.i1 { flex-wrap: 1px 2px }
+.i2 { flex-wrap: 10qq }
+.i3 { flex-wrap: calc(1px+2%) }
+.i4 { flex-wrap: 1px !imp }
+.i5 { flex-wrap: calc(1px * 2px) }
+.i6 { flex-wrap: foo }
+</style></head><body><p>t</p></body></html>

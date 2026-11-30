@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* max-block-size: valid */
+.v0 { max-block-size: revert }
+.v1 { max-block-size: var(--x) }
+.v2 { max-block-size: calc(10px + 2%) }
+.v3 { max-block-size: min(1px, 2em) }
+.v4 { max-block-size: 0 }
+.v5 { max-block-size: 10px }
+/* max-block-size: invalid */
+.i0 { max-block-size: 1 }
+.i1 { max-block-size: 1s }
+.i2 { max-block-size: 1px 2px }
+.i3 { max-block-size: 10qq }
+.i4 { max-block-size: calc(1px+2%) }
+.i5 { max-block-size: 1px !imp }
+.i6 { max-block-size: foo }
+</style></head><body><p>t</p></body></html>

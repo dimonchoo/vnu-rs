@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-rendering: valid */
+.v0 { text-rendering: revert-layer }
+.v1 { text-rendering: var(--x) }
+.v2 { text-rendering: auto }
+/* text-rendering: invalid */
+.i0 { text-rendering: 0 }
+.i1 { text-rendering: 1px 2px }
+.i2 { text-rendering: 10qq }
+.i3 { text-rendering: calc(1px+2%) }
+.i4 { text-rendering: 1px !imp }
+.i5 { text-rendering: calc(1px * 2px) }
+.i6 { text-rendering: foo }
+</style></head><body><p>t</p></body></html>

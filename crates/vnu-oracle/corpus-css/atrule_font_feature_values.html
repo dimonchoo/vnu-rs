@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@font-feature-values Font One { @styleset { nice-style: 12; } }
+@font-feature-values "Font Two" { @swash { fancy: 1 } @annotation { circled: 1 } }
+@font-feature-values Foo { @stylistic { alt: 2 } @ornaments { o: 1 } @character-variant { cv: 1 2 } }
+@font-feature-values Foo { font-display: swap; }
+@font-feature-values Foo { @bogus { a: 1 } }
+@font-feature-values Foo { @styleset { a: -1 } }
+@font-feature-values { @styleset { a: 1 } }
+p { font-variant-alternates: styleset(nice-style) swash(fancy) }
+</style></head><body><p>t</p></body></html>

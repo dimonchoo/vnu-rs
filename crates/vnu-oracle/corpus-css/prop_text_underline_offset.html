@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-underline-offset: valid */
+.v0 { text-underline-offset: inherit }
+.v1 { text-underline-offset: var(--x) }
+.v2 { text-underline-offset: auto }
+.v3 { text-underline-offset: calc(10px + 2%) }
+.v4 { text-underline-offset: min(1px, 2em) }
+.v5 { text-underline-offset: 0 }
+.v6 { text-underline-offset: 10px }
+/* text-underline-offset: invalid */
+.i0 { text-underline-offset: 1 }
+.i1 { text-underline-offset: 1s }
+.i2 { text-underline-offset: 1px 2px }
+.i3 { text-underline-offset: 10qq }
+.i4 { text-underline-offset: calc(1px+2%) }
+.i5 { text-underline-offset: 1px !imp }
+.i6 { text-underline-offset: foo }
+</style></head><body><p>t</p></body></html>

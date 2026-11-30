@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* background-image: valid */
+.v0 { background-image: unset }
+.v1 { background-image: var(--x) }
+.v2 { background-image: url(a.png) }
+.v3 { background-image: linear-gradient(red, blue) }
+.v4 { background-image: none }
+/* background-image: invalid */
+.i0 { background-image: 0 }
+.i1 { background-image: 10qq }
+.i2 { background-image: calc(1px+2%) }
+.i3 { background-image: url(a.png) url(b.png) url(c.png) }
+.i4 { background-image: rgb(1,2) }
+.i5 { background-image: 1px !imp }
+.i6 { background-image: foo }
+</style></head><body><p>t</p></body></html>

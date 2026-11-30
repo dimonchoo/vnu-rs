@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* ruby-overhang: valid */
+.v0 { ruby-overhang: inherit }
+.v1 { ruby-overhang: var(--x) }
+.v2 { ruby-overhang: auto }
+.v3 { ruby-overhang: none }
+/* ruby-overhang: invalid */
+.i0 { ruby-overhang: 0 }
+.i1 { ruby-overhang: 1px 2px }
+.i2 { ruby-overhang: 10qq }
+.i3 { ruby-overhang: calc(1px+2%) }
+.i4 { ruby-overhang: 1px !imp }
+.i5 { ruby-overhang: calc(1px * 2px) }
+.i6 { ruby-overhang: foo }
+</style></head><body><p>t</p></body></html>

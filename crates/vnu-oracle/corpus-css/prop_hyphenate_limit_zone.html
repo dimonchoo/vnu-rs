@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* hyphenate-limit-zone: valid */
+.v0 { hyphenate-limit-zone: revert-layer }
+.v1 { hyphenate-limit-zone: var(--x) }
+.v2 { hyphenate-limit-zone: calc(10px + 2%) }
+.v3 { hyphenate-limit-zone: min(1px, 2em) }
+.v4 { hyphenate-limit-zone: 0 }
+.v5 { hyphenate-limit-zone: 10px }
+/* hyphenate-limit-zone: invalid */
+.i0 { hyphenate-limit-zone: 1 }
+.i1 { hyphenate-limit-zone: 1s }
+.i2 { hyphenate-limit-zone: 1px 2px }
+.i3 { hyphenate-limit-zone: 10qq }
+.i4 { hyphenate-limit-zone: calc(1px+2%) }
+.i5 { hyphenate-limit-zone: 1px !imp }
+.i6 { hyphenate-limit-zone: foo }
+</style></head><body><p>t</p></body></html>

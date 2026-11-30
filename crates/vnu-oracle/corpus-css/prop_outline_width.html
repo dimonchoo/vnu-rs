@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* outline-width: valid */
+.v0 { outline-width: revert-layer }
+.v1 { outline-width: var(--x) }
+.v2 { outline-width: calc(10px + 2%) }
+.v3 { outline-width: min(1px, 2em) }
+.v4 { outline-width: 0 }
+.v5 { outline-width: 10px }
+/* outline-width: invalid */
+.i0 { outline-width: 1 }
+.i1 { outline-width: 50% }
+.i2 { outline-width: 1px 2px }
+.i3 { outline-width: 10qq }
+.i4 { outline-width: calc(1px+2%) }
+.i5 { outline-width: 1px !imp }
+.i6 { outline-width: foo }
+</style></head><body><p>t</p></body></html>

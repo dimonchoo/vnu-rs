@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* column-rule: valid */
+.v0 { column-rule: revert-layer }
+.v1 { column-rule: var(--x) }
+.v2 { column-rule: calc(10px + 2%) }
+.v3 { column-rule: min(1px, 2em) }
+.v4 { column-rule: 1px dashed }
+.v5 { column-rule: 0 }
+/* column-rule: invalid */
+.i0 { column-rule: 1 }
+.i1 { column-rule: 50% }
+.i2 { column-rule: 1px 2px }
+.i3 { column-rule: a, b }
+.i4 { column-rule: 10qq }
+.i5 { column-rule: calc(1px+2%) }
+.i6 { column-rule: foo }
+</style></head><body><p>t</p></body></html>

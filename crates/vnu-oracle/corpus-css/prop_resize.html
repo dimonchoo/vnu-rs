@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* resize: valid */
+.v0 { resize: inherit }
+.v1 { resize: var(--x) }
+.v2 { resize: none }
+.v3 { resize: both }
+.v4 { resize: horizontal }
+.v5 { resize: vertical }
+/* resize: invalid */
+.i0 { resize: 0 }
+.i1 { resize: 1px 2px }
+.i2 { resize: 10qq }
+.i3 { resize: calc(1px+2%) }
+.i4 { resize: 1px !imp }
+.i5 { resize: calc(1px * 2px) }
+.i6 { resize: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* float-defer: valid */
+.v0 { float-defer: revert-layer }
+.v1 { float-defer: var(--x) }
+.v2 { float-defer: last }
+.v3 { float-defer: none }
+.v4 { float-defer: 0 }
+.v5 { float-defer: 1 }
+.v6 { float-defer: 2 }
+.v7 { float-defer: 100 }
+/* float-defer: invalid */
+.i0 { float-defer: 1.5 }
+.i1 { float-defer: 10px }
+.i2 { float-defer: 1px 2px }
+.i3 { float-defer: 10qq }
+.i4 { float-defer: calc(1px+2%) }
+.i5 { float-defer: 1px !imp }
+.i6 { float-defer: foo }
+</style></head><body><p>t</p></body></html>

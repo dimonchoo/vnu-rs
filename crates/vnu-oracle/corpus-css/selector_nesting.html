@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+.a { color: red; & .b { color: blue } }
+.a { &:hover { color: blue } }
+.a { & > .b { color: blue } }
+.a { .b & { color: blue } }
+.a { > .b { color: blue } }
+.a { + .b { color: blue } }
+.a { .b { color: blue } }
+.a { &.b { color: blue } }
+.a { & & { color: blue } }
+.a { color: red; .b { color: blue; .c { color: green } } }
+.a { @media screen { color: blue } }
+.a { &::before { content: "" } }
+.a { p { color: red } margin: 0 }
+& { color: red }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* overflow-block: valid */
+.v0 { overflow-block: unset }
+.v1 { overflow-block: var(--x) }
+.v2 { overflow-block: auto }
+/* overflow-block: invalid */
+.i0 { overflow-block: 0 }
+.i1 { overflow-block: 1px 2px }
+.i2 { overflow-block: 10qq }
+.i3 { overflow-block: calc(1px+2%) }
+.i4 { overflow-block: 1px !imp }
+.i5 { overflow-block: calc(1px * 2px) }
+.i6 { overflow-block: foo }
+</style></head><body><p>t</p></body></html>

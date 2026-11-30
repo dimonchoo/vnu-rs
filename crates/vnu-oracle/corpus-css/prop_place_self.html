@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* place-self: valid */
+.v0 { place-self: revert }
+.v1 { place-self: var(--x) }
+.v2 { place-self: auto }
+.v3 { place-self: normal }
+.v4 { place-self: center }
+/* place-self: invalid */
+.i0 { place-self: 0 }
+.i1 { place-self: inset 0 0 1px red }
+.i2 { place-self: 10qq }
+.i3 { place-self: calc(1px+2%) }
+.i4 { place-self: 1px !imp }
+.i5 { place-self: calc(1px * 2px) }
+.i6 { place-self: foo }
+</style></head><body><p>t</p></body></html>

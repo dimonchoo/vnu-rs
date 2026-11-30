@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+p { padding-top: env(safe-area-inset-top) } p { padding-top: env(safe-area-inset-top, 20px) }
+p { padding: env(titlebar-area-height) } p { padding: env(foo) } p { padding: env() }
+p { content: attr(data-x) } p { content: attr(data-x string) } p { width: attr(data-w px) }
+p { width: attr(data-w type(<length>), 0px) } p { content: attr() } p { content: attr(1) }
+p { color: var(--a) } p { color: var(--a, ) } p { color: var(--a, red, blue) } p { color: var(a) }
+p { color: var( --a ) } p { color: VAR(--a) } p { margin: var(--a)var(--b) }
+p { content: counter(c) } p { content: counters(c, ".") } p { content: counter(c, upper-roman) }
+p { content: counter() } p { content: counters(c) } p { content: target-counter(attr(href), page) }
+p { content: open-quote " " close-quote no-open-quote no-close-quote } p { content: leader(dotted) }
+p { content: string(title) } p { content: element(header) }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* inline-sizing: valid */
+.v0 { inline-sizing: revert-layer }
+.v1 { inline-sizing: var(--x) }
+.v2 { inline-sizing: normal }
+.v3 { inline-sizing: stretch }
+/* inline-sizing: invalid */
+.i0 { inline-sizing: 0 }
+.i1 { inline-sizing: 1px 2px }
+.i2 { inline-sizing: 10qq }
+.i3 { inline-sizing: calc(1px+2%) }
+.i4 { inline-sizing: 1px !imp }
+.i5 { inline-sizing: calc(1px * 2px) }
+.i6 { inline-sizing: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* widows: valid */
+.v0 { widows: revert }
+.v1 { widows: var(--x) }
+.v2 { widows: 1 }
+.v3 { widows: 2 }
+.v4 { widows: 100 }
+/* widows: invalid */
+.i0 { widows: 0 }
+.i1 { widows: 1.5 }
+.i2 { widows: 10px }
+.i3 { widows: 1px 2px }
+.i4 { widows: 10qq }
+.i5 { widows: calc(1px+2%) }
+.i6 { widows: foo }
+</style></head><body><p>t</p></body></html>

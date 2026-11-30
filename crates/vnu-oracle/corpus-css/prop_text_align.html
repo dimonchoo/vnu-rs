@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-align: valid */
+.v0 { text-align: revert }
+.v1 { text-align: var(--x) }
+.v2 { text-align: start }
+.v3 { text-align: end }
+.v4 { text-align: left }
+.v5 { text-align: right }
+.v6 { text-align: attr(data-x) }
+.v7 { text-align: center }
+/* text-align: invalid */
+.i0 { text-align: 0 }
+.i1 { text-align: 1px 2px }
+.i2 { text-align: 10qq }
+.i3 { text-align: calc(1px+2%) }
+.i4 { text-align: 1px !imp }
+.i5 { text-align: calc(1px * 2px) }
+.i6 { text-align: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* break-before: valid */
+.v0 { break-before: revert-layer }
+.v1 { break-before: var(--x) }
+.v2 { break-before: auto }
+.v3 { break-before: avoid }
+.v4 { break-before: avoid-page }
+.v5 { break-before: page }
+/* break-before: invalid */
+.i0 { break-before: 0 }
+.i1 { break-before: 1px 2px }
+.i2 { break-before: 10qq }
+.i3 { break-before: calc(1px+2%) }
+.i4 { break-before: 1px !imp }
+.i5 { break-before: calc(1px * 2px) }
+.i6 { break-before: foo }
+</style></head><body><p>t</p></body></html>

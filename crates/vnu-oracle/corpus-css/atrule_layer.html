@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@layer base, components, utilities;
+@layer base { p { color: red } }
+@layer components { @layer buttons { p { color: red } } }
+@layer { p { color: blue } }
+@layer components.buttons { p { margin: 0 } }
+@layer reset;
+@layer a b { p { color: red } }
+@layer 1x { p { color: red } }
+@layer a, { p { color: red } }
+@layer base { p { color: foo } }
+</style></head><body><p>t</p></body></html>

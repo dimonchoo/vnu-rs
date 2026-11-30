@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* scroll-margin-left: valid */
+.v0 { scroll-margin-left: revert }
+.v1 { scroll-margin-left: var(--x) }
+.v2 { scroll-margin-left: calc(10px + 2%) }
+.v3 { scroll-margin-left: min(1px, 2em) }
+.v4 { scroll-margin-left: 0 }
+.v5 { scroll-margin-left: 10px }
+/* scroll-margin-left: invalid */
+.i0 { scroll-margin-left: 1 }
+.i1 { scroll-margin-left: 50% }
+.i2 { scroll-margin-left: 1px 2px }
+.i3 { scroll-margin-left: 10qq }
+.i4 { scroll-margin-left: calc(1px+2%) }
+.i5 { scroll-margin-left: 1px !imp }
+.i6 { scroll-margin-left: foo }
+</style></head><body><p>t</p></body></html>

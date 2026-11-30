@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* grid-auto-rows: valid */
+.v0 { grid-auto-rows: revert-layer }
+.v1 { grid-auto-rows: var(--x) }
+.v2 { grid-auto-rows: min-content }
+.v3 { grid-auto-rows: max-content }
+.v4 { grid-auto-rows: auto }
+.v5 { grid-auto-rows: calc(10px + 2%) }
+.v6 { grid-auto-rows: min(1px, 2em) }
+.v7 { grid-auto-rows: 0 0 }
+.v8 { grid-auto-rows: 0 }
+/* grid-auto-rows: invalid */
+.i0 { grid-auto-rows: minmax }
+.i1 { grid-auto-rows: 1 }
+.i2 { grid-auto-rows: 10qq }
+.i3 { grid-auto-rows: 1px, 2px }
+.i4 { grid-auto-rows: calc(1px+2%) }
+.i5 { grid-auto-rows: 1px !imp }
+.i6 { grid-auto-rows: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* grid: valid */
+.v0 { grid: inherit }
+.v1 { grid: var(--x) }
+.v2 { grid: attr(data-x) }
+.v3 { grid: 1px 2px 3px 4px / 5px }
+.v4 { grid: none }
+.v5 { grid: "str" }
+/* grid: invalid */
+.i0 { grid: auto-flow }
+.i1 { grid: 0 }
+.i2 { grid: 12px/1.5 serif }
+.i3 { grid: "Foo", sans-serif }
+.i4 { grid: 10qq }
+.i5 { grid: calc(1px+2%) }
+.i6 { grid: foo }
+</style></head><body><p>t</p></body></html>

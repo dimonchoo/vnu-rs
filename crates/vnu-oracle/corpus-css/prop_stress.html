@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* stress: valid */
+.v0 { stress: unset }
+.v1 { stress: var(--x) }
+.v2 { stress: 0 }
+.v3 { stress: 1 }
+.v4 { stress: 1.5 }
+.v5 { stress: 2 }
+/* stress: invalid */
+.i0 { stress: deprecatedproperty }
+.i1 { stress: 1px 2px }
+.i2 { stress: 10qq }
+.i3 { stress: -1 }
+.i4 { stress: calc(1px+2%) }
+.i5 { stress: 1px !imp }
+.i6 { stress: foo }
+</style></head><body><p>t</p></body></html>

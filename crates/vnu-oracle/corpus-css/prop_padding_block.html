@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* padding-block: valid */
+.v0 { padding-block: inherit }
+.v1 { padding-block: var(--x) }
+.v2 { padding-block: calc(10px + 2%) }
+.v3 { padding-block: min(1px, 2em) }
+.v4 { padding-block: 0 0 }
+.v5 { padding-block: 0 }
+/* padding-block: invalid */
+.i0 { padding-block: 1 }
+.i1 { padding-block: 1s }
+.i2 { padding-block: 1px 2px 3px }
+.i3 { padding-block: 10qq }
+.i4 { padding-block: 1px, 2px }
+.i5 { padding-block: calc(1px+2%) }
+.i6 { padding-block: foo }
+</style></head><body><p>t</p></body></html>

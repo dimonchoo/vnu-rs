@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* counter-reset: valid */
+.v0 { counter-reset: inherit }
+.v1 { counter-reset: var(--x) }
+.v2 { counter-reset: a b }
+.v3 { counter-reset: red }
+.v4 { counter-reset: auto }
+.v5 { counter-reset: none }
+/* counter-reset: invalid */
+.i0 { counter-reset: 0 }
+.i1 { counter-reset: a, b }
+.i2 { counter-reset: 10qq }
+.i3 { counter-reset: calc(1px+2%) }
+.i4 { counter-reset: linear-gradient() }
+.i5 { counter-reset: 1px !imp }
+.i6 { counter-reset: 1px, 2px }
+</style></head><body><p>t</p></body></html>

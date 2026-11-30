@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* grid-auto-flow: valid */
+.v0 { grid-auto-flow: revert }
+.v1 { grid-auto-flow: var(--x) }
+.v2 { grid-auto-flow: dense }
+.v3 { grid-auto-flow: row }
+.v4 { grid-auto-flow: column }
+/* grid-auto-flow: invalid */
+.i0 { grid-auto-flow: 0 }
+.i1 { grid-auto-flow: 1px 2px 3px }
+.i2 { grid-auto-flow: 10qq }
+.i3 { grid-auto-flow: calc(1px+2%) }
+.i4 { grid-auto-flow: 1px !imp }
+.i5 { grid-auto-flow: calc(1px * 2px) }
+.i6 { grid-auto-flow: foo }
+</style></head><body><p>t</p></body></html>

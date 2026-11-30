@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@scope (.card) { img { border: 1px solid } }
+@scope (.card) to (.content) { p { color: red } }
+@scope { p { color: red } }
+@scope (.a, .b) to (.c) { :scope { color: red } }
+@scope (.card) { p { color: foo } }
+@scope (::bogus) { p { color: red } }
+@scope .card { p { color: red } }
+</style></head><body><p>t</p></body></html>

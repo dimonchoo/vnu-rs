@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* text-overflow: valid */
+.v0 { text-overflow: revert }
+.v1 { text-overflow: var(--x) }
+.v2 { text-overflow: clip }
+.v3 { text-overflow: ellipsis }
+/* text-overflow: invalid */
+.i0 { text-overflow: 0 }
+.i1 { text-overflow: 1px 2px }
+.i2 { text-overflow: 10qq }
+.i3 { text-overflow: calc(1px+2%) }
+.i4 { text-overflow: 1px !imp }
+.i5 { text-overflow: calc(1px * 2px) }
+.i6 { text-overflow: foo }
+</style></head><body><p>t</p></body></html>

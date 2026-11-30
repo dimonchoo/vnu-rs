@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+
+    c4d-masthead-container:not(:defined) {
+        min-height: 49px; /* Reserve space before it loads */
+        display: block !important; 
+        opacity: 0; /* Hide visually but keep space */
+        transition: opacity 0.3s ease-in-out;
+    }
+
+    .masthead.hasNavigation c4d-masthead-container:not(:defined) {
+        min-height: 102px;
+    }
+
+    @media (min-width: 1056px) {
+        .masthead.hasNavigation c4d-masthead-container:not(:defined) {
+            min-height: 114px;
+        }
+    }
+
+    c4d-masthead-container:defined {
+        transition: opacity 0.3s ease-in-out;
+        opacity: 1;
+    }
+
+    c4d-leadspace:not(:defined) {
+        display:none;
+    }
+
+    c4d-table-of-contents:not(:defined) {
+        display:none;
+    }
+
+    c4d-link-list:not(:defined) {
+        display:none;
+    }
+
+</style></head><body><p>t</p></body></html>

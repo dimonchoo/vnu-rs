@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+:root { --main-color: #06c }
+:root { --accent: { color: red } }
+:root { --empty: ; }
+:root { --spaces:   1px   2px  }
+:root { --Case: 1; --case: 2 }
+:root { --json: [1, 2, {"a": 3}] }
+:root { --str: "x" }
+:root { --calc: calc(1px + 2px) }
+p { color: var(--main-color) }
+p { color: var(--main-color, red) }
+p { color: var(--missing, var(--main-color, blue)) }
+p { margin: var(--a) var(--b) }
+p { margin: 1px var(--b) 3px }
+p { color: var(main-color) }
+p { color: var() }
+p { color: var(--a,) }
+p { width: calc(var(--w) * 2) }
+p { --x: 1 !important }
+p { -- : 1 }
+p { --: 1 }
+</style></head><body><p>t</p></body></html>

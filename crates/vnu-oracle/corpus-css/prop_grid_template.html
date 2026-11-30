@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* grid-template: valid */
+.v0 { grid-template: revert-layer }
+.v1 { grid-template: var(--x) }
+.v2 { grid-template: attr(data-x) }
+.v3 { grid-template: 1px 2px 3px 4px / 5px }
+.v4 { grid-template: none }
+.v5 { grid-template: "str" }
+/* grid-template: invalid */
+.i0 { grid-template: repeat }
+.i1 { grid-template: 1px 2px }
+.i2 { grid-template: 12px/1.5 serif }
+.i3 { grid-template: "Foo", sans-serif }
+.i4 { grid-template: 10qq }
+.i5 { grid-template: calc(1px+2%) }
+.i6 { grid-template: foo }
+</style></head><body><p>t</p></body></html>

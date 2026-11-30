@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* orphans: valid */
+.v0 { orphans: revert-layer }
+.v1 { orphans: var(--x) }
+.v2 { orphans: 1 }
+.v3 { orphans: 2 }
+.v4 { orphans: 100 }
+/* orphans: invalid */
+.i0 { orphans: 0 }
+.i1 { orphans: 1.5 }
+.i2 { orphans: 10px }
+.i3 { orphans: 1px 2px }
+.i4 { orphans: 10qq }
+.i5 { orphans: calc(1px+2%) }
+.i6 { orphans: foo }
+</style></head><body><p>t</p></body></html>

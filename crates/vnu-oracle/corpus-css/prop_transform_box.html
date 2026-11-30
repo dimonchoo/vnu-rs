@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* transform-box: valid */
+.v0 { transform-box: revert }
+.v1 { transform-box: var(--x) }
+.v2 { transform-box: content-box }
+.v3 { transform-box: border-box }
+.v4 { transform-box: fill-box }
+.v5 { transform-box: stroke-box }
+.v6 { transform-box: none }
+/* transform-box: invalid */
+.i0 { transform-box: 0 }
+.i1 { transform-box: 1px 2px }
+.i2 { transform-box: 10qq }
+.i3 { transform-box: calc(1px+2%) }
+.i4 { transform-box: 1px !imp }
+.i5 { transform-box: calc(1px * 2px) }
+.i6 { transform-box: foo }
+</style></head><body><p>t</p></body></html>

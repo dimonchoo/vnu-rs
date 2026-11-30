@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* position-try-fallbacks: valid */
+.v0 { position-try-fallbacks: inherit }
+.v1 { position-try-fallbacks: var(--x) }
+.v2 { position-try-fallbacks: flip-block }
+.v3 { position-try-fallbacks: flip-inline }
+.v4 { position-try-fallbacks: flip-start }
+.v5 { position-try-fallbacks: flip-x }
+.v6 { position-try-fallbacks: none }
+.v7 { position-try-fallbacks: center }
+/* position-try-fallbacks: invalid */
+.i0 { position-try-fallbacks: 0 }
+.i1 { position-try-fallbacks: 10qq }
+.i2 { position-try-fallbacks: calc(1px+2%) }
+.i3 { position-try-fallbacks: linear-gradient() }
+.i4 { position-try-fallbacks: 1px !imp }
+.i5 { position-try-fallbacks: calc(1px * 2px) }
+.i6 { position-try-fallbacks: foo }
+</style></head><body><p>t</p></body></html>

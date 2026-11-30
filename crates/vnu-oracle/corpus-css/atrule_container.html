@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+.card { container-type: inline-size; container-name: card }
+.card { container: card / inline-size }
+@container (min-width: 400px) { p { color: red } }
+@container card (min-width: 400px) { p { color: red } }
+@container (width > 30em) and (height > 10em) { p { color: red } }
+@container style(--responsive: true) { p { color: red } }
+@container not (width < 400px) { p { color: red } }
+@container card { p { color: red } }
+@container (min-width: foo) { p { color: red } }
+@container (orientation: portrait) { p { width: 50cqi } }
+@container scroll-state(stuck: top) { p { color: red } }
+@container (min-width: 400px) { p { color: foo } }
+</style></head><body><p>t</p></body></html>

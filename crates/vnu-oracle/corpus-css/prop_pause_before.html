@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* pause-before: valid */
+.v0 { pause-before: initial }
+.v1 { pause-before: var(--x) }
+.v2 { pause-before: 1s }
+.v3 { pause-before: none }
+.v4 { pause-before: 100ms }
+/* pause-before: invalid */
+.i0 { pause-before: 0 }
+.i1 { pause-before: 1px 2px }
+.i2 { pause-before: 10qq }
+.i3 { pause-before: calc(1px+2%) }
+.i4 { pause-before: 1px !imp }
+.i5 { pause-before: calc(1px * 2px) }
+.i6 { pause-before: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* marker: valid */
+.v0 { marker: revert }
+.v1 { marker: var(--x) }
+.v2 { marker: url(a.png) }
+.v3 { marker: none }
+/* marker: invalid */
+.i0 { marker: 0 }
+.i1 { marker: 1px 2px }
+.i2 { marker: 10qq }
+.i3 { marker: calc(1px+2%) }
+.i4 { marker: 1px !imp }
+.i5 { marker: calc(1px * 2px) }
+.i6 { marker: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+@import url("a.css");
+@import "b.css";
+@import url(c.css) screen;
+@import "d.css" print, screen;
+@import url("e.css") screen and (orientation: landscape);
+@import url("f.css") layer;
+@import url("g.css") layer(base);
+@import url("h.css") supports(display: grid) screen;
+@import url("i.css") layer(x) supports(not (display: grid));
+p { color: red }
+</style></head><body><p>t</p></body></html>

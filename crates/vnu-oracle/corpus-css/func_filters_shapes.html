@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+p { filter: blur(2px) } p { filter: brightness(1.5) contrast(200%) } p { filter: drop-shadow(1px 1px 2px red) }
+p { filter: grayscale(1) hue-rotate(90deg) invert(1) opacity(.5) saturate(2) sepia(1) } p { filter: none }
+p { backdrop-filter: blur(10px) } p { filter: blur(-1px) } p { filter: blur(2) } p { filter: hue-rotate(90px) }
+p { filter: foo(1) } p { filter: blur(1px), brightness(2) }
+p { clip-path: circle(50%) } p { clip-path: circle(50% at 0 0) } p { clip-path: ellipse(20px 30px at center) }
+p { clip-path: inset(10px round 5px) } p { clip-path: polygon(0 0, 100% 0, 50% 100%) } p { clip-path: polygon(evenodd, 0 0, 1px 1px, 2px 0) }
+p { clip-path: path("M0 0 L10 10") } p { clip-path: xywh(0 0 100% 100%) } p { clip-path: rect(0 10px 10px 0) }
+p { clip-path: shape(from 0 0, line to 10px 10px) } p { clip-path: circle(50%) border-box }
+p { clip-path: circle(-1px) } p { clip-path: polygon(0 0 0) } p { clip-path: inset() }
+p { shape-outside: circle(50%) margin-box } p { offset-path: path("M0 0 L10 10") } p { offset-path: ray(45deg closest-side) }
+</style></head><body><p>t</p></body></html>

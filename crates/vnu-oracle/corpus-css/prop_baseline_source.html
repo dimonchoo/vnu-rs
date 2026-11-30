@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* baseline-source: valid */
+.v0 { baseline-source: inherit }
+.v1 { baseline-source: var(--x) }
+.v2 { baseline-source: auto }
+.v3 { baseline-source: first }
+.v4 { baseline-source: last }
+/* baseline-source: invalid */
+.i0 { baseline-source: 0 }
+.i1 { baseline-source: 1px 2px }
+.i2 { baseline-source: 10qq }
+.i3 { baseline-source: calc(1px+2%) }
+.i4 { baseline-source: 1px !imp }
+.i5 { baseline-source: calc(1px * 2px) }
+.i6 { baseline-source: foo }
+</style></head><body><p>t</p></body></html>

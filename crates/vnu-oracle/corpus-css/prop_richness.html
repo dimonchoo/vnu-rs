@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* richness: valid */
+.v0 { richness: revert-layer }
+.v1 { richness: var(--x) }
+.v2 { richness: 0 }
+.v3 { richness: 1 }
+.v4 { richness: 1.5 }
+.v5 { richness: 2 }
+/* richness: invalid */
+.i0 { richness: deprecatedproperty }
+.i1 { richness: 1px 2px }
+.i2 { richness: 10qq }
+.i3 { richness: -1 }
+.i4 { richness: calc(1px+2%) }
+.i5 { richness: 1px !imp }
+.i6 { richness: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* image-resolution: valid */
+.v0 { image-resolution: revert-layer }
+.v1 { image-resolution: var(--x) }
+.v2 { image-resolution: from-image }
+/* image-resolution: invalid */
+.i0 { image-resolution: snap }
+.i1 { image-resolution: 0 }
+.i2 { image-resolution: 1px 2px 3px 4px }
+.i3 { image-resolution: a, b }
+.i4 { image-resolution: 10qq }
+.i5 { image-resolution: calc(1px+2%) }
+.i6 { image-resolution: foo }
+</style></head><body><p>t</p></body></html>

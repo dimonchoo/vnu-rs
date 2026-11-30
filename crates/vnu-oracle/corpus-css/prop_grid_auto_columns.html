@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* grid-auto-columns: valid */
+.v0 { grid-auto-columns: unset }
+.v1 { grid-auto-columns: var(--x) }
+.v2 { grid-auto-columns: calc(10px + 2%) }
+.v3 { grid-auto-columns: min(1px, 2em) }
+.v4 { grid-auto-columns: 0 0 }
+.v5 { grid-auto-columns: 0 }
+/* grid-auto-columns: invalid */
+.i0 { grid-auto-columns: 1 }
+.i1 { grid-auto-columns: 1s }
+.i2 { grid-auto-columns: 10qq }
+.i3 { grid-auto-columns: 1px, 2px }
+.i4 { grid-auto-columns: calc(1px+2%) }
+.i5 { grid-auto-columns: 1px !imp }
+.i6 { grid-auto-columns: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* hyphenate-limit-chars: valid */
+.v0 { hyphenate-limit-chars: initial }
+.v1 { hyphenate-limit-chars: var(--x) }
+.v2 { hyphenate-limit-chars: auto }
+.v3 { hyphenate-limit-chars: 1 1 auto }
+.v4 { hyphenate-limit-chars: 0 }
+.v5 { hyphenate-limit-chars: 1 }
+.v6 { hyphenate-limit-chars: 2 3 }
+/* hyphenate-limit-chars: invalid */
+.i0 { hyphenate-limit-chars: 1.5 }
+.i1 { hyphenate-limit-chars: 10px }
+.i2 { hyphenate-limit-chars: 1px 2px 3px 4px }
+.i3 { hyphenate-limit-chars: 10qq }
+.i4 { hyphenate-limit-chars: calc(1px+2%) }
+.i5 { hyphenate-limit-chars: rgb(1,2) }
+.i6 { hyphenate-limit-chars: foo }
+</style></head><body><p>t</p></body></html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title><style>
+/* marquee-speed: valid */
+.v0 { marquee-speed: inherit }
+.v1 { marquee-speed: var(--x) }
+.v2 { marquee-speed: slow }
+.v3 { marquee-speed: normal }
+.v4 { marquee-speed: fast }
+/* marquee-speed: invalid */
+.i0 { marquee-speed: 0 }
+.i1 { marquee-speed: 1px 2px }
+.i2 { marquee-speed: 10qq }
+.i3 { marquee-speed: calc(1px+2%) }
+.i4 { marquee-speed: 1px !imp }
+.i5 { marquee-speed: calc(1px * 2px) }
+.i6 { marquee-speed: foo }
+</style></head><body><p>t</p></body></html>
