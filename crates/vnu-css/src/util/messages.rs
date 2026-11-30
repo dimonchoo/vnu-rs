@@ -15,8 +15,7 @@ fn table() -> &'static HashMap<String, String> {
 fn load(text: &str) -> HashMap<String, String> {
     let mut map = HashMap::new();
     let mut logical = String::new();
-    let mut lines = text.lines();
-    while let Some(line) = lines.next() {
+    for line in text.lines() {
         let line = line.trim_start_matches([' ', '\t', '\u{c}']);
         if logical.is_empty() && (line.is_empty() || line.starts_with('#') || line.starts_with('!'))
         {
