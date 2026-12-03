@@ -1,0 +1,11 @@
+[package]
+name = "vnu-csp"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+description = "Port of the htmlunit-csp Content Security Policy parser and matcher used by the Nu HTML Checker"
+
+[dependencies]
+regex.workspace = true
+ring = "0.17"
+base64 = "0.22"
