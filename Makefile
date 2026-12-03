@@ -1,4 +1,4 @@
-.PHONY: all build check test parity fmt docker-build docker-run docker-stop audit-site oracle oracle-up oracle-down help fetch-upstream
+.PHONY: all build check test parity fmt docker-build docker-run docker-stop audit-site real-diff oracle oracle-up oracle-down help fetch-upstream
 
 CARGO ?= cargo
 UPSTREAM_TESTS ?= $(firstword $(wildcard $(VNU_UPSTREAM_TESTS) ../validator-upstream/tests ../../validator-upstream/tests ./validator-upstream/tests))
@@ -20,6 +20,7 @@ help:
 	@echo "  make docker-stop    - Stop and remove vnu-rs Docker container"
 	@echo "  make oracle         - Diff vnu-rs vs Java vnu on the corpus (make oracle-up first; :8899)"
 	@echo "  make audit-site     - Crawl and compare production pages against Java & Rust"
+	@echo "  make real-diff      - Validate stored real pages with Java & Rust, store diff in Postgres, write report"
 
 build:
 	$(CARGO) build --release
@@ -73,3 +74,6 @@ oracle:
 
 audit-site:
 	@SITEMAP_URL="$(SITEMAP)" python3 ./scripts/audit_site.py
+
+real-diff:
+	cd scripts/real_diff && uv run -q --with 'psycopg[binary]' python run.py && uv run -q --with 'psycopg[binary]' python report.py
