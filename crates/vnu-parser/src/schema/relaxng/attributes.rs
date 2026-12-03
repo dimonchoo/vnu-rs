@@ -3,6 +3,7 @@
 //! filters of the schema wrappers.
 
 use super::{MATHML_NS, SVG_NS, XHTML_NS};
+use crate::rules::aria::roles::VALID_ARIA_ATTRIBUTES;
 use crate::treebuilder::Ns;
 use vnu_core::VNuMessage;
 use vnu_relaxng::Attribute;
@@ -155,10 +156,12 @@ pub(super) fn permute_attributes(ns: Ns, name: &str, atts: &mut [Attribute<'_>])
 }
 
 /// The attribute filters of the schema wrappers, outermost first, with the
-/// messages the role filter reports itself.
+/// messages the role filter reports itself. `valueless` names the attributes
+/// written without a value.
 pub(super) fn filter_attributes(
     uri: &str,
     atts: &mut Vec<Attribute<'_>>,
+    valueless: &[String],
     line: usize,
     col: usize,
     out: &mut Vec<VNuMessage>,
@@ -178,8 +181,26 @@ pub(super) fn filter_attributes(
     if uri == XHTML_NS || uri == SVG_NS || uri == MATHML_NS {
         // AriaAttributeDroppingContentHandlerWrapper drops known aria-* attributes
         // whose value `== ""`. That compares references: only the interned "" of an
-        // attribute written without a value matches, never a parsed `=""`. The tree
-        // events do not say which form was used, so nothing is dropped here.
+        // attribute written without a value matches, never a parsed `=""`. Once one
+        // matches, Java tests that attribute again instead of the later ones, so it
+        // drops every known aria-* attribute after it too.
+        let known = |local: &str| {
+            VALID_ARIA_ATTRIBUTES.contains(&local)
+                || local == "aria-colindextext"
+                || local == "aria-rowindextext"
+        };
+        if let Some(first) = atts.iter().position(|a| {
+            a.namespace_uri.is_empty()
+                && a.value.is_empty()
+                && known(a.local_name)
+                && valueless.iter().any(|v| v == a.local_name)
+        }) {
+            let mut i = 0;
+            atts.retain(|a| {
+                i += 1;
+                i <= first || !known(a.local_name)
+            });
+        }
         // DataAttributeDroppingContentHandlerWrapper
         atts.retain(|a| {
             !(a.namespace_uri.is_empty()

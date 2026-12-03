@@ -25,12 +25,21 @@ impl StreamingValidator<'_> {
                 } => {
                     // Jing runs before the checkers on every event.
                     let schema_from = self.messages.len();
+                    // Only an empty aria-* value can be one written without a value.
+                    let valueless = if attrs
+                        .iter()
+                        .any(|(k, v)| v.is_empty() && k.starts_with("aria-"))
+                    {
+                        self.tags.valueless_attributes(start_line, start_col)
+                    } else {
+                        Vec::new()
+                    };
                     self.schema.start_element(
                         ns,
                         &name,
                         &attrs,
-                        start_line,
-                        start_col,
+                        &valueless,
+                        (start_line, start_col),
                         &mut self.messages,
                     );
                     let rules_from = self.messages.len();

@@ -63,8 +63,8 @@ impl SchemaValidator {
         ns: Ns,
         name: &str,
         attrs: &[(String, String)],
-        line: usize,
-        col: usize,
+        valueless: &[String],
+        (line, col): (usize, usize),
         out: &mut Vec<VNuMessage>,
     ) {
         self.flush_characters(out);
@@ -92,7 +92,7 @@ impl SchemaValidator {
             }
         }
         permute_attributes(ns, name, &mut atts);
-        filter_attributes(uri, &mut atts, line, col, out);
+        filter_attributes(uri, &mut atts, valueless, line, col, out);
         if let Some(v) = &mut self.validator {
             v.start_element(uri, name, &atts);
         }
@@ -173,7 +173,7 @@ mod tests {
         let mut out = Vec::new();
         for (kind, arg) in events {
             match *kind {
-                "start" => v.start_element(Ns::Html, arg, &[], 1, 1, &mut out),
+                "start" => v.start_element(Ns::Html, arg, &[], &[], (1, 1), &mut out),
                 "end" => v.end_element(Ns::Html, arg, 1, 1, &mut out),
                 _ => v.characters(arg, 1, 1),
             }

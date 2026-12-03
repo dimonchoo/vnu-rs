@@ -119,27 +119,6 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
                 continue;
             }
 
-            // Meta charset after 1024 bytes check
-            if i + 5 <= len && &bytes[i..i + 5] == b"<meta" {
-                let tag_end = bytes[i..]
-                    .iter()
-                    .position(|&c| c == b'>')
-                    .unwrap_or(len - i);
-                let tag_bytes = &bytes[i..i + tag_end];
-                if let Some(c_offset) = tag_bytes
-                    .windows(7)
-                    .position(|w| w.eq_ignore_ascii_case(b"charset"))
-                {
-                    if i + c_offset > 1024 {
-                        msgs.push(VNuMessage::error(
-                            "A “charset” attribute on a “meta” element found after the first 1024 bytes.".to_string(),
-                            1,
-                            1,
-                        ));
-                    }
-                }
-            }
-
             let advanced = tags::handle_tag_open(bytes, i, xhtml, line_index, msgs).max(1);
             if let Some(name) = raw_text_start_tag(bytes, i) {
                 // Script and style source is not markup. A "<" inside it is not a tag.

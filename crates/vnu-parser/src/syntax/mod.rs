@@ -3,6 +3,7 @@ pub mod comments;
 pub mod doctypes;
 pub mod eof;
 pub mod scanner;
+mod tag_report;
 pub mod tags;
 pub mod tracker;
 

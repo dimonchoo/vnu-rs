@@ -235,10 +235,26 @@ impl<'a> StreamingValidator<'a> {
         line: usize,
         col: usize,
     ) -> Option<TokenizerState> {
-        let byte_offset = self.line_index.line_offset(line);
+        let tag_end = self
+            .tags
+            .content_offset(line, col)
+            .unwrap_or_else(|| self.line_index.line_offset(line) + col);
         self.scan_policy
             .tracker
-            .on_start_tag(&name_str, &attrs, byte_offset);
+            .on_start_tag(&name_str, &attrs, tag_end);
+        // Java warns about a `src` or `href` written without a value.
+        if !self.scan_policy.tracker.needs_scan
+            && attrs
+                .iter()
+                .any(|(k, v)| v.is_empty() && (k == "src" || k == "href"))
+            && self
+                .tags
+                .valueless_attributes(line, col)
+                .iter()
+                .any(|k| k == "src" || k == "href")
+        {
+            self.scan_policy.tracker.needs_scan = true;
+        }
         if name_str.eq_ignore_ascii_case("script") || name_str.eq_ignore_ascii_case("style") {
             self.in_script_or_style = true;
         }
@@ -248,7 +264,7 @@ impl<'a> StreamingValidator<'a> {
             attrs: Rc::from(attrs),
             line,
             col,
-            byte_offset,
+            byte_offset: self.line_index.line_offset(line),
             content_offset: None,
         };
 

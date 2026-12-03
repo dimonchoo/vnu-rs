@@ -117,6 +117,16 @@ impl<'a> TagLocator<'a> {
         self.spans.get(&(line, col)).map(|span| span.end + 1)
     }
 
+    /// Lowercased names of the attributes of the start tag at (line, byte column)
+    /// that were written without a value.
+    pub fn valueless_attributes(&self, line: usize, col: usize) -> Vec<String> {
+        if !self.spans.contains_key(&(line, col)) {
+            return Vec::new();
+        }
+        let lt = self.line_index.line_offset(line) + col - 1;
+        crate::syntax::tags::valueless_attributes(self.source.as_bytes(), lt)
+    }
+
     /// Gives the messages that point at a start tag the tag's whole range, like
     /// Java's locator.
     pub fn range_messages(&self, messages: &mut [VNuMessage]) {

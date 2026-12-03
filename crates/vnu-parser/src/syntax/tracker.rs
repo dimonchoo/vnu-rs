@@ -23,7 +23,8 @@ impl SyntaxTracker {
     }
 
     #[inline]
-    pub fn on_start_tag(&mut self, name: &str, attrs: &[(String, String)], byte_offset: usize) {
+    /// `tag_end` is the byte offset just past the tag's `>`.
+    pub fn on_start_tag(&mut self, name: &str, attrs: &[(String, String)], tag_end: usize) {
         if self.needs_scan {
             return;
         }
@@ -46,7 +47,7 @@ impl SyntaxTracker {
         }
         if name.eq_ignore_ascii_case("meta")
             && attrs.iter().any(|(k, _)| k.eq_ignore_ascii_case("charset"))
-            && byte_offset > 1024
+            && tag_end > 1024
         {
             self.needs_scan = true;
         }
