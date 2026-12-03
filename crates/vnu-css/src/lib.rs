@@ -9,4 +9,4 @@ pub mod selectors;
 pub mod util;
 pub mod values;
 
-pub use parser::{CssError, check_style_attribute, check_style_sheet};
+pub use parser::{CssError, check_media_query, check_style_attribute, check_style_sheet};

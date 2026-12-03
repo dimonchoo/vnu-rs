@@ -1,6 +1,5 @@
 pub mod body_scope;
 pub mod css_validator;
-pub mod pseudo_elements;
 pub mod tokenizer;
 
 use self::body_scope::StyleSource;
@@ -18,6 +17,8 @@ pub struct StyleRule {
 struct StyleCapture {
     in_body: bool,
     in_template: bool,
+    /// Java checks the CSS of an HTML `style` only, not of an SVG one.
+    html: bool,
     line: usize,
     col: usize,
     /// Byte offset of the style text in the source, just past the start tag's `>`.
@@ -50,6 +51,11 @@ impl Rule for StyleRule {
 
         // Every element gets an end event, void ones included.
         self.parent_child_counts.push(0);
+
+        // Java `Assertions` checks the `style` attribute of HTML elements.
+        if let Some(style) = tag.get_attr("style").filter(|_| is_html_element(ctx, tag)) {
+            msgs.extend(CssValidator::validate_attribute(style, tag.line, tag.col));
+        }
 
         if name_lower == "style" {
             // 1. type attribute
@@ -145,6 +151,7 @@ impl Rule for StyleRule {
             self.current_style = Some(StyleCapture {
                 in_body,
                 in_template,
+                html: is_html_element(ctx, tag),
                 line: tag.line,
                 col: tag.col,
                 text_offset: tag.content_offset,
@@ -166,7 +173,7 @@ impl Rule for StyleRule {
         self.parent_child_counts.pop();
 
         if name.eq_ignore_ascii_case("style") {
-            if let Some(capture) = self.current_style.take() {
+            if let Some(capture) = self.current_style.take().filter(|c| c.html) {
                 // Offsets into the buffer hold in the source only while the two agree
                 // (html5ever turns CRLF into LF).
                 let mut origin = capture
@@ -221,4 +228,26 @@ impl Rule for StyleRule {
         }
         vec![]
     }
+}
+
+/// Whether `tag` is in the HTML namespace: not `svg` or `math`, nor inside one
+/// unless an HTML integration point comes between.
+fn is_html_element(ctx: &ValidationContext, tag: &ElementContext) -> bool {
+    let foreign =
+        |name: &str| name.eq_ignore_ascii_case("svg") || name.eq_ignore_ascii_case("math");
+    if foreign(&tag.name) {
+        return false;
+    }
+    for el in ctx.open_elements.iter().rev() {
+        if foreign(&el.name) {
+            return false;
+        }
+        if ["foreignObject", "desc", "title", "annotation-xml"]
+            .iter()
+            .any(|n| el.name.eq_ignore_ascii_case(n))
+        {
+            return true;
+        }
+    }
+    true
 }

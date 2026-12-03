@@ -44,8 +44,9 @@ pub fn check_style_sheet(text: &str) -> Vec<CssError> {
         Some(rest) => (rest, 1),
         None => (text, 0),
     };
-    let text = unescape::unescape(text);
-    let mut p = Parser::new(&text, "file://localhost/StyleElement");
+    // v.Nu builds `new StyleSheetParser(ac, true)`: the text counts as
+    // preprocessed, so no `UnescapeFilterReader` runs.
+    let mut p = Parser::new(text, "file://localhost/StyleElement");
     p.parse_style();
     p.errors
         .into_iter()
@@ -83,6 +84,48 @@ pub fn check_style_attribute(text: &str) -> Vec<CssError> {
             })
         })
         .collect()
+}
+
+/// `nu.validator.datatype.MediaQuery`: the message of the first error in
+/// `@media <text> {}`, `None` when the media query list is valid.
+pub fn check_media_query(text: &str) -> Option<String> {
+    // `new StyleSheetParser(ac)` leaves the text not preprocessed, so the
+    // `UnescapeFilterReader` runs.
+    let style = unescape::unescape(&format!("@media {text} {{}}"));
+    let mut p = Parser::new(&style, "file://localhost/StyleElement");
+    p.parse_style();
+    p.errors
+        .into_iter()
+        .find_map(|e| media_query_message(e.kind))
+}
+
+/// `MediaQuery.checkValid`: unlike `Assertions`, the message is not trimmed
+/// and always gets a full stop.
+fn media_query_message(kind: ErrKind) -> Option<String> {
+    let message = match kind {
+        ErrKind::Wrapped {
+            property,
+            unrecognize,
+            message,
+        } => {
+            let css = message.unwrap_or_else(|| {
+                if unrecognize {
+                    "Parse Error".to_string()
+                } else {
+                    String::new()
+                }
+            });
+            if css.is_empty() {
+                return None;
+            }
+            match property {
+                Some(p) => format!("\u{201c}{p}\u{201d}: {css}."),
+                None => format!("{css}."),
+            }
+        }
+        ErrKind::Direct(message) => message?,
+    };
+    (!message.is_empty()).then_some(message)
 }
 
 /// `Assertions`: the message of a `CssError`, `None` when v.Nu drops it.

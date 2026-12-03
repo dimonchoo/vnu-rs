@@ -1672,6 +1672,7 @@ dependencies = [
  "thiserror",
  "unicode-normalization",
  "vnu-core",
+ "vnu-css",
  "vnu-relaxng",
 ]
 

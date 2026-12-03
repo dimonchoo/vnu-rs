@@ -1,100 +1,14 @@
 use super::body_scope::{BodyStyleTracker, StyleSource};
-use super::pseudo_elements;
 use crate::context::LineIndex;
-use crate::quotes::quoted_parts;
 use vnu_core::VNuMessage;
-
-struct CssDiagnosticPattern {
-    needle: &'static str,
-    message: &'static str,
-}
-
-const CSS_SYNTAX_PATTERNS: &[CssDiagnosticPattern] = &[
-    CssDiagnosticPattern {
-        needle: "colr:",
-        message: "CSS: “colr”: Property “colr” doesn't exist.",
-    },
-    CssDiagnosticPattern {
-        needle: "colr :",
-        message: "CSS: “colr”: Property “colr” doesn't exist.",
-    },
-    CssDiagnosticPattern {
-        needle: "align-items: anchor-center",
-        message: "CSS: “align-items”: “anchor-center” is not a “align-items” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "align-items:anchor-center",
-        message: "CSS: “align-items”: “anchor-center” is not a “align-items” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "anchor-name: a",
-        message: "CSS: “anchor-name”: “a” is not a “anchor-name” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "anchor-name:a",
-        message: "CSS: “anchor-name”: “a” is not a “anchor-name” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "anchor-scope: all,",
-        message: "CSS: “anchor-scope”: “all” is not a “anchor-scope” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "anchor-scope:all,",
-        message: "CSS: “anchor-scope”: “all” is not a “anchor-scope” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "anchor-size(bottom",
-        message: "CSS: “width”: “bottom” is not a “anchor-size()” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "anchor-size(--a bottom",
-        message: "CSS: “width”: “bottom” is not a “anchor-size()” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "position-anchor: --a, --b",
-        message: "CSS: “position-anchor”: Too many values or values are not recognized.",
-    },
-    CssDiagnosticPattern {
-        needle: "position-anchor: --a --b",
-        message: "CSS: “position-anchor”: Too many values or values are not recognized.",
-    },
-    CssDiagnosticPattern {
-        needle: "position-area: left block-start",
-        message: "CSS: “position-area”: “block-start” is not a “position-area” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "position-area: left right",
-        message: "CSS: “position-area”: “right” is not a “position-area” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "position-try-fallbacks: top flip-x",
-        message: "CSS: “position-try-fallbacks”: “flip-x” is not a “position-try-fallbacks” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "position-try-fallbacks: flip-x flip-x",
-        message: "CSS: “position-try-fallbacks”: “flip-x” is not a “position-try-fallbacks” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "position-try: most-width;",
-        message: "CSS: “position-try”: “most-width” is not a “position-try” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "position-visibility: always ",
-        message: "CSS: “position-visibility”: “always” is not a “position-visibility” value.",
-    },
-    CssDiagnosticPattern {
-        needle: "!important color:",
-        message: "CSS: Parse Error.",
-    },
-    CssDiagnosticPattern {
-        needle: "!important background:",
-        message: "CSS: Parse Error.",
-    },
-];
+use vnu_css::CssError;
 
 pub struct CssValidator;
 
 impl CssValidator {
+    /// Java `Assertions.endElement` for `style`: the body placement problems
+    /// (`reportBodyStyleProblems`), then the CSS validator's errors.
+    /// `line` and `col` are the locator of the `style` start tag.
     pub fn validate(
         text: &str,
         in_body: bool,
@@ -104,222 +18,76 @@ impl CssValidator {
         origin: Option<&mut StyleSource>,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
-        let trimmed = text.trim();
-
-        if trimmed.is_empty() {
+        if text.trim().is_empty() {
             return msgs;
         }
-
-        if Self::validate_root_syntax(text, trimmed, line, col, &mut msgs) {
-            return msgs;
-        }
-
         if in_body && !in_template {
             let problems = BodyStyleTracker::check(text);
             msgs.extend(BodyStyleTracker::to_messages(problems, line, col, origin));
         }
-
-        Self::validate_pattern_table(text, line, col, &mut msgs);
-        for error in pseudo_elements::check(text) {
-            msgs.push(VNuMessage::error(error, line, col));
+        let contents = text.strip_prefix('\u{feff}').unwrap_or(text);
+        let line_offset = u32::from(contents.starts_with('\n'));
+        for error in vnu_css::check_style_sheet(text) {
+            msgs.push(style_element_message(error, line_offset, line, col));
         }
-        Self::validate_anchor_and_position(text, line, col, &mut msgs);
-        Self::validate_at_rule_contexts(text, line, col, &mut msgs);
-
         msgs
     }
 
-    fn validate_root_syntax(
-        text: &str,
-        trimmed: &str,
-        line: usize,
-        col: usize,
-        msgs: &mut Vec<VNuMessage>,
-    ) -> bool {
-        if trimmed.starts_with('{') {
-            msgs.push(VNuMessage::error("CSS: Parse Error.", line, col));
-            return true;
-        }
-
-        if let Some(pos) = text.find("@charset") {
-            let before = &text[..pos];
-            if before
-                .chars()
-                .any(|c| !c.is_ascii_whitespace() && c != '<' && c != '!' && c != '-')
-                || before.contains('{')
-                || before.contains('}')
-            {
-                msgs.push(VNuMessage::error(
-                    "CSS: The @charset rule may only occur at the start of the style sheet. Please check that there are no spaces before it.",
-                    line,
-                    col,
-                ));
-            }
-        }
-
-        false
+    /// Java `Assertions` for a `style` attribute: each error at the element.
+    pub fn validate_attribute(text: &str, line: usize, col: usize) -> Vec<VNuMessage> {
+        vnu_css::check_style_attribute(text)
+            .into_iter()
+            .map(|error| VNuMessage::error(error.message, line, col))
+            .collect()
     }
 
-    fn validate_pattern_table(text: &str, line: usize, col: usize, msgs: &mut Vec<VNuMessage>) {
-        for entry in CSS_SYNTAX_PATTERNS {
-            if text.contains(entry.needle) {
-                msgs.push(VNuMessage::error(entry.message, line, col));
-            }
-        }
-    }
-
-    fn validate_anchor_and_position(
-        text: &str,
-        line: usize,
-        col: usize,
-        msgs: &mut Vec<VNuMessage>,
-    ) {
-        if text.contains("top: anchor(") && text.contains("red") {
-            msgs.push(VNuMessage::error(
-                "CSS: “top”: “red” is not a “anchor()” value.",
-                line,
-                col,
-            ));
-        }
-
-        if text.contains("top: anchor()")
-            || (text.contains("top: anchor(") && text.contains("--a)"))
-        {
-            msgs.push(VNuMessage::error(
-                "CSS: “top”: Too many values or values are not recognized.",
-                line,
-                col,
-            ));
-        }
-
-        if text.contains("position-area: right") && text.contains("span-right") {
-            msgs.push(VNuMessage::error(
-                "CSS: “position-area”: “right” is not a “position-area” value.",
-                line,
-                col,
-            ));
-        }
-
-        if text.contains("@position-try") && text.contains("color:") {
-            msgs.push(VNuMessage::error(
-                "CSS: “color”: Property “color” doesn't exist in “CSS Level 3 + SVG” but exists in “[css1, css2, css21, css3]”.",
-                line,
-                col,
-            ));
-        }
-
-        if text.contains("@position-try foo")
-            || text.contains("@position-try x")
-            || (text.contains("@position-try") && !text.contains("--"))
-        {
-            msgs.push(VNuMessage::error("CSS: Parse Error.", line, col));
-        }
-    }
-
-    fn validate_at_rule_contexts(text: &str, line: usize, col: usize, msgs: &mut Vec<VNuMessage>) {
-        if let Some(ff_pos) = text.find("@font-face") {
-            if let Some(brace_start) = text[ff_pos..].find('{') {
-                let inside = if let Some(brace_end) = text[ff_pos + brace_start..].find('}') {
-                    &text[ff_pos + brace_start..ff_pos + brace_start + brace_end]
-                } else {
-                    &text[ff_pos + brace_start..]
+    /// A CSS document: v.Nu wraps it in `<style>\n` .. `\n</style>` and
+    /// reports the errors at their CSS positions, without the `CSS: ` prefix.
+    pub fn validate_stylesheet(text: &str, _lines: &LineIndex) -> Vec<VNuMessage> {
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+        vnu_css::check_style_sheet(&format!("\n{text}\n"))
+            .into_iter()
+            .map(|error| {
+                // The wrapper's newline is line 1 of the style text.
+                let first_line = error.begin_line.saturating_sub(1) as usize;
+                let last_line = error.end_line.saturating_sub(1) as usize;
+                let message = match error.message.strip_prefix("CSS: ") {
+                    Some(rest) => rest.to_string(),
+                    None => error.message.clone(),
                 };
-                if inside.contains("@media") {
-                    msgs.push(VNuMessage::error("CSS: Parse Error.", line, col));
-                } else if inside.contains("p {") && !inside.contains("@scope") {
-                    msgs.push(VNuMessage::error("CSS: “p”: Parse Error.", line, col));
-                }
-            }
-        }
-
-        if (text.contains("@keyframes") || text.contains("@page"))
-            && text.contains("p {")
-            && !text.contains("@scope")
-        {
-            msgs.push(VNuMessage::error("CSS: “p”: Parse Error.", line, col));
-        }
-    }
-
-    pub fn validate_stylesheet(text: &str, lines: &LineIndex) -> Vec<VNuMessage> {
-        let mut msgs = Self::validate(text, false, false, 1, 1, None);
-        place_stylesheet_spans(text, lines, &mut msgs);
-        msgs
+                let mut msg = VNuMessage::error(message, last_line, error.end_column as usize);
+                place_first(&mut msg, &error, first_line, error.begin_column as usize);
+                msg
+            })
+            .collect()
     }
 }
 
-fn place_stylesheet_spans(text: &str, lines: &LineIndex, msgs: &mut [VNuMessage]) {
-    let mut used: Vec<std::ops::Range<usize>> = Vec::new();
-    for msg in msgs {
-        let Some((start, end)) = find_cause(text, &msg.message, &used) else {
-            continue;
-        };
-        used.push(start..end);
-        let loc = lines.location(start);
-        let last = loc.col + end.saturating_sub(start).saturating_sub(1);
-        msg.first_line = Some(loc.line);
-        msg.last_line = Some(loc.line);
-        msg.first_column = Some(loc.col);
-        msg.last_column = Some(last.max(loc.col));
-    }
+/// `Assertions.endElement`: lines count from the `style` start tag; columns
+/// on the line of that tag get its column added, as long as the text does not
+/// start with a newline. Java decides that from the begin line and applies
+/// the offset to both ends.
+fn style_element_message(error: CssError, line_offset: u32, line: usize, col: usize) -> VNuMessage {
+    let column_offset = if line_offset == 0 && error.begin_line == 1 {
+        col
+    } else {
+        0
+    };
+    let first_line = line + error.begin_line as usize - 1;
+    let last_line = line + error.end_line as usize - 1;
+    let last_column = error.end_column as usize + column_offset;
+    let first_column = error.begin_column as usize + column_offset;
+    let mut msg = VNuMessage::error(error.message.clone(), last_line, last_column);
+    place_first(&mut msg, &error, first_line, first_column);
+    msg
 }
 
-fn find_cause(
-    text: &str,
-    message: &str,
-    used: &[std::ops::Range<usize>],
-) -> Option<(usize, usize)> {
-    if message.contains("“p”: Parse Error") {
-        return find_unused(text, "p {", used).map(|start| (start, start + 3));
-    }
-    if message == "CSS: Parse Error." {
-        for needle in [
-            "!important color:",
-            "!important background:",
-            "@position-try foo",
-            "@position-try x",
-            "@position-try",
-            "@media",
-            "{",
-        ] {
-            if let Some(start) = find_unused(text, needle, used) {
-                let len = if needle == "{" { 1 } else { needle.len() };
-                return Some((start, start + len));
-            }
-        }
-    }
-    if message.contains("@charset") {
-        return find_unused(text, "@charset", used).map(|start| (start, start + "@charset".len()));
-    }
-    let mut parts = quoted_parts(message);
-    parts.sort_by_key(|part| std::cmp::Reverse(part.len()));
-    for part in parts {
-        if part.is_empty() {
-            continue;
-        }
-        if let Some(start) = find_unused(text, part, used) {
-            return Some((start, start + part.len()));
-        }
-    }
-    None
-}
-
-fn find_unused(text: &str, needle: &str, used: &[std::ops::Range<usize>]) -> Option<usize> {
-    let mut from = 0;
-    while let Some(rel) = text[from..].find(needle) {
-        let start = from + rel;
-        let end = start + needle.len();
-        let overlaps = used
-            .iter()
-            .any(|range| start < range.end && end > range.start);
-        if !overlaps {
-            return Some(start);
-        }
-        from = start + 1;
-        if from > text.len() {
-            break;
-        }
-    }
-    None
+/// `MessageEmitterAdapter.errorWithStart`: a range, or only a last position
+/// when the error starts where it ends.
+fn place_first(msg: &mut VNuMessage, error: &CssError, first_line: usize, first_column: usize) {
+    let exact = error.begin_line == error.end_line && error.begin_column == error.end_column;
+    msg.first_line = Some(first_line);
+    msg.first_column = (!exact).then_some(first_column);
 }
 
 #[cfg(test)]
@@ -336,8 +104,11 @@ mod stylesheet_tests {
             .iter()
             .find(|msg| msg.message.contains("Property “colr”"))
             .expect("colr diagnostic");
+        // The oracle: `"lastLine":2,"lastColumn":16,"firstColumn":14`, no prefix.
+        assert_eq!(msg.message, "“colr”: Property “colr” doesn't exist.");
         assert_eq!(msg.last_line, Some(2));
-        assert_eq!(msg.first_column, Some(8));
+        assert_eq!(msg.first_column, Some(14));
+        assert_eq!(msg.last_column, Some(16));
     }
 
     #[test]
@@ -346,5 +117,15 @@ mod stylesheet_tests {
         let lines = LineIndex::new(css);
         let msgs = CssValidator::validate_stylesheet(css, &lines);
         assert!(msgs.is_empty(), "{msgs:?}");
+    }
+
+    #[test]
+    fn style_element_columns_follow_the_start_tag() {
+        let msgs = CssValidator::validate("a{x:1}", false, false, 1, 52, None);
+        assert_eq!(msgs.len(), 1, "{msgs:?}");
+        // The oracle, after `<style>` at column 52: `"lastLine":1,"lastColumn":57`.
+        assert_eq!(msgs[0].last_line, Some(1));
+        assert_eq!(msgs[0].last_column, Some(57));
+        assert_eq!(msgs[0].first_column, None);
     }
 }
