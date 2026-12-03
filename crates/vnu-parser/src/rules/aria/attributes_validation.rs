@@ -1,5 +1,6 @@
-use super::implicit_role::{is_html_element, is_html_position};
+use super::implicit_role::{is_html_ancestor, is_html_element, is_html_position};
 use super::naming::is_prohibited_from_being_named;
+use super::redundant::element_implicit_role;
 use super::roles::{PROHIBITED_INTERACTIVE_ANCESTOR_ROLES, VALID_ARIA_ATTRIBUTES};
 use crate::context::{ElementContext, ValidationContext};
 use vnu_core::VNuMessage;
@@ -10,19 +11,36 @@ pub fn validate_descendant_constraints(
     msgs: &mut Vec<VNuMessage>,
 ) {
     validate_owned_children(ctx, tag, msgs);
-    if let Some(parent) = ctx.parent() {
-        if parent.has_attr_val("role", "list") && tag.has_attr_val("role", "group") {
-            msgs.push(VNuMessage::error(
-                "An element with “role=group” must not be a child of an element with “role=list”.",
-                tag.line,
-                tag.col,
-            ));
-        }
+    let is_group = is_html_element(ctx, tag)
+        && role_tokens(tag).is_some_and(|roles| roles.iter().any(|r| r == "group"));
+    if is_group && nearest_role_is_list(&ctx.open_elements) {
+        msgs.push(VNuMessage::error(
+            "An element with “role=group” must not be a child of an element with “role=list”.",
+            tag.line,
+            tag.col,
+        ));
     }
 }
 
+/// Java: the nearest ancestor with an explicit or implicit role has role `list`.
+/// Ancestors with neither (and non-HTML ones) are transparent.
+fn nearest_role_is_list(open: &[ElementContext]) -> bool {
+    for i in (0..open.len()).rev() {
+        if !is_html_ancestor(open, i) {
+            continue;
+        }
+        if let Some(roles) = role_tokens(&open[i]) {
+            return roles.iter().any(|r| r == "list");
+        }
+        if let Some(role) = element_implicit_role(&open[i].name) {
+            return role == "list";
+        }
+    }
+    false
+}
+
 /// Java's role tokens: the `role` value trimmed, lowercased and split on whitespace.
-fn role_tokens(tag: &ElementContext) -> Option<Vec<String>> {
+pub(super) fn role_tokens(tag: &ElementContext) -> Option<Vec<String>> {
     tag.get_attr("role").map(|role| {
         role.split_ascii_whitespace()
             .map(str::to_ascii_lowercase)
@@ -190,22 +208,6 @@ pub fn validate_attributes(tag: &ElementContext, elem_name: &str, msgs: &mut Vec
         }
     }
 
-    if tag.has_attr("aria-disabled") && tag.has_attr("disabled") {
-        msgs.push(VNuMessage::warning(
-            "Attribute “aria-disabled” is unnecessary for elements that have attribute “disabled”.",
-            tag.line,
-            tag.col,
-        ));
-    }
-
-    if tag.has_attr("aria-hidden") && tag.has_attr("hidden") {
-        msgs.push(VNuMessage::warning(
-            "Attribute “aria-hidden” is unnecessary for elements that have attribute “hidden”.",
-            tag.line,
-            tag.col,
-        ));
-    }
-
     if elem_name.eq_ignore_ascii_case("a")
         && tag.has_attr("href")
         && tag.has_attr_val("aria-disabled", "true")
@@ -248,14 +250,6 @@ pub fn validate_attributes(tag: &ElementContext, elem_name: &str, msgs: &mut Vec
                 tag.col,
             ));
         }
-    }
-
-    if tag.has_attr_val("aria-hidden", "true") && tag.has_attr_val("hidden", "until-found") {
-        msgs.push(VNuMessage::error(
-            "Attribute “aria-hidden” with value “true” must not be specified on elements with “hidden” attribute value “until-found”. This combination prevents content from being accessible to assistive technology when revealed through search.",
-            tag.line,
-            tag.col,
-        ));
     }
 
     if tag.has_attr("aria-checked") {

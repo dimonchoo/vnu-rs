@@ -77,6 +77,11 @@ fn lookup(map: &[(&str, &'static str)], key: &str) -> Option<&'static str> {
     map.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
 }
 
+/// Java `ELEMENTS_WITH_IMPLICIT_ROLE.get(name)`.
+pub(super) fn element_implicit_role(name: &str) -> Option<&'static str> {
+    lookup(ELEMENTS_WITH_IMPLICIT_ROLE, name)
+}
+
 /// Java `Assertions.startElement`: the "role is unnecessary" chain, which
 /// compares the whole `role` value, case-sensitively.
 pub fn validate_unnecessary_role(

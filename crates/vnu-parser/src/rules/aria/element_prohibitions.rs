@@ -1,8 +1,7 @@
-use crate::context::{ElementContext, ValidationContext};
+use crate::context::ElementContext;
 use vnu_core::VNuMessage;
 
 pub fn validate_element_prohibitions(
-    ctx: &ValidationContext,
     tag: &ElementContext,
     elem_name: &str,
     roles: &[&str],
@@ -205,18 +204,6 @@ pub fn validate_element_prohibitions(
     // Summary for parent details
     if elem_name.eq_ignore_ascii_case("summary") {
         let role = tag.get_attr("role").unwrap_or("");
-        if tag.has_attr("role")
-            && ctx
-                .parent()
-                .map(|p| p.name.eq_ignore_ascii_case("details"))
-                .unwrap_or(false)
-        {
-            msgs.push(VNuMessage::error(
-                "The “role” attribute must not be used on any “summary” element that is a summary for its parent “details” element.",
-                tag.line,
-                tag.col,
-            ));
-        }
         if role.is_empty() {
             if tag.has_attr("aria-expanded") {
                 msgs.push(VNuMessage::error(

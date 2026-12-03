@@ -5,8 +5,6 @@ use vnu_core::VNuMessage;
 pub struct AriaMiscState {
     pub visible_main_count: usize,
     pub visible_role_main_count: usize,
-    pub tab_count: usize,
-    pub tabpanel_count: usize,
 }
 
 pub fn validate_landmarks_and_counts(
@@ -43,16 +41,6 @@ pub fn validate_landmarks_and_counts(
         }
         state.visible_main_count += 1;
         state.visible_role_main_count += 1;
-    }
-
-    // Tab and tabpanel tracking
-    if roles.iter().any(|&r| r.eq_ignore_ascii_case("tab"))
-        && tag.has_attr_val("aria-selected", "true")
-    {
-        state.tab_count += 1;
-    }
-    if roles.iter().any(|&r| r.eq_ignore_ascii_case("tabpanel")) {
-        state.tabpanel_count += 1;
     }
 }
 

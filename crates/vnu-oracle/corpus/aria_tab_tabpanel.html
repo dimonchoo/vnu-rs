@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><title>t</title></head><body>
+<div role="tablist">
+<button id="t0" role="tab" aria-selected="true">A</button>
+<button id="t1" role="tab">B</button>
+<button id="t2" role="tab" aria-selected="TRUE" aria-controls="nope">C</button>
+<button id="t3" role="tab" aria-selected="true" aria-controls="p3">D</button>
+</div>
+<div role="tabpanel" aria-labelledby="t0">a</div>
+<div role="tabpanel" aria-labelledby="t1">b</div>
+<div id="p3" role="tabpanel">d</div>
+<div role="tablist">
+<button role="tab" aria-selected="true">E</button>
+<button role="tab" aria-selected="true">F</button>
+</div>
+</body></html>

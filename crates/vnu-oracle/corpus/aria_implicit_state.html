@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>implicit state</title></head>
+<body>
+<form>
+<input name="a" required aria-required="true">
+<input name="b" required aria-required="false">
+<input name="c" required="" aria-required="">
+<input name="d" required aria-required="maybe">
+<input name="e" readonly aria-readonly="true" disabled aria-disabled="false">
+<textarea name="f" aria-disabled="yes" disabled="disabled"></textarea>
+</form>
+<div hidden aria-hidden="true">g</div>
+<div hidden="until-found" aria-hidden="true">h</div>
+<div hidden="until-found" aria-hidden="false">i</div>
+<table><tr><td colspan="2" aria-colspan="3">j</td><td rowspan="1" aria-rowspan="1">k</td></tr></table>
+</body>
+</html>

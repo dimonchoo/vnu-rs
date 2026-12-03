@@ -5,6 +5,7 @@ pub mod deprecated_attributes;
 pub mod element_prohibitions;
 pub mod id_roles;
 pub mod implicit_role;
+pub mod implicit_state;
 pub mod landmarks;
 pub mod menu_children;
 pub mod misc_patterns;
@@ -15,21 +16,26 @@ pub mod prohibited;
 pub mod redundant;
 pub mod roles;
 pub mod roles_validation;
+pub mod summary;
+pub mod tabs;
 
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use activedescendant::ActiveDescendantState;
 use attributes_validation::{
-    validate_attributes, validate_descendant_constraints, validate_interactive_ancestor_roles,
-    validate_naming_rules,
+    role_tokens, validate_attributes, validate_descendant_constraints,
+    validate_interactive_ancestor_roles, validate_naming_rules,
 };
 use deprecated_attributes::validate_deprecated_attributes;
 use id_roles::AriaIdState;
 use implicit_role::is_html_element;
+use implicit_state::validate_implicit_state;
 use menu_children::MenuChildState;
 use misc_patterns::{AriaMiscState, validate_misc_aria_patterns};
 use owners::AriaOwnerState;
 use roles_validation::validate_roles;
+use summary::{SummaryState, validate_details_summary};
+use tabs::TabState;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -40,6 +46,8 @@ pub struct AriaRule {
     menu_state: MenuChildState,
     id_state: AriaIdState,
     active_descendant_state: ActiveDescendantState,
+    tab_state: TabState,
+    summary_state: SummaryState,
 }
 
 impl Rule for AriaRule {
@@ -58,6 +66,8 @@ impl Rule for AriaRule {
         self.menu_state = MenuChildState::default();
         self.id_state = AriaIdState::default();
         self.active_descendant_state = ActiveDescendantState::default();
+        self.tab_state = TabState::default();
+        self.summary_state = SummaryState::default();
     }
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
@@ -83,6 +93,12 @@ impl Rule for AriaRule {
         let is_html = is_html_element(ctx, tag);
         if is_html {
             validate_deprecated_attributes(ctx, tag, &mut msgs);
+            validate_implicit_state(tag, &mut msgs);
+            self.tab_state
+                .on_start_tag(tag, &role_tokens(tag).unwrap_or_default());
+            if self.summary_state.is_details_summary(ctx, tag) {
+                validate_details_summary(tag, &mut msgs);
+            }
         }
         self.owner_state.on_start_tag(ctx, tag, is_html, &mut msgs);
         self.menu_state.on_start_tag(ctx, tag, is_html, &mut msgs);
@@ -123,13 +139,7 @@ impl Rule for AriaRule {
         self.active_descendant_state
             .on_finish(&self.id_state, &mut msgs);
         self.owner_state.on_finish(&mut msgs);
-        if self.misc_state.tab_count > 0 && self.misc_state.tabpanel_count == 0 {
-            msgs.push(VNuMessage::error(
-                "Every active “role=tab” element must have a corresponding “role=tabpanel” element.",
-                1,
-                1,
-            ));
-        }
+        self.tab_state.on_finish(&mut msgs);
         msgs
     }
 }
