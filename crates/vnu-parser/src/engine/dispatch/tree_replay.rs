@@ -56,6 +56,9 @@ impl StreamingValidator<'_> {
                         }
                     }
                     drop_duplicates(&mut self.messages, schema_from, rules_from);
+                    if self.schema.is_suppressing() {
+                        drop_suppressed_child_errors(&mut self.messages, rules_from);
+                    }
                     self.ctx.open_elements.push(elem);
                 }
                 TreeEvent::Pop { ns, name } => {
@@ -79,6 +82,19 @@ impl StreamingValidator<'_> {
         }
         self.tree_events = events;
     }
+}
+
+/// Drops the rules' "not allowed as child" errors (`messages[rules_from..]`) inside
+/// a subtree the schema suppresses. Java reports them from the schema only, and Jing
+/// reports nothing more below an element that was not allowed.
+fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules_from: usize) {
+    let mut index = 0;
+    messages.retain(|m| {
+        index += 1;
+        index <= rules_from
+            || !(m.message.starts_with("Element “")
+                && m.message.contains("” not allowed as child of “"))
+    });
 }
 
 /// Drops the rule messages of one event (`messages[rules_from..]`) that repeat a

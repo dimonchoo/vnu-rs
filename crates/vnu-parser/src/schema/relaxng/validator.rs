@@ -99,6 +99,11 @@ impl SchemaValidator {
         self.report(line, col, out);
     }
 
+    /// Whether the schema reports nothing in the current element's subtree.
+    pub fn is_suppressing(&self) -> bool {
+        self.validator.as_ref().is_some_and(|v| v.is_suppressing())
+    }
+
     pub fn end_element(
         &mut self,
         ns: Ns,

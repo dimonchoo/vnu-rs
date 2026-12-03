@@ -140,6 +140,12 @@ impl PatternValidator {
         v
     }
 
+    /// Whether Jing reports nothing in the current subtree: an element in it was not
+    /// allowed where it appeared.
+    pub fn is_suppressing(&self) -> bool {
+        self.suppress_depth > 0
+    }
+
     /// `reset()`.
     pub fn reset(&mut self) {
         self.builder
