@@ -7,6 +7,7 @@ members = [
     "crates/vnu-cli",
     "crates/vnu-css",
     "crates/vnu-csp",
+    "crates/vnu-langdetect",
 ]
 resolver = "2"
 

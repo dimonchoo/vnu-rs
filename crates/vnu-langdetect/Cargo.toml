@@ -1,0 +1,12 @@
+[package]
+name = "vnu-langdetect"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0 AND MIT"
+description = "Port of the Cybozu langdetect library as used by the Nu HTML Checker"
+
+[dependencies]
+regex.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true

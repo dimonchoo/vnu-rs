@@ -54,7 +54,7 @@ pub fn default_rules() -> Vec<Box<dyn Rule>> {
 }
 
 pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
-    let mut rules: Vec<Box<dyn Rule>> = vec![Box::new(HtmlLangRule::default())];
+    let mut rules: Vec<Box<dyn Rule>> = vec![Box::new(HtmlLangRule)];
     rules.extend(vec![
         Box::new(HeadTitleRule::default()) as Box<dyn Rule>,
         Box::new(MediaRule::default()),
@@ -89,9 +89,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(RdfaRule),
         Box::new(CspRule::default()),
     ]);
-    if enable_langdetect {
-        rules.push(Box::new(LangDetectRule::default()));
-    }
+    rules.push(Box::new(LangDetectRule::new(enable_langdetect)));
     rules.push(Box::new(XmlStylesheetRule));
     rules.push(Box::new(normalization::NormalizationRule::default()));
     rules
@@ -103,13 +101,13 @@ mod tests {
     use crate::engine::ValidatorEngine;
 
     #[test]
-    fn no_langdetect_keeps_html_lang_and_drops_detector() {
+    fn no_langdetect_keeps_html_lang_and_lang_checker() {
         let without: Vec<&str> = rules_with_options(false)
             .iter()
             .map(|rule| rule.name())
             .collect();
         assert!(without.contains(&"html-lang"));
-        assert!(!without.contains(&"langdetect"));
+        assert!(without.contains(&"langdetect"));
 
         let with: Vec<&str> = rules_with_options(true)
             .iter()

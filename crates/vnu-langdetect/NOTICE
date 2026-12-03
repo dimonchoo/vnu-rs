@@ -1,0 +1,15 @@
+vnu-langdetect
+
+This crate is a Rust port of the language-detection library
+"langdetect" by Cybozu Labs, Inc. (Nakatani Shuyo), in the version shipped
+with the Nu Html Checker (https://github.com/validator/validator,
+directory langdetect/). That library is licensed under the Apache License,
+Version 2.0; see LICENSE-APACHE.
+
+data/messages.properties is copied from that library
+(com/cybozu/labs/langdetect/util/messages.properties), Apache License 2.0.
+
+data/language-profiles/ and data/language-profiles-list.txt are copied from
+the Nu Html Checker (resources/language-profiles*), Copyright (c) 2007-2016
+Mozilla Foundation and contributors, MIT license (see the LICENSE file at
+the root of this repository).
