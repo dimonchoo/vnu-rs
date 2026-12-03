@@ -16,7 +16,7 @@ impl CssImage {
         let mut gotcolor = false;
         let mut v = Vec::new();
         while !exp.end() {
-            let val = need(exp.get_value().cloned())?;
+            let val = need_val(exp.get_value().cloned())?;
             let op = exp.get_operator();
             if gotcolor && !self.has_css_variable() {
                 return Err(value_error(&val, "image()"));

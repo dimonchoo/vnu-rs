@@ -270,9 +270,10 @@ impl Rule for DatatypesRule {
 
         // Media query list on media attribute
         if let Some(m) = tag.get_attr("media") {
-            if let Some(detail) = media_query_list_error(m)
-                .filter(|_| matches!(el.as_str(), "link" | "style" | "source"))
-            {
+            if let Some(detail) = media_query_list_error(m).filter(|_| {
+                matches!(el.as_str(), "link" | "style" | "source")
+                    || (el == "meta" && tag.has_attr("name"))
+            }) {
                 msgs.push(VNuMessage::error(
                     format!("Bad value “{m}” for attribute “media” on element “{el}”: {detail}"),
                     tag.line,

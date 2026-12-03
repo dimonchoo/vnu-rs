@@ -28,6 +28,20 @@ pub(crate) fn need(val: Option<CssValue>) -> Result<CssValue, InvalidParam> {
     val.ok_or_else(null_pointer)
 }
 
+/// `val.getType()` on a null local `val`: the value, or the helpful
+/// `NullPointerException` Java reports for it.
+pub(crate) fn need_val(val: Option<CssValue>) -> Result<CssValue, InvalidParam> {
+    val.ok_or_else(null_val)
+}
+
+/// The helpful `NullPointerException` of `val.getType()` on a null `val`.
+pub(crate) fn null_val() -> InvalidParam {
+    InvalidParam::runtime(
+        "java.lang.NullPointerException",
+        "Cannot invoke \"org.w3c.css.values.CssValue.getType()\" because \"val\" is null",
+    )
+}
+
 /// Java prints a null value as `null`.
 pub(crate) fn or_null<T: Display>(v: &Option<T>) -> String {
     v.as_ref()

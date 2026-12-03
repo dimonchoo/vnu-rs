@@ -22,6 +22,22 @@ pub fn get_allowed_ident(ident: &CssIdent) -> Option<&'static str> {
     find_ident(ident, ALLOWED_VALUES)
 }
 
+/// `svg.CssAlignmentBaseline.allowed_values`.
+const SVG_ALLOWED_VALUES: &[&str] = &[
+    "auto",
+    "baseline",
+    "before-edge",
+    "text-before-edge",
+    "middle",
+    "central",
+    "after-edge",
+    "text-after-edge",
+    "ideographic",
+    "alphabetic",
+    "hanging",
+    "mathematical",
+];
+
 pub fn parse(
     _ac: &mut ApplContext,
     expression: &mut CssExpression,
@@ -35,8 +51,12 @@ pub fn parse(
         return Err(value_error(&val, NAME));
     }
     let id = val.get_ident()?;
-    // The SVG-profile fallback table never applies: v.Nu uses css3svg.
-    if !CssIdent::is_css_wide(id) && get_allowed_ident(id).is_none() {
+    // `css3svg` resolves to `CssProfile.SVG`, so the SVG table is the
+    // fallback.
+    if !CssIdent::is_css_wide(id)
+        && get_allowed_ident(id).is_none()
+        && find_ident(id, SVG_ALLOWED_VALUES).is_none()
+    {
         return Err(value_error(&val, NAME));
     }
     expression.next();

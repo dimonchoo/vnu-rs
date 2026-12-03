@@ -84,8 +84,19 @@ impl CssNumber {
             }
             _ => {
                 // Java throws NumberFormatException here.
-                self.value = BigDecimal::parse(val)
-                    .map_err(|e| e.or_invalid(|| InvalidParam::new("invalid-number", &[val])))?;
+                self.value = BigDecimal::parse(val).map_err(|e| {
+                    e.or_invalid(|| match first_bad_char(val) {
+                        // `new BigDecimal(val)`'s `NumberFormatException`.
+                        Some(c) => InvalidParam::runtime(
+                            "java.lang.NumberFormatException",
+                            format!(
+                                "Character {c} is neither a decimal digit number, decimal \
+                                 point, nor \"e\" notation exponential mark."
+                            ),
+                        ),
+                        None => InvalidParam::new("invalid-number", &[val]),
+                    })
+                })?;
                 self.is_int = !val.contains('.');
             }
         }
@@ -271,6 +282,15 @@ impl PartialEq for CssNumber {
     fn eq(&self, other: &Self) -> bool {
         self.value == other.value
     }
+}
+
+/// The character `new BigDecimal(s)` rejects as neither a digit, a decimal
+/// point nor an exponent mark, when it comes before any exponent. Other
+/// failures (and non-ASCII digits) are left to `invalid-number`.
+fn first_bad_char(s: &str) -> Option<char> {
+    let body = s.strip_prefix(['+', '-']).unwrap_or(s);
+    let c = body.chars().find(|c| !(c.is_ascii_digit() || *c == '.'))?;
+    (c.is_ascii() && !matches!(c, 'e' | 'E')).then_some(c)
 }
 
 #[cfg(test)]

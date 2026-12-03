@@ -7,7 +7,7 @@ use crate::values::{CssExpression, CssIdent, types};
 
 pub const NAME: &str = "animation-play-state";
 
-pub const ALLOWED_VALUES: &[&str] = &["running paused"];
+pub const ALLOWED_VALUES: &[&str] = &["running", "paused"];
 
 pub fn get_allowed_ident(ident: &CssIdent) -> Option<&'static str> {
     find_ident(ident, ALLOWED_VALUES)

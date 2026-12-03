@@ -3,7 +3,7 @@
 use super::{is_ident, is_page_margin};
 use crate::atrules::{AtRule, AtRuleKeyframes, AtRulePage};
 use crate::lexer::kind;
-use crate::parser::{PErr, PResult, Parser};
+use crate::parser::{ErrKind, PErr, PResult, Parser, RawError};
 use crate::values::{CssIdent, CssPercentage, CssValue};
 
 impl Parser {
@@ -107,6 +107,7 @@ impl Parser {
 
     /// `keyframe_selector()`: `false` when the selector was not valid.
     fn keyframe_selector(&mut self) -> PResult<bool> {
+        let start = self.token;
         match self.keyframe_selector_body() {
             Ok(()) => Ok(true),
             Err(PErr::Invalid(ie)) if !ie.is_java_runtime() => {
@@ -115,12 +116,51 @@ impl Parser {
                 Ok(false)
             }
             Err(e) if e.is_parse() => {
-                // `addParseError`: not ported.
+                let t = self.get_token(1)?;
+                if self.token == start && self.kind(t) == kind::LBRACE {
+                    self.add_keyframe_parse_error(t);
+                }
                 self.eat_keyframe_selector()?;
+                self.valid_selector = true;
                 Ok(false)
             }
             Err(e) => Err(e),
         }
+    }
+
+    /// `addParseError(e, ...)` for a `{` where a selector starts after a
+    /// comma: a `CssErrorToken` has no position, so line 0 (v.Nu shows it
+    /// only when the text starts with a newline), with the message JavaCC
+    /// builds. Other failures are not ported.
+    fn add_keyframe_parse_error(&mut self, t: usize) {
+        let tok = &self.slots[t].tok;
+        let mut message = format!(
+            "Encountered \" <LBRACE> \"{} \"\" at line {}, column {}.\nWas expecting one of:\n    ",
+            add_escapes(&tok.image),
+            tok.begin_line,
+            tok.begin_column
+        );
+        for expected in [
+            "<S>",
+            "<PLUS>",
+            "\"-\"",
+            "\"and\"",
+            "\"or\"",
+            "\"only\"",
+            "\"not\"",
+            "<IDENT>",
+            "<PERCENTAGE>",
+        ] {
+            message.push_str(expected);
+            message.push_str(" ...\n    ");
+        }
+        self.errors.push(RawError {
+            begin_line: 0,
+            begin_column: 0,
+            end_line: 0,
+            end_column: 0,
+            kind: ErrKind::Direct(Some(message)),
+        });
     }
 
     /// Eat the tokens up to a `,`, a `{` or the end.
@@ -194,15 +234,44 @@ impl Parser {
             if !(is_ident(k) || matches!(k, kind::PLUS | kind::MINUS | kind::PERCENTAGE)) {
                 break;
             }
-            self.keyframe_selector()?;
+            let mut valid = self.keyframe_selector()?;
             while self.ntk()? == kind::COMMA {
                 self.consume(kind::COMMA)?;
                 self.s_star()?;
-                self.keyframe_selector()?;
+                valid |= self.keyframe_selector()?;
             }
             self.declaration_block()?;
+            // `validSelector = (sl.size() != 0)`: with no valid selector, the
+            // next block's declarations are skipped.
+            self.valid_selector = valid;
         }
         self.consume(kind::RBRACE)?;
         self.s_star()
     }
+}
+
+/// JavaCC's `ParseException.add_escapes`.
+fn add_escapes(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        match c {
+            '\u{8}' => out.push_str("\\b"),
+            '\t' => out.push_str("\\t"),
+            '\n' => out.push_str("\\n"),
+            '\u{c}' => out.push_str("\\f"),
+            '\r' => out.push_str("\\r"),
+            '"' => out.push_str("\\\""),
+            '\'' => out.push_str("\\'"),
+            '\\' => out.push_str("\\\\"),
+            c if (c as u32) < 0x20 || (c as u32) > 0x7e => {
+                // A UTF-16 code unit each, as `\uXXXX`.
+                let mut buf = [0u16; 2];
+                for unit in c.encode_utf16(&mut buf) {
+                    out.push_str(&format!("\\u{unit:04x}"));
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out
 }

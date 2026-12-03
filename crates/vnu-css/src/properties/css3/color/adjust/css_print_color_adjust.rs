@@ -13,6 +13,9 @@ pub fn get_matching_ident(ident: &CssIdent) -> Option<CssIdent> {
 }
 
 pub const NAME: &str = "print-color-adjust";
+/// Java extends `css.CssColorAdjust`, so `getPropertyName()` in its errors is
+/// `color-adjust`.
+const CALLER: &str = "color-adjust";
 
 pub fn parse(
     _ac: &mut ApplContext,
@@ -24,11 +27,11 @@ pub fn parse(
         return Err(unrecognize());
     }
     if val.get_type() != types::CSS_IDENT {
-        return Err(value_error(&val, NAME));
+        return Err(value_error(&val, CALLER));
     }
     let ident = val.get_ident()?;
     if !CssIdent::is_css_wide(ident) && get_matching_ident(ident).is_none() {
-        return Err(value_error(&val, NAME));
+        return Err(value_error(&val, CALLER));
     }
     expression.next();
     Ok(())

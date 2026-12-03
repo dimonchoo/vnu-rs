@@ -7,7 +7,7 @@ use crate::values::{CssExpression, CssIdent, types};
 
 pub const NAME: &str = "animation-direction";
 
-pub const ALLOWED_VALUES: &[&str] = &["normal reverse alternate alternate-reverse"];
+pub const ALLOWED_VALUES: &[&str] = &["normal", "reverse", "alternate", "alternate-reverse"];
 
 pub fn get_allowed_ident(ident: &CssIdent) -> Option<&'static str> {
     find_ident(ident, ALLOWED_VALUES)

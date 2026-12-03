@@ -2,8 +2,9 @@
 
 use std::fmt;
 
-use super::{check_color, invalid_color, null_pointer};
+use super::{check_color, invalid_color};
 use crate::util::{ApplContext, InvalidParam};
+use crate::values::helpers::null_val;
 use crate::values::operator::COMMA;
 use crate::values::or_null;
 use crate::values::{CssColor, CssExpression};
@@ -35,10 +36,11 @@ impl LightDark {
             return Err(invalid_color());
         }
         exp.next();
-        // Java calls `setLight(getColor())`, which throws on a `null` color.
-        ld.set_light(check_color(ac, light.as_ref())?.ok_or_else(null_pointer)?);
+        // Java calls `setLight(getColor())`, which throws on a `null` color
+        // (`val.getType()` on its parameter `val`).
+        ld.set_light(check_color(ac, light.as_ref())?.ok_or_else(null_val)?);
         let dark = exp.get_value().cloned();
-        ld.set_dark(check_color(ac, dark.as_ref())?.ok_or_else(null_pointer)?);
+        ld.set_dark(check_color(ac, dark.as_ref())?.ok_or_else(null_val)?);
         exp.next();
         if ld.has_css_variable {
             caller.mark_css_variable();

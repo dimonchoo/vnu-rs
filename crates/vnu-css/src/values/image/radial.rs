@@ -29,7 +29,7 @@ impl CssImage {
         ac: &mut ApplContext,
     ) -> Result<(), InvalidParam> {
         let mut v = Vec::new();
-        let val = need(exp.get_value().cloned())?;
+        let val = need_val(exp.get_value().cloned())?;
         if exp.has_css_variable() {
             self.mark_css_variable();
         }
@@ -51,7 +51,7 @@ impl CssImage {
             let mut newexp = CssExpression::new();
             let mut done = false;
             while !done && !exp.end() {
-                let val = need(exp.get_value().cloned())?;
+                let val = need_val(exp.get_value().cloned())?;
                 let op = exp.get_operator();
                 newexp.add_value(val);
                 done = op == COMMA;
@@ -81,7 +81,7 @@ impl CssImage {
         let mut at_position: Option<CssValue> = None;
         let mut shape_in_middle = false;
         while !expression.end() {
-            let val = need(expression.get_value().cloned())?;
+            let val = need_val(expression.get_value().cloned())?;
             match val.get_type() {
                 types::CSS_PERCENTAGE | types::CSS_NUMBER | types::CSS_LENGTH => {
                     if shape_in_middle {

@@ -34,7 +34,7 @@ impl CssImage {
             self.mark_css_variable();
         }
         while op != COMMA {
-            let val = need(exp.get_value().cloned())?;
+            let val = need_val(exp.get_value().cloned())?;
             op = exp.get_operator();
             if is_ident(&val, "from") {
                 if exp.get_remaining_count() < 1 {

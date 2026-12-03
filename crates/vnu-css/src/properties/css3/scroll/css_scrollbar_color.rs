@@ -2,7 +2,7 @@
 
 use crate::properties::common::{current_value, find_ident, parse_color};
 use crate::util::{ApplContext, InvalidParam};
-use crate::values::{CssExpression, CssIdent, operator, types};
+use crate::values::{CssColor, CssExpression, CssIdent, CssValue, operator, types};
 
 pub const NAME: &str = "scrollbar-color";
 
@@ -29,9 +29,10 @@ pub fn parse(
                 return Err(InvalidParam::new("value", &[&val.to_string(), NAME]));
             }
         }
-        // TODO: `new org.w3c.css.values.CssColor(ac, ident)` rejects unknown
-        // names; values/css_color.rs is still a stub, so every name passes.
-        types::CSS_IDENT | types::CSS_HASH_IDENT | types::CSS_COLOR => values += 1,
+        types::CSS_IDENT | types::CSS_HASH_IDENT | types::CSS_COLOR => {
+            check_color(ac, &val)?;
+            values += 1;
+        }
         types::CSS_FUNCTION => parse_color(ac, expression, check, NAME)?,
         _ => return Err(InvalidParam::new("value", &[&val.to_string(), NAME])),
     }
@@ -48,7 +49,7 @@ pub fn parse(
             {
                 return Err(InvalidParam::new("value", &[&val.to_string(), NAME]));
             }
-            types::CSS_IDENT | types::CSS_HASH_IDENT | types::CSS_COLOR => {}
+            types::CSS_IDENT | types::CSS_HASH_IDENT | types::CSS_COLOR => check_color(ac, &val)?,
             types::CSS_FUNCTION => parse_color(ac, expression, check, NAME)?,
             _ => return Err(InvalidParam::new("value", &[&val.to_string(), NAME])),
         }
@@ -57,4 +58,19 @@ pub fn parse(
         return Err(InvalidParam::new("unrecognize", &[]));
     }
     Ok(())
+}
+
+/// A color of the list: Java checks a name with `new CssColor(ac, name)`,
+/// whose error it reports as a value error, and a hash with
+/// `setShortRGBColor`.
+fn check_color(ac: &ApplContext, val: &CssValue) -> Result<(), InvalidParam> {
+    match val.get_type() {
+        types::CSS_IDENT => CssColor::with_ident(&val.get_ident()?.to_string(), ac)
+            .map(|_| ())
+            .map_err(|_| InvalidParam::new("value", &[&val.to_string(), NAME])),
+        types::CSS_HASH_IDENT => {
+            CssColor::new().set_short_rgb_color(&val.get_hash_ident()?.to_string(), ac)
+        }
+        _ => Ok(()),
+    }
 }

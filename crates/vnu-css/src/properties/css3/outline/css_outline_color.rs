@@ -3,7 +3,7 @@
 use crate::properties::common::current_value;
 use crate::properties::common::{parse_color, unrecognize, value_error};
 use crate::util::{ApplContext, InvalidParam};
-use crate::values::{CssExpression, CssIdent, types};
+use crate::values::{CssColor, CssExpression, CssIdent, types};
 
 pub const NAME: &str = "outline-color";
 
@@ -24,9 +24,7 @@ pub fn parse(
     match val.get_type() {
         types::CSS_COLOR => {}
         types::CSS_HASH_IDENT => {
-            // TODO(batch ac): Java runs `CssColor.setShortRGBColor` on the hash;
-            // its validation lives in the `values` color stubs.
-            val.get_hash_ident()?;
+            CssColor::new().set_short_rgb_color(&val.get_hash_ident()?.to_string(), ac)?;
         }
         types::CSS_IDENT | types::CSS_FUNCTION => {
             if val.get_type() == types::CSS_IDENT {

@@ -6,7 +6,8 @@ use crate::util::{ApplContext, InvalidParam};
 use crate::values::operator::{COMMA, SPACE};
 use crate::values::{
     CssCheckableValue, CssColor, CssExpression, CssIdent, CssLayerList, CssValue, CssValueList,
-    find_ident, fixed_type, is_ident, need, null_pointer, operator_error, types, value_error,
+    find_ident, fixed_type, is_ident, need, need_val, null_pointer, operator_error, types,
+    value_error,
 };
 
 mod color_stops;

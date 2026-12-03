@@ -288,6 +288,18 @@ impl Parser {
                 self.skip_after_expression(e)?;
                 Ok(false)
             }
+            // A `NullPointerException` or `NumberFormatException` carried
+            // as an `InvalidParam`: reported with its message, if any.
+            Err(PErr::Invalid(e))
+                if matches!(
+                    e.error_type.as_str(),
+                    "java.lang.NullPointerException" | "java.lang.NumberFormatException"
+                ) =>
+            {
+                let message = (!e.message.is_empty()).then_some(e.message);
+                self.skip_after_expression(PErr::Runtime(message))?;
+                Ok(false)
+            }
             r => r,
         }
     }

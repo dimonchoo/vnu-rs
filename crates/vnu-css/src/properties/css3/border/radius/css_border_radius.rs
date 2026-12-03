@@ -35,7 +35,7 @@ pub fn parse_border_corner_radius(
             types::CSS_IDENT if CssIdent::is_css_wide(val.get_ident()?) => {
                 css_wide_val = Some(val);
             }
-            _ => return Err(value_error(&val, caller)),
+            _ => return Err(caller_value_error(&val, caller)),
         }
         if op != SPACE {
             return Err(operator_error(op));
@@ -45,9 +45,22 @@ pub fn parse_border_corner_radius(
     if let Some(v) = css_wide_val
         && res != 0
     {
-        return Err(value_error(&v, caller));
+        return Err(caller_value_error(&v, caller));
     }
     Ok(())
+}
+
+/// `new InvalidParamException("value", val, caller, ac)` formats
+/// `caller.toString()` with the value not set yet: `null` for a logical
+/// radius, a `NullPointerException` for a physical one, whose `toString()`
+/// reads that value. `handleDeclaration` reports that exception without a
+/// message.
+fn caller_value_error(val: &CssValue, caller: &str) -> InvalidParam {
+    if caller.starts_with("border-top-") || caller.starts_with("border-bottom-") {
+        InvalidParam::runtime("java.lang.NullPointerException", "")
+    } else {
+        value_error(val, "null")
+    }
 }
 
 pub const NAME: &str = "border-radius";

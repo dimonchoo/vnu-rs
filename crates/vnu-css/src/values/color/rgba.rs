@@ -290,11 +290,9 @@ impl Rgba {
         caller: &mut CssColor,
         funcname: &str,
     ) -> Result<Rgba, InvalidParam> {
+        // Java sets the function name only `if (funcname == null)`, so it
+        // stays `rgba`.
         let mut rgba = Rgba::new();
-        match funcname.rfind('(') {
-            Some(paren) if paren > 0 => rgba.set_function_name(&funcname[..paren]),
-            _ => rgba.set_function_name(funcname),
-        }
         if exp.has_css_variable() {
             caller.mark_css_variable();
         }

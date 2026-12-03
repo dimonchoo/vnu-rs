@@ -28,7 +28,7 @@ impl CssImage {
         ac: &mut ApplContext,
     ) -> Result<(), InvalidParam> {
         let mut v = Vec::new();
-        let mut val = need(exp.get_value().cloned())?;
+        let mut val = need_val(exp.get_value().cloned())?;
         let mut op = exp.get_operator();
         if exp.has_css_variable() {
             self.mark_css_variable();
@@ -65,7 +65,7 @@ impl CssImage {
                         }
                         break 'to;
                     }
-                    val = need(exp.get_value().cloned())?;
+                    val = need_val(exp.get_value().cloned())?;
                     op = exp.get_operator();
                     if val.get_type() != types::CSS_IDENT && !var {
                         return Err(value_error(&val, &self.name));
@@ -91,7 +91,7 @@ impl CssImage {
                         break 'to;
                     }
                     if op == SPACE {
-                        val = need(exp.get_value().cloned())?;
+                        val = need_val(exp.get_value().cloned())?;
                         op = exp.get_operator();
                         if val.get_type() != types::CSS_IDENT && !var {
                             return Err(value_error(&val, &self.name));

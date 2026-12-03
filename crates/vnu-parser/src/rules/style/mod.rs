@@ -52,8 +52,12 @@ impl Rule for StyleRule {
         // Every element gets an end event, void ones included.
         self.parent_child_counts.push(0);
 
-        // Java `Assertions` checks the `style` attribute of HTML elements.
-        if let Some(style) = tag.get_attr("style").filter(|_| is_html_element(ctx, tag)) {
+        // Java `Assertions` checks the `style` attribute of HTML elements; it
+        // sees nothing inside a `template`.
+        if let Some(style) = tag
+            .get_attr("style")
+            .filter(|_| is_html_element(ctx, tag) && !ctx.is_descendant_of("template"))
+        {
             msgs.extend(CssValidator::validate_attribute(style, tag.line, tag.col));
         }
 
@@ -173,7 +177,12 @@ impl Rule for StyleRule {
         self.parent_child_counts.pop();
 
         if name.eq_ignore_ascii_case("style") {
-            if let Some(capture) = self.current_style.take().filter(|c| c.html) {
+            // Java `Assertions` sees nothing inside a `template`.
+            if let Some(capture) = self
+                .current_style
+                .take()
+                .filter(|c| c.html && !c.in_template)
+            {
                 // Offsets into the buffer hold in the source only while the two agree
                 // (html5ever turns CRLF into LF).
                 let mut origin = capture

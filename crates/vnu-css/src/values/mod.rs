@@ -32,7 +32,8 @@ pub use error::{
 };
 pub use helpers::{current_value, find_ident, value_is_ident};
 pub(crate) use helpers::{
-    int_number, is_checkable_type, is_ident, is_one_of, java_hash_code, java_lower, need, or_null,
+    int_number, is_checkable_type, is_ident, is_one_of, java_hash_code, java_lower, need, need_val,
+    or_null,
 };
 use macros::{
     checkable_variant, each_variant, from_boxed_value, from_value, numeric_getter,
