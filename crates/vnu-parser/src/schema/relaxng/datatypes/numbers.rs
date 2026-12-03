@@ -180,6 +180,7 @@ impl Html5Datatype for Polyline {
 enum Float {
     AtStart,
     AtStartMinusSeen,
+    AtStartPlusSeen,
     InIntegerPartDigitsSeen,
     DotSeen,
     ESeen,
@@ -210,7 +211,7 @@ fn exponent(name: &str, state: Float, c: char) -> Option<Result<Float, DatatypeE
     })
 }
 
-/// `FloatingPointExponent` (name "floating point number") and `CssNumberToken`.
+/// `FloatingPointExponent` (name "floating point number").
 pub struct FloatingPointExponent;
 
 impl Html5Datatype for FloatingPointExponent {
@@ -219,38 +220,61 @@ impl Html5Datatype for FloatingPointExponent {
     }
 
     fn check(&self, s: &str) -> Result<(), DatatypeException> {
-        let name = self.name();
-        let mut state = Float::AtStart;
-        for c in s.chars() {
-            if let Some(next) = exponent(name, state, c) {
-                state = next?;
-                continue;
-            }
-            state = match state {
-                Float::AtStart if c == '-' => Float::AtStartMinusSeen,
-                Float::AtStart if c == '.' => Float::DotSeen,
-                Float::AtStart if c.is_ascii_digit() => Float::InIntegerPartDigitsSeen,
-                Float::AtStart => return Err(bad_literal(name, MINUS_OR_DIGIT, c, INSTEAD)),
-                Float::AtStartMinusSeen if c.is_ascii_digit() => Float::InIntegerPartDigitsSeen,
-                Float::AtStartMinusSeen => return Err(bad_literal(name, DIGIT, c, INSTEAD)),
-                Float::InIntegerPartDigitsSeen if c == '.' => Float::DotSeen,
-                Float::InIntegerPartDigitsSeen if c == 'e' || c == 'E' => Float::ESeen,
-                Float::InIntegerPartDigitsSeen if c.is_ascii_digit() => state,
-                Float::InIntegerPartDigitsSeen => {
-                    return Err(bad_literal(name, DOT_E_OR_DIGIT, c, INSTEAD));
-                }
-                Float::DotSeen if c.is_ascii_digit() => Float::InDecimalPartDigitsSeen,
-                Float::DotSeen => return Err(bad_literal(name, DIGIT_AFTER_DOT, c, INSTEAD)),
-                Float::InDecimalPartDigitsSeen if c.is_ascii_digit() => state,
-                Float::InDecimalPartDigitsSeen if c == 'e' || c == 'E' => Float::ESeen,
-                Float::InDecimalPartDigitsSeen => {
-                    return Err(bad_literal(name, E_OR_DIGIT, c, INSTEAD));
-                }
-                _ => unreachable!(),
-            };
-        }
-        float_end(name, state, "minus sign")
+        check_floating_point_exponent(self.name(), s, false)
     }
+}
+
+/// `CssNumberToken`: `FloatingPointExponent` with `isCSS()`, which also accepts a
+/// leading plus sign.
+pub struct CssNumberToken;
+
+impl Html5Datatype for CssNumberToken {
+    fn name(&self) -> &'static str {
+        "CSS number token"
+    }
+
+    fn check(&self, s: &str) -> Result<(), DatatypeException> {
+        check_floating_point_exponent(self.name(), s, true)
+    }
+}
+
+/// `FloatingPointExponent.checkValid`; `css` is `isCSS()`.
+fn check_floating_point_exponent(name: &str, s: &str, css: bool) -> Result<(), DatatypeException> {
+    let mut state = Float::AtStart;
+    for c in s.chars() {
+        if let Some(next) = exponent(name, state, c) {
+            state = next?;
+            continue;
+        }
+        state = match state {
+            Float::AtStart if c == '-' => Float::AtStartMinusSeen,
+            Float::AtStart if css && c == '+' => Float::AtStartPlusSeen,
+            Float::AtStart if c == '.' => Float::DotSeen,
+            Float::AtStart if c.is_ascii_digit() => Float::InIntegerPartDigitsSeen,
+            Float::AtStart => return Err(bad_literal(name, MINUS_OR_DIGIT, c, INSTEAD)),
+            Float::AtStartMinusSeen | Float::AtStartPlusSeen if c.is_ascii_digit() => {
+                Float::InIntegerPartDigitsSeen
+            }
+            Float::AtStartMinusSeen | Float::AtStartPlusSeen => {
+                return Err(bad_literal(name, DIGIT, c, INSTEAD));
+            }
+            Float::InIntegerPartDigitsSeen if c == '.' => Float::DotSeen,
+            Float::InIntegerPartDigitsSeen if c == 'e' || c == 'E' => Float::ESeen,
+            Float::InIntegerPartDigitsSeen if c.is_ascii_digit() => state,
+            Float::InIntegerPartDigitsSeen => {
+                return Err(bad_literal(name, DOT_E_OR_DIGIT, c, INSTEAD));
+            }
+            Float::DotSeen if c.is_ascii_digit() => Float::InDecimalPartDigitsSeen,
+            Float::DotSeen => return Err(bad_literal(name, DIGIT_AFTER_DOT, c, INSTEAD)),
+            Float::InDecimalPartDigitsSeen if c.is_ascii_digit() => state,
+            Float::InDecimalPartDigitsSeen if c == 'e' || c == 'E' => Float::ESeen,
+            Float::InDecimalPartDigitsSeen => {
+                return Err(bad_literal(name, E_OR_DIGIT, c, INSTEAD));
+            }
+            _ => unreachable!(),
+        };
+    }
+    float_end(name, state, "minus sign")
 }
 
 /// The end-of-input switch of the float types.
@@ -263,6 +287,7 @@ fn float_end(name: &str, state: Float, start_sign: &str) -> Result<(), DatatypeE
             | Float::InExponentDigitsSeen => return Ok(()),
             Float::AtStart => format!("The empty string is not a valid {name}."),
             Float::AtStartMinusSeen => format!("The {start_sign} alone is not a valid {name}."),
+            Float::AtStartPlusSeen => format!("The plus sign alone is not a valid {name}."),
             Float::DotSeen => format!("A {name} must not end with the decimal point."),
             Float::ESeen => format!("A {name} must not end with the exponent “e”."),
             Float::InExponentSignSeen => {

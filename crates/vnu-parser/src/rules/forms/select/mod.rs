@@ -5,7 +5,7 @@ use self::customizable::{check_button_in_select, check_selectedcontent};
 use self::options::check_option_start;
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
-use crate::rules::datatypes::tokens::is_valid_autocomplete;
+use crate::rules::datatypes::tokens::autocomplete_any_error;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -150,15 +150,8 @@ impl Rule for SelectRule {
             }
 
             if let Some(ac) = tag.get_attr("autocomplete") {
-                if !is_valid_autocomplete(ac) {
-                    msgs.push(VNuMessage::error(
-                        format!(
-                            "Bad value “{}” for attribute “autocomplete” on element “select”.",
-                            ac
-                        ),
-                        tag.line,
-                        tag.col,
-                    ));
+                if let Some(message) = autocomplete_any_error("select", ac) {
+                    msgs.push(VNuMessage::error(message, tag.line, tag.col));
                 }
                 if ac.contains("webauthn") {
                     msgs.push(VNuMessage::error(

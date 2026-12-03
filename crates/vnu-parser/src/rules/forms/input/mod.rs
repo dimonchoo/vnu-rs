@@ -38,6 +38,10 @@ impl Rule for InputRule {
         let by_schema = !ctx.is_xhtml;
 
         let effective_type = super::types::effective_input_type(tag);
+        // Assertions `inputTypeVal`: the raw value, lowercased.
+        let input_type_val = tag
+            .get_attr("type")
+            .map_or_else(|| "text".to_string(), str::to_lowercase);
         if let Some(t) = tag.get_attr("type").filter(|_| !by_schema) {
             let t_lower = t.to_ascii_lowercase();
             if !VALID_INPUT_TYPES.contains(&t_lower.as_str()) {
@@ -76,19 +80,6 @@ impl Rule for InputRule {
                     tag.line,
                     tag.col,
                 ));
-            }
-        }
-
-        if effective_type == "hidden" {
-            if let Some(ac) = tag.get_attr("autocomplete") {
-                let ac_trim = ac.trim().to_ascii_lowercase();
-                if ac_trim == "on" || ac_trim == "off" {
-                    msgs.push(VNuMessage::error(
-                        "An “input” element with a “type” attribute whose value is “hidden” must not have an “autocomplete” attribute whose value is “on” or “off”.",
-                        tag.line,
-                        tag.col,
-                    ));
-                }
             }
         }
 
@@ -133,7 +124,7 @@ impl Rule for InputRule {
 
             // Schematron INPUT_ATTRIBUTES
             if let Some(allowed) = get_input_attribute_allowed(&attr_lower) {
-                if !allowed.contains(&effective_type) {
+                if !allowed.contains(&input_type_val.as_str()) {
                     msgs.push(VNuMessage::error(
                         format!(
                             "Attribute “{}” is only allowed when the input type is {}.",
@@ -193,7 +184,7 @@ impl Rule for InputRule {
         if !by_schema {
             validate_input_values(tag, effective_type, &mut msgs);
         }
-        validate_autocomplete(tag, effective_type, &mut msgs);
+        validate_autocomplete(tag, &input_type_val, &mut msgs);
 
         // 4. Track list and form references
         if let Some(list_id) = tag.get_attr("list") {

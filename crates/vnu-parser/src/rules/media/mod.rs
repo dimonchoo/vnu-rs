@@ -2,7 +2,7 @@ pub mod picture_context;
 pub mod srcset_sizes;
 
 use self::picture_context::{PictureState, handle_picture_child, handle_picture_open};
-use self::srcset_sizes::validate_media_attributes;
+use self::srcset_sizes::{SiblingSource, validate_media_attributes};
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use vnu_core::VNuMessage;
@@ -10,6 +10,8 @@ use vnu_core::VNuMessage;
 #[derive(Default)]
 pub struct MediaRule {
     picture_stack: Vec<PictureState>,
+    /// `Assertions.siblingSources`: cleared only at a `picture` end tag.
+    sibling_sources: Vec<SiblingSource>,
 }
 
 impl Rule for MediaRule {
@@ -23,6 +25,7 @@ impl Rule for MediaRule {
 
     fn reset(&mut self) {
         self.picture_stack.clear();
+        self.sibling_sources.clear();
     }
 
     fn handles_character_tokens(&self) -> bool {
@@ -69,7 +72,17 @@ impl Rule for MediaRule {
             .map(|e| e.name.eq_ignore_ascii_case("video") || e.name.eq_ignore_ascii_case("audio"))
             .unwrap_or(false);
 
-        validate_media_attributes(tag, &el, is_in_picture, is_in_video_or_audio, &mut msgs);
+        validate_media_attributes(
+            tag,
+            &el,
+            is_in_picture,
+            is_in_video_or_audio,
+            &mut self.sibling_sources,
+            &mut msgs,
+        );
+        if is_in_picture && el == "source" {
+            self.sibling_sources.push(SiblingSource::new(tag));
+        }
 
         // Img constraints
         if el == "img" {
@@ -115,6 +128,7 @@ impl Rule for MediaRule {
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         if name.eq_ignore_ascii_case("picture") {
+            self.sibling_sources.clear();
             if let Some(state) = self.picture_stack.pop() {
                 if !state.seen_img {
                     msgs.push(VNuMessage::error(

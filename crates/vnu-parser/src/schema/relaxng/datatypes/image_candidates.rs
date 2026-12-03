@@ -29,6 +29,17 @@ enum State {
 /// `imageCandidateString.hasWidth` property); `Err` is the message Assertions puts
 /// after "Bad value … on element …: ".
 pub fn check_image_candidate_strings(literal: &str, width_required: bool) -> Result<bool, String> {
+    let (has_width, result) = check_image_candidate_strings_width(literal, width_required);
+    result.map(|()| has_width)
+}
+
+/// [`check_image_candidate_strings`], with the `hasWidth` property as the
+/// check leaves it even when it fails: it is set as soon as a width descriptor
+/// token is seen, before that token is validated.
+pub fn check_image_candidate_strings_width(
+    literal: &str,
+    width_required: bool,
+) -> (bool, Result<(), String>) {
     let mut checker = Checker {
         width_required,
         has_width: false,
@@ -36,8 +47,8 @@ pub fn check_image_candidate_strings(literal: &str, width_required: bool) -> Res
         widths: Vec::new(),
         denses: Vec::new(),
     };
-    checker.check(literal)?;
-    Ok(checker.has_width)
+    let result = checker.check(literal);
+    (checker.has_width, result)
 }
 
 struct Checker {

@@ -1,5 +1,6 @@
 use crate::context::ElementContext;
 use crate::schema::relaxng::datatypes::check_image_candidate_strings;
+use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 use vnu_core::VNuMessage;
 
 const PRELOAD_DESTINATIONS: &[&str] = &["fetch", "font", "image", "script", "style", "track"];
@@ -32,7 +33,7 @@ pub fn check_link_relations(
     if let Some(ss) = tag.get_attr("imagesrcset") {
         match check_image_candidate_strings(ss, tag.has_attr("imagesizes")) {
             Err(detail) => msgs.push(VNuMessage::error(
-                format!("Bad value “{ss}” for attribute “imagesrcset” on element “link”: {detail}"),
+                vnu_bad_attr_value_text("link", "imagesrcset", ss, &detail),
                 tag.line,
                 tag.col,
             )),
