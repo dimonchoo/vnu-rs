@@ -18,6 +18,7 @@ mod numbers;
 mod rel_value;
 mod simple;
 mod url;
+mod xml_name;
 
 pub use image_candidates::check_image_candidate_strings;
 use vnu_core::VNuMessage;
@@ -209,6 +210,7 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
             "mime-type" => Box::new(Html5(mime::MimeType)),
             "script-type" => Box::new(Html5(mime::ScriptType)),
             "mime-type-list" => Box::new(Html5(mime::MimeTypeList)),
+            "xml-name" => Box::new(Html5(xml_name::XmlName)),
             _ => Box::new(AnyStringDatatype),
         }
     }

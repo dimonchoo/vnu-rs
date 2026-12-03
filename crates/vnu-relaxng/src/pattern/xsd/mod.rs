@@ -27,7 +27,8 @@ fn is_name_char(c: char) -> bool {
     is_name_start(c) || in_table(NAME_ONLY, c)
 }
 
-fn is_name(s: &str) -> bool {
+/// XML 1.0 `Name` (`Naming.isName`); also used for v.Nu's `XmlName` datatype.
+pub fn is_name(s: &str) -> bool {
     let mut chars = s.chars();
     chars.next().is_some_and(is_name_start) && chars.all(is_name_char)
 }

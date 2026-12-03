@@ -21,5 +21,6 @@ pub use datatype::{
     DatatypeLibraryFactory, DatatypeRef,
 };
 pub use name::Name;
+pub use pattern::is_xml_name;
 pub use pattern_validator::{Attribute, PatternValidator, ValidationError};
 pub use schema::Schema;
