@@ -2,8 +2,53 @@ use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use vnu_core::VNuMessage;
 
-const OBSOLETE_ELEMENTS_CSS: &[&str] =
-    &["center", "font", "marquee", "big", "tt", "nobr", "basefont"];
+/// Java's Assertions.OBSOLETE_ELEMENTS: an obsolete element and its suggestion.
+const OBSOLETE_ELEMENTS: &[(&str, &str)] = &[
+    ("applet", "Use “embed” or “object” element instead."),
+    ("acronym", "Use the “abbr” element instead."),
+    ("bgsound", "Use the “audio” element instead."),
+    ("dir", "Use the “ul” element instead."),
+    ("frame", FRAMES),
+    ("frameset", FRAMES),
+    ("noframes", FRAMES),
+    (
+        "isindex",
+        "Use the “form” element containing “input” element of type “text” instead.",
+    ),
+    ("keygen", ""),
+    ("listing", "Use “pre” or “code” element instead."),
+    (
+        "menuitem",
+        "Use script to handle “contextmenu” event instead.",
+    ),
+    ("nextid", "Use GUIDs instead."),
+    ("noembed", "Use the “object” element instead."),
+    (
+        "param",
+        "Use the “data” attribute of the “object” element to set the URL of the external resource.",
+    ),
+    ("plaintext", "Use the “text/plain” MIME type instead."),
+    ("strike", "Use “del” or “s” element instead."),
+    ("xmp", "Use “pre” or “code” element instead."),
+    ("basefont", CSS),
+    ("big", CSS),
+    ("blink", CSS),
+    ("center", CSS),
+    ("font", CSS),
+    ("marquee", CSS),
+    ("multicol", CSS),
+    ("nobr", CSS),
+    ("spacer", CSS),
+    ("tt", CSS),
+];
+const CSS: &str = "Use CSS instead.";
+const FRAMES: &str = "Use the “iframe” element and CSS instead, or use server-side includes.";
+
+/// Legacy elements the schema allows that are missing from Java's
+/// Assertions.HTML_ELEMENTS, so Java calls them completely unknown.
+const LEGACY_ELEMENTS_UNKNOWN_TO_JAVA: &[&str] = &[
+    "blink", "isindex", "menuitem", "multicol", "nextid", "spacer",
+];
 
 /// Java's Assertions.OBSOLETE_ATTRIBUTES: the suggestion for an obsolete
 /// attribute on an element.
@@ -154,69 +199,30 @@ impl Rule for ObsoleteRule {
         }
         let name_lower = tag.name.to_ascii_lowercase();
 
-        if OBSOLETE_ELEMENTS_CSS.contains(&name_lower.as_str()) {
-            msgs.push(VNuMessage::error(
-                format!("The “{}” element is obsolete. Use CSS instead.", name_lower),
-                tag.line,
-                tag.col,
-            ));
-        } else if name_lower == "strike" {
-            msgs.push(VNuMessage::error(
-                "The “strike” element is obsolete. Use “del” or “s” element instead.",
-                tag.line,
-                tag.col,
-            ));
-        } else if name_lower == "dir" {
-            msgs.push(VNuMessage::error(
-                "The “dir” element is obsolete. Use the “ul” element instead.",
-                tag.line,
-                tag.col,
-            ));
-        } else if matches!(name_lower.as_str(), "frame" | "frameset" | "noframes") {
+        let unknown = !name_lower.contains('-')
+            && !crate::schema::elements::is_standard_html_element(&name_lower);
+        let legacy = LEGACY_ELEMENTS_UNKNOWN_TO_JAVA.contains(&name_lower.as_str());
+        // XHTML: Java reports these after the schema's parent error, which later
+        // rules stand in for here (the custom elements rule reports an unknown
+        // element), so this rule skips them rather than report them first.
+        if !ctx.is_xhtml && (unknown || legacy) {
             msgs.push(VNuMessage::error(
                 format!(
-                    "The “{name_lower}” element is obsolete. Use the “iframe” element and CSS instead, or use server-side includes."
+                    "The “{}” element is a completely-unknown element that is not allowed anywhere in any HTML content.",
+                    tag.name
                 ),
                 tag.line,
                 tag.col,
             ));
-        } else if !name_lower.contains('-')
-            && !ctx.is_descendant_of("svg")
-            && !ctx.is_descendant_of("math")
-            && !crate::schema::elements::is_standard_html_element(&name_lower)
+        }
+        if let Some((_, suggestion)) = OBSOLETE_ELEMENTS
+            .iter()
+            .find(|(n, _)| *n == name_lower)
+            .filter(|_| !(ctx.is_xhtml && legacy))
         {
-            // XHTML: the custom elements rule reports it after the parent error, like Java.
-            if !ctx.is_xhtml {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "The “{}” element is a completely-unknown element that is not allowed anywhere in any HTML content.",
-                        tag.name
-                    ),
-                    tag.line,
-                    tag.col,
-                ));
-            }
-        } else if name_lower == "param" {
+            let separator = if suggestion.is_empty() { "" } else { " " };
             msgs.push(VNuMessage::error(
-                "The “param” element is obsolete. Use the “data” attribute of the “object” element to set the URL of the external resource.",
-                tag.line,
-                tag.col,
-            ));
-        } else if name_lower == "acronym" {
-            msgs.push(VNuMessage::error(
-                "The “acronym” element is obsolete. Use the “abbr” element instead.",
-                tag.line,
-                tag.col,
-            ));
-        } else if name_lower == "keygen" {
-            msgs.push(VNuMessage::error(
-                "The “keygen” element is obsolete.",
-                tag.line,
-                tag.col,
-            ));
-        } else if name_lower == "applet" {
-            msgs.push(VNuMessage::error(
-                "The “applet” element is obsolete. Use “embed” or “object” element instead.",
+                format!("The “{name_lower}” element is obsolete.{separator}{suggestion}"),
                 tag.line,
                 tag.col,
             ));
