@@ -10,6 +10,7 @@
 mod declaration;
 mod declaration_functions;
 mod declaration_values;
+mod depth;
 mod lookahead;
 mod math;
 mod math_functions;

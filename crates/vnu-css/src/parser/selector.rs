@@ -2,6 +2,7 @@
 //! `complex_selector`, `compound_selector` and the simple selectors, with
 //! `combinator`, `anplusb` and `property`.
 
+use super::depth;
 use super::skip::hex_escape_first;
 use super::stylesheet::is_ident;
 use super::{PErr, PResult, Parser};
@@ -302,7 +303,12 @@ impl Parser {
 
     fn complex_selector_body(&mut self, sel: Option<CssSelectors>) -> PResult<CssSelectors> {
         let mut current = self.compound_selector(sel)?;
+        let mut combinators = 0;
         while self.jj2(2, Parser::jj_3_15)? {
+            combinators += 1;
+            if combinators > depth::MAX_COMBINATORS {
+                return Err(depth::too_many_combinators());
+            }
             let comb = self.combinator()?;
             current.add_combinator(combinator_of(comb));
             current = self.compound_selector(Some(current))?;

@@ -255,6 +255,11 @@ impl Lexer {
         self.pos = pos;
     }
 
+    /// Line and first column of the char at `pos`.
+    pub fn char_position(&self, pos: usize) -> (u32, u32) {
+        (self.line[pos], self.col[pos])
+    }
+
     fn last_char_position(&self) -> (u32, u32) {
         match self.chars.len() {
             0 => (0, 0),

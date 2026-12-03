@@ -85,6 +85,9 @@ impl Parser {
 
     /// `CssFouffa.parseStyle()` for a style sheet.
     pub(super) fn parse_style(&mut self) {
+        if self.nesting_too_deep() {
+            return;
+        }
         match self.parser_unit() {
             Ok(()) => {}
             // `parseStyle` rethrows any `Throwable` before it notifies the
@@ -101,6 +104,9 @@ impl Parser {
     /// inside `@media all`.
     pub(super) fn parse_style_attribute(&mut self) {
         self.at_rule = Some(AtRule::Media(AtRuleMedia::new()));
+        if self.nesting_too_deep() {
+            return;
+        }
         match self.attribute_declarations() {
             Ok(_) => {}
             Err(e) if e.is_parse() => self.add_error(e),
