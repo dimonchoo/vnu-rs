@@ -64,7 +64,7 @@ impl Rule for MetaRule {
                 }
                 if self.has_content_type_pragma {
                     msgs.push(VNuMessage::error(
-                        "A document must not include more than one “meta” element with an “http-equiv” attribute whose value is “content-type”.",
+                        "A document must not include more than one “meta” element with a “http-equiv” attribute whose value is “content-type”.",
                         tag.line,
                         tag.col,
                     ));
