@@ -3,12 +3,19 @@
 
 pub mod messages;
 
+use std::collections::HashMap;
+
+use crate::values::CssExpression;
+
 /// `ApplContext` as v.Nu configures it: language `en`, profile `css3svg`,
 /// medium `all`, vendor extensions and CSS hacks are warnings, warnings off.
 #[derive(Debug, Default)]
 pub struct ApplContext {
     /// `getFakeURL`: `file://localhost/StyleElement` or `.../StyleAttribute`.
     pub fake_url: String,
+    /// `getStyleSheet().customProperties`: the value of each custom property
+    /// declared so far, by its lowercased name; the latest declaration wins.
+    pub custom_properties: HashMap<String, CssExpression>,
 }
 
 /// `InvalidParamException`: a property or value is invalid. `message` is the

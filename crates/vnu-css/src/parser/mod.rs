@@ -305,6 +305,7 @@ impl Parser {
             errors: Vec::new(),
             ac: ApplContext {
                 fake_url: fake_url.to_string(),
+                ..ApplContext::default()
             },
             current_property: None,
             at_rule: None,

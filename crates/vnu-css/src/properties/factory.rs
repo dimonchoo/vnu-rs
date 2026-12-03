@@ -21,8 +21,11 @@ pub fn handle_declaration(
     property: &str,
     expression: &mut CssExpression,
 ) -> Result<(), InvalidParam> {
-    // `CssCustomProperty` accepts any value.
+    // `CssCustomProperty` accepts any value; it is registered early in the
+    // style sheet, so the `var()`s after it resolve.
     if property.starts_with("--") {
+        ac.custom_properties
+            .insert(property.to_string(), expression.clone());
         return Ok(());
     }
     if expression

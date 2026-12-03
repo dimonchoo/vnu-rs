@@ -18,8 +18,11 @@ pub struct CssVariable {
     variable_name: Option<String>,
     computed_type: i32,
     exp: Option<CssExpression>,
-    /// The single fallback value, when there is one.
+    /// The single fallback value, or the single value of the custom
+    /// property, when there is one.
     exp_value: Option<CssValue>,
+    /// The custom property's value from the style sheet, when not empty.
+    variable_expression: Option<CssExpression>,
     contains_variable: bool,
 }
 
@@ -43,6 +46,7 @@ impl CssVariable {
             computed_type: types::CSS_UNKNOWN,
             exp: None,
             exp_value: None,
+            variable_expression: None,
             contains_variable: false,
         }
     }
@@ -66,8 +70,8 @@ impl CssVariable {
         types::CSS_VARIABLE
     }
 
-    /// Java also looks the name up in the style sheet's custom properties
-    /// while the type is unknown; there is no style sheet here.
+    /// The type of the single fallback value, or of the custom property's
+    /// single value (see `resolve`).
     pub fn get_type(&self) -> i32 {
         if self.computed_type == types::CSS_UNKNOWN {
             return types::CSS_VARIABLE;
@@ -76,9 +80,32 @@ impl CssVariable {
     }
 
     /// `getVariableExpression()`: the custom property's value from the style
-    /// sheet. There is no style sheet here, so always `None`.
+    /// sheet.
     pub fn get_variable_expression(&self) -> Option<&CssExpression> {
-        None
+        self.variable_expression.as_ref()
+    }
+
+    /// The `ac.getStyleSheet().getCustomProperty(variable_name)` lookup of
+    /// `getType()` and `getVariableExpression()`. Java looks the name up
+    /// each time; no declaration is registered between a `var()` and the
+    /// check of its declaration, so one lookup when it is parsed is the same.
+    /// A type taken from the fallback is kept.
+    pub fn resolve(&mut self, ac: &ApplContext) {
+        let Some(def) = self
+            .variable_name
+            .as_deref()
+            .and_then(|name| ac.custom_properties.get(name))
+            .filter(|def| def.get_count() > 0)
+        else {
+            return;
+        };
+        if self.computed_type == types::CSS_UNKNOWN && def.get_count() == 1 {
+            self.exp_value = def.get_value().cloned();
+            if let Some(v) = &self.exp_value {
+                self.computed_type = v.get_type();
+            }
+        }
+        self.variable_expression = Some(def.clone());
     }
 
     pub fn get_variable_name(&self) -> Option<&str> {

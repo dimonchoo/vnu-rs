@@ -116,6 +116,7 @@ impl Parser {
         if exp.is_some() {
             var.set_expression(exp);
         }
+        var.resolve(&self.ac);
         Ok(var.into())
     }
 

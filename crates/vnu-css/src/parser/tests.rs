@@ -91,3 +91,28 @@ fn rules_and_media_ranges() {
         )])
     );
 }
+
+// `CssVariable.getType()` takes the type of a custom property declared
+// earlier in the style sheet, when its value is a single value.
+#[test]
+fn var_takes_the_type_of_a_declared_custom_property() {
+    let gradient =
+        "background-image:radial-gradient(circle at calc(var(--s)/2),red 10px,#0000 20px)";
+    assert!(check_style_sheet(&format!("a{{--s:1px;{gradient}}}")).is_empty());
+    assert!(check_style_sheet(&format!(":root{{--s:1px}} a{{{gradient}}}")).is_empty());
+    let errs = sheet(&format!("a{{{gradient}}}"));
+    assert_eq!(errs.len(), 1, "{errs:?}");
+    assert!(
+        errs[0]
+            .1
+            .ends_with("Too many values or values are not recognized."),
+        "{errs:?}"
+    );
+    // The lookup is by the lowercased property name, and a value of more
+    // than one term does not resolve.
+    assert_eq!(
+        sheet(&format!("a{{--S:1px;{}}}", gradient.replace("--s", "--S"))).len(),
+        1
+    );
+    assert_eq!(sheet(&format!("a{{--s:1px 2px;{gradient}}}")).len(), 1);
+}
