@@ -1,3 +1,4 @@
+use super::implicit_role::{is_html_element, is_html_position};
 use super::naming::is_prohibited_from_being_named;
 use super::roles::{PROHIBITED_INTERACTIVE_ANCESTOR_ROLES, VALID_ARIA_ATTRIBUTES};
 use crate::context::{ElementContext, ValidationContext};
@@ -6,9 +7,9 @@ use vnu_core::VNuMessage;
 pub fn validate_descendant_constraints(
     ctx: &ValidationContext,
     tag: &ElementContext,
-    elem_name: &str,
     msgs: &mut Vec<VNuMessage>,
 ) {
+    validate_owned_children(ctx, tag, msgs);
     if let Some(parent) = ctx.parent() {
         if parent.has_attr_val("role", "list") && tag.has_attr_val("role", "group") {
             msgs.push(VNuMessage::error(
@@ -17,49 +18,74 @@ pub fn validate_descendant_constraints(
                 tag.col,
             ));
         }
+    }
+}
 
-        if parent.has_attr_val("role", "rowgroup")
-            && !tag.has_attr_val("role", "row")
-            && !elem_name.eq_ignore_ascii_case("tr")
-        {
-            msgs.push(VNuMessage::error(
-                "An element that is a child of an element with “role=rowgroup” must have “role=row”.",
-                tag.line,
-                tag.col,
-            ));
-        }
+/// Java's role tokens: the `role` value trimmed, lowercased and split on whitespace.
+fn role_tokens(tag: &ElementContext) -> Option<Vec<String>> {
+    tag.get_attr("role").map(|role| {
+        role.split_ascii_whitespace()
+            .map(str::to_ascii_lowercase)
+            .collect()
+    })
+}
 
-        if parent.has_attr_val("role", "group") {
-            if ctx.has_ancestor_role("menu") || ctx.has_ancestor_role("menubar") {
-                let role = tag.get_attr("role").unwrap_or("");
-                let is_menuitem = role.split_whitespace().any(|r| {
-                    r.eq_ignore_ascii_case("menuitem")
-                        || r.eq_ignore_ascii_case("menuitemcheckbox")
-                        || r.eq_ignore_ascii_case("menuitemradio")
-                });
-                if !is_menuitem {
-                    msgs.push(VNuMessage::error(
-                        "An element with “role=group” that is a descendant of an element with “role=menu” or “role=menubar” must contain only elements with “role=menuitem”, “role=menuitemcheckbox”, or “role=menuitemradio”.",
-                        tag.line,
-                        tag.col,
-                    ));
-                }
-            }
-
-            if ctx.has_ancestor_role("tree") {
-                let role = tag.get_attr("role").unwrap_or("");
-                let is_treeitem = role
-                    .split_whitespace()
-                    .any(|r| r.eq_ignore_ascii_case("treeitem"));
-                if !is_treeitem {
-                    msgs.push(VNuMessage::error(
-                        "An element with “role=group” that is a descendant of an element with “role=tree” must contain only elements with “role=treeitem”.",
-                        tag.line,
-                        tag.col,
-                    ));
-                }
-            }
-        }
+/// Java's ARIA 1.2 owned-child restrictions. The parent and grandparent are the two
+/// nearest HTML ancestors with a `role` attribute, whatever lies between them.
+fn validate_owned_children(
+    ctx: &ValidationContext,
+    tag: &ElementContext,
+    msgs: &mut Vec<VNuMessage>,
+) {
+    if !is_html_element(ctx, tag) {
+        return;
+    }
+    let Some(roles) = role_tokens(tag) else {
+        return;
+    };
+    let has = |roles: &[String], role: &str| roles.iter().any(|r| r == role);
+    if has(&roles, "none") || has(&roles, "presentation") || has(&roles, "generic") {
+        return;
+    }
+    let open = &ctx.open_elements;
+    let mut role_ancestors = (0..open.len()).rev().filter_map(|i| {
+        let a = &open[i];
+        let html = !matches!(a.name.as_str(), "svg" | "math") && is_html_position(&open[..i]);
+        if html { role_tokens(a) } else { None }
+    });
+    let Some(parent) = role_ancestors.next() else {
+        return;
+    };
+    if has(&parent, "rowgroup") && !has(&roles, "row") {
+        msgs.push(VNuMessage::error(
+            "An element that is a child of an element with “role=rowgroup” must have “role=row”.",
+            tag.line,
+            tag.col,
+        ));
+    }
+    if !has(&parent, "group") {
+        return;
+    }
+    let Some(grandparent) = role_ancestors.next() else {
+        return;
+    };
+    if (has(&grandparent, "menu") || has(&grandparent, "menubar"))
+        && !has(&roles, "menuitem")
+        && !has(&roles, "menuitemcheckbox")
+        && !has(&roles, "menuitemradio")
+    {
+        msgs.push(VNuMessage::error(
+            "An element with “role=group” that is a descendant of an element with “role=menu” or “role=menubar” must contain only elements with “role=menuitem”, “role=menuitemcheckbox”, or “role=menuitemradio”.",
+            tag.line,
+            tag.col,
+        ));
+    }
+    if has(&grandparent, "tree") && !has(&roles, "treeitem") {
+        msgs.push(VNuMessage::error(
+            "An element with “role=group” that is a descendant of an element with “role=tree” must contain only elements with “role=treeitem”.",
+            tag.line,
+            tag.col,
+        ));
     }
 }
 

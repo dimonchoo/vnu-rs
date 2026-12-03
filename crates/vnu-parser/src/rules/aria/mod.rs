@@ -73,7 +73,7 @@ impl Rule for AriaRule {
         }
 
         validate_roles(tag, elem_name, &mut msgs);
-        validate_descendant_constraints(ctx, tag, elem_name, &mut msgs);
+        validate_descendant_constraints(ctx, tag, &mut msgs);
         if is_html_element(ctx, tag) {
             validate_interactive_ancestor_roles(ctx, tag, &mut msgs);
         }
