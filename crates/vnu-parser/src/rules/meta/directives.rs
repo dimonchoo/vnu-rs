@@ -1,4 +1,6 @@
 use crate::context::ElementContext;
+use crate::schema::relaxng::datatypes::Html5Datatype;
+use crate::schema::relaxng::datatypes::csp::ContentSecurityPolicy;
 use vnu_core::VNuMessage;
 
 pub fn validate_meta_refresh(tag: &ElementContext, content: &str, msgs: &mut Vec<VNuMessage>) {
@@ -68,46 +70,17 @@ fn is_valid_refresh(s: &str) -> bool {
     true
 }
 
-const KNOWN_CSP_DIRECTIVES: &[&str] = &[
-    "child-src",
-    "connect-src",
-    "default-src",
-    "font-src",
-    "frame-src",
-    "img-src",
-    "manifest-src",
-    "media-src",
-    "object-src",
-    "prefetch-src",
-    "script-src",
-    "script-src-elem",
-    "script-src-attr",
-    "style-src",
-    "style-src-elem",
-    "style-src-attr",
-    "worker-src",
-    "base-uri",
-    "sandbox",
-    "form-action",
-    "frame-ancestors",
-    "report-uri",
-    "report-to",
-    "upgrade-insecure-requests",
-    "block-all-mixed-content",
-    "require-trusted-types-for",
-    "trusted-types",
-    "navigate-to",
-    "allow",
-    "options",
-    "referrer",
-];
-
+/// The XHTML path, where the schema does not run: the `ContentSecurityPolicy`
+/// datatype decides, and only its errors are reported.
 pub fn validate_meta_csp(tag: &ElementContext, content: &str, msgs: &mut Vec<VNuMessage>) {
     if content.is_empty() {
         return;
     }
 
-    if !content.is_ascii() || !is_valid_csp(content) {
+    let is_error = ContentSecurityPolicy
+        .check(content)
+        .is_err_and(|e| !e.warning);
+    if is_error {
         msgs.push(VNuMessage::error(
             format!(
                 "Bad value “{}” for attribute “content” on element “meta”.",
@@ -117,61 +90,4 @@ pub fn validate_meta_csp(tag: &ElementContext, content: &str, msgs: &mut Vec<VNu
             tag.col,
         ));
     }
-}
-
-fn is_valid_csp(s: &str) -> bool {
-    let policies = s.split(',');
-    for policy in policies {
-        let trimmed_policy = policy.trim();
-        if trimmed_policy.is_empty() {
-            continue;
-        }
-
-        let directives = trimmed_policy.split(';');
-        for dir in directives {
-            let trimmed = dir.trim();
-            if trimmed.is_empty() {
-                continue;
-            }
-
-            let mut tokens = trimmed.split_whitespace();
-            let Some(dir_name) = tokens.next() else {
-                continue;
-            };
-
-            let dir_lower = dir_name.to_ascii_lowercase();
-            if !KNOWN_CSP_DIRECTIVES.contains(&dir_lower.as_str()) {
-                return false;
-            }
-
-            for tok in tokens {
-                if tok.starts_with('\'') && tok.ends_with('\'') && tok.len() >= 2 {
-                    let inside = &tok[1..tok.len() - 1];
-                    let inside_lower = inside.to_ascii_lowercase();
-                    let is_valid_keyword = matches!(
-                        inside_lower.as_str(),
-                        "self"
-                            | "unsafe-inline"
-                            | "unsafe-eval"
-                            | "none"
-                            | "strict-dynamic"
-                            | "unsafe-hashes"
-                            | "report-sample"
-                            | "wasm-unsafe-eval"
-                            | "allow-duplicates"
-                            | "script"
-                    ) || inside_lower.starts_with("nonce-")
-                        || inside_lower.starts_with("sha256-")
-                        || inside_lower.starts_with("sha384-")
-                        || inside_lower.starts_with("sha512-");
-
-                    if !is_valid_keyword {
-                        return false;
-                    }
-                }
-            }
-        }
-    }
-
-    true
 }

@@ -9,6 +9,7 @@
 //! string.
 
 mod charset_data;
+pub(crate) mod csp;
 mod datetime;
 mod image_candidates;
 mod language;
@@ -200,7 +201,7 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
             "sandbox-allow-list" => Box::new(Html5(misc::SandboxAllowList)),
             "integrity-metadata" => Box::new(Html5(misc::IntegrityMetadata)),
             "custom-element-name" => Box::new(Html5(misc::CustomElementName)),
-            "content-security-policy" => Box::new(Html5(misc::ContentSecurityPolicy)),
+            "content-security-policy" => Box::new(Html5(csp::ContentSecurityPolicy)),
             "rel-value" => Box::new(Html5(rel_value::RelValue)),
             "iri-ref" => Box::new(Html5(url::IriRef)),
             "iri" => Box::new(Html5(url::Iri)),

@@ -1,8 +1,9 @@
-//! `Charset`, `MetaCharset`, `SandboxAllowList`, `IntegrityMetadata`,
-//! `CustomElementName` and `ContentSecurityPolicy`.
+//! `Charset`, `MetaCharset`, `SandboxAllowList`, `IntegrityMetadata` and
+//! `CustomElementName`.
 
 use super::charset_data::{LABELS, PREFERRED};
 use super::{Html5Datatype, bad, bad_literal, is_whitespace, warning};
+use vnu_csp::Hash;
 use vnu_relaxng::DatatypeException;
 
 /// The characters `Charset` and `MetaCharset` allow in an encoding name, besides
@@ -239,37 +240,33 @@ impl Html5Datatype for IntegrityMetadata {
 
     fn check(&self, s: &str) -> Result<(), DatatypeException> {
         for token in tokens(s) {
-            let lower = token.to_ascii_lowercase();
-            let value = ["sha256-", "sha384-", "sha512-"]
-                .iter()
-                .find(|p| lower.starts_with(*p))
-                .map(|p| &token[p.len()..])
-                .filter(|v| !v.is_empty());
-            let Some(value) = value else {
+            if !is_integrity_token(token) {
                 return Err(bad(
                     self.name(),
                     "Values must start with “sha256-” or “sha384-” or “sha512-”.",
                 ));
-            };
-            if !is_base64(value) {
-                return Err(warning(bad(self.name(), "Invalid base64 value.")));
+            }
+            match Hash::parse(&format!("'{token}'")) {
+                Ok(Some(_)) => {}
+                Ok(None) => return Err(warning(bad(self.name(), "Invalid base64 value."))),
+                Err(e) => return Err(bad(self.name(), e.to_string())),
             }
         }
         Ok(())
     }
 }
 
-/// salvation's `Hash.parseHash` value check, approximated: base64 or base64url
-/// characters with at most two `=` of padding, and a length that is a multiple of
-/// four once padded.
-fn is_base64(v: &str) -> bool {
-    let body = v.trim_end_matches('=');
-    v.len() - body.len() <= 2
-        && !body.is_empty()
-        && body
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'-' | b'_'))
-        && (v.len() % 4 == 0 || v.len() == body.len())
+/// `THE_PATTERN.matcher(token).matches()`: `^(?:sha256|sha384|sha512)-(.+$)`,
+/// case-insensitive. Java's `.` stops at the line terminators `isWhitespace`
+/// leaves in a token.
+fn is_integrity_token(token: &str) -> bool {
+    let value = ["sha256-", "sha384-", "sha512-"].iter().find_map(|prefix| {
+        token
+            .get(..prefix.len())
+            .filter(|head| head.eq_ignore_ascii_case(prefix))
+            .map(|_| &token[prefix.len()..])
+    });
+    value.is_some_and(|v| !v.is_empty() && !v.contains(['\u{85}', '\u{2028}', '\u{2029}']))
 }
 
 const PROHIBITED_CUSTOM_ELEMENT_NAMES: &[&str] = &[
@@ -319,133 +316,4 @@ impl Html5Datatype for CustomElementName {
         }
         Ok(())
     }
-}
-
-/// `ContentSecurityPolicy`, which hands the policy to the salvation library. Only
-/// salvation's most common findings are reproduced: non-ASCII policies, unknown
-/// directive names (a warning) and unknown quoted source expressions (an error).
-pub struct ContentSecurityPolicy;
-
-const CSP_DIRECTIVES: &[&str] = &[
-    "base-uri",
-    "block-all-mixed-content",
-    "child-src",
-    "connect-src",
-    "default-src",
-    "fenced-frame-src",
-    "font-src",
-    "form-action",
-    "frame-ancestors",
-    "frame-src",
-    "img-src",
-    "manifest-src",
-    "media-src",
-    "navigate-to",
-    "object-src",
-    "plugin-types",
-    "prefetch-src",
-    "referrer",
-    "report-to",
-    "report-uri",
-    "require-sri-for",
-    "require-trusted-types-for",
-    "sandbox",
-    "script-src",
-    "script-src-attr",
-    "script-src-elem",
-    "style-src",
-    "style-src-attr",
-    "style-src-elem",
-    "trusted-types",
-    "upgrade-insecure-requests",
-    "webrtc",
-    "worker-src",
-];
-
-const CSP_SOURCE_LISTS: &[&str] = &[
-    "child-src",
-    "connect-src",
-    "default-src",
-    "fenced-frame-src",
-    "font-src",
-    "frame-src",
-    "img-src",
-    "manifest-src",
-    "media-src",
-    "object-src",
-    "prefetch-src",
-    "script-src",
-    "script-src-attr",
-    "script-src-elem",
-    "style-src",
-    "style-src-attr",
-    "style-src-elem",
-    "worker-src",
-];
-
-impl Html5Datatype for ContentSecurityPolicy {
-    fn name(&self) -> &'static str {
-        "content security policy"
-    }
-
-    fn check(&self, s: &str) -> Result<(), DatatypeException> {
-        let name = self.name();
-        if !s.is_ascii() {
-            return Err(bad(
-                name,
-                "Content Security Policy must contain only ASCII characters.",
-            ));
-        }
-        let (mut errors, mut warnings) = (String::new(), String::new());
-        for policy in s.split(',') {
-            for directive in policy.split(';') {
-                let mut parts = directive.split_ascii_whitespace();
-                let Some(dir) = parts.next() else { continue };
-                let dir = dir.to_ascii_lowercase();
-                if !CSP_DIRECTIVES.contains(&dir.as_str()) {
-                    warnings.push_str(&format!("Unrecognized directive {dir} "));
-                    continue;
-                }
-                if !CSP_SOURCE_LISTS.contains(&dir.as_str()) {
-                    continue;
-                }
-                for source in parts {
-                    if is_bad_quoted_source(source) {
-                        errors.push_str(&format!("Unrecognized source-expression {source} "));
-                    }
-                }
-            }
-        }
-        if !errors.is_empty() {
-            Err(bad(name, errors))
-        } else if !warnings.is_empty() {
-            Err(warning(bad(name, warnings)))
-        } else {
-            Ok(())
-        }
-    }
-}
-
-fn is_bad_quoted_source(source: &str) -> bool {
-    let Some(inner) = source.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')) else {
-        return false;
-    };
-    let lower = inner.to_ascii_lowercase();
-    let keyword = matches!(
-        lower.as_str(),
-        "self"
-            | "unsafe-inline"
-            | "unsafe-eval"
-            | "none"
-            | "strict-dynamic"
-            | "unsafe-hashes"
-            | "report-sample"
-            | "unsafe-allow-redirects"
-            | "wasm-unsafe-eval"
-            | "inline-speculation-rules"
-    );
-    let prefixed = ["nonce-", "sha256-", "sha384-", "sha512-"]
-        .iter()
-        .any(|p| lower.starts_with(p) && lower.len() > p.len());
-    !(keyword || prefixed)
 }

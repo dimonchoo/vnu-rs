@@ -1644,6 +1644,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vnu-csp"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "regex",
+ "ring",
+]
+
+[[package]]
 name = "vnu-css"
 version = "0.1.0"
 
@@ -1673,6 +1682,7 @@ dependencies = [
  "thiserror",
  "unicode-normalization",
  "vnu-core",
+ "vnu-csp",
  "vnu-css",
  "vnu-relaxng",
 ]
