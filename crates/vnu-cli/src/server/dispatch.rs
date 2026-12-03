@@ -8,6 +8,7 @@ use std::io::{BufReader, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 use vnu_parser::ValidatorEngine;
+use vnu_parser::engine::read_buffers::Transport;
 
 pub fn send_response(
     stream: &mut TcpStream,
@@ -116,7 +117,10 @@ pub fn dispatch_request(
                 false
             } else {
                 let body_str = String::from_utf8_lossy(body_buf);
-                match validate_content(engine, &body_str, head.xhtml, false) {
+                let transport = Transport::Post {
+                    head_len: head.head_len,
+                };
+                match validate_content(engine, &body_str, head.xhtml, transport, false) {
                     Ok((_report, json)) => {
                         send_response(
                             write_stream,

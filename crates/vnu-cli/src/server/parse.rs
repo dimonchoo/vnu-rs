@@ -19,6 +19,8 @@ pub struct RequestHead {
     pub accept_html: bool,
     /// `Content-Type: application/xhtml+xml`: Java parses the body as XML.
     pub xhtml: bool,
+    /// Bytes of the request line and headers, the blank line included.
+    pub head_len: usize,
 }
 
 #[derive(Debug)]
@@ -132,6 +134,7 @@ pub fn parse_request_head<R: BufRead>(
         path,
         accept_html,
         xhtml,
+        head_len: total_header_bytes,
     })
 }
 

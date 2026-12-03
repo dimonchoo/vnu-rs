@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use vnu_core::{MessageSubType, VNuMessage, VNuReport};
 use vnu_parser::ValidatorEngine;
+use vnu_parser::engine::read_buffers::Transport;
 
 /// A page fetched for checking.
 struct Document {
@@ -81,7 +82,13 @@ pub fn check_document(
     let fetched = shared_fetcher().and_then(|fetcher| fetch_document(fetcher, address));
     let mut value: serde_json::Value = match fetched {
         Ok(document) => {
-            let (_, json) = validate_content(engine, &document.content, document.xhtml, false)?;
+            let (_, json) = validate_content(
+                engine,
+                &document.content,
+                document.xhtml,
+                Transport::File,
+                false,
+            )?;
             let mut value: serde_json::Value =
                 serde_json::from_str(&json).map_err(|e| e.to_string())?;
             if show_source {

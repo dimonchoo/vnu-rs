@@ -2,6 +2,7 @@ pub mod attribute_normalization;
 pub mod dispatch;
 pub mod highlight;
 pub mod html_stack;
+pub mod read_buffers;
 pub mod scan_policy;
 pub mod sink_adapter;
 pub mod stack_policy;
@@ -11,6 +12,7 @@ pub mod tree_adapter;
 
 use self::dispatch::StreamingValidator;
 use self::highlight::apply_highlight;
+use self::read_buffers::{Transport, buffer_ends};
 use self::sink_adapter::StreamingSink;
 use crate::context::LineIndex;
 use crate::rule::Rule;
@@ -73,9 +75,20 @@ impl ValidatorEngine {
     }
 
     pub fn validate_as(&mut self, text: &str, mode: CheckMode) -> VNuReport {
+        self.validate_as_via(text, mode, Transport::File)
+    }
+
+    /// Like [`Self::validate_as`], for a document that Java would have read
+    /// through `transport`: its read buffers cut text where Java's would.
+    pub fn validate_as_via(
+        &mut self,
+        text: &str,
+        mode: CheckMode,
+        transport: Transport,
+    ) -> VNuReport {
         match mode {
-            CheckMode::Html => self.validate(text),
-            CheckMode::Xhtml => self.validate_document(text, true),
+            CheckMode::Html => self.validate_document(text, false, buffer_ends(text, transport)),
+            CheckMode::Xhtml => self.validate_document(text, true, Vec::new()),
             CheckMode::Css => {
                 self.line_index.reset(text);
                 let mut report = VNuReport::new();
@@ -88,10 +101,11 @@ impl ValidatorEngine {
     }
 
     pub fn validate(&mut self, html: &str) -> VNuReport {
-        self.validate_document(html, false)
+        self.validate_as(html, CheckMode::Html)
     }
 
-    fn validate_document(&mut self, html: &str, xhtml: bool) -> VNuReport {
+    /// `buffer_ends`: where Java's read buffers end, see [`read_buffers`].
+    fn validate_document(&mut self, html: &str, xhtml: bool, buffer_ends: Vec<usize>) -> VNuReport {
         let mut report = VNuReport::new();
         self.line_index.reset(html);
 
@@ -112,6 +126,7 @@ impl ValidatorEngine {
                 stray_indices,
                 self.schema.take().unwrap_or_default(),
                 xhtml,
+                buffer_ends,
             )),
         };
 
@@ -151,7 +166,10 @@ impl ValidatorEngine {
 
     fn validate_svg(&mut self, text: &str) -> VNuReport {
         match root_element_name(text) {
-            Some(name) if name.eq_ignore_ascii_case("svg") => self.validate(text),
+            // Java does not read SVG through the HTML reader: no read buffers cut it.
+            Some(name) if name.eq_ignore_ascii_case("svg") => {
+                self.validate_document(text, false, Vec::new())
+            }
             Some(name) => {
                 self.line_index.reset(text);
                 let (line, col) = root_element_location(text, name);

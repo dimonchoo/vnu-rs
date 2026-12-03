@@ -13,12 +13,14 @@ import re
 import socket
 import subprocess
 import time
+import urllib.parse
 import urllib.request
 
 import db
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 JAVA_URL = os.environ.get("JAVA_VNU_URL", "http://127.0.0.1:8899/?out=json")
+JAVA_HOST = urllib.parse.urlsplit(JAVA_URL).netloc
 TIMEOUT = 60
 
 
@@ -27,7 +29,10 @@ def validate(endpoint, html):
     req = urllib.request.Request(
         endpoint,
         data=html.encode("utf-8"),
-        headers={"Content-Type": "text/html; charset=utf-8"},
+        # Java's reader cuts text where Jetty's 8192-byte network buffers end, and
+        # the first one also holds the request head: send both validators the
+        # same head, whatever port vnu-rs listens on.
+        headers={"Content-Type": "text/html; charset=utf-8", "Host": JAVA_HOST},
         method="POST",
     )
     t0 = time.perf_counter()
