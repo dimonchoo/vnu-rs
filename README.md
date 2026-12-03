@@ -215,7 +215,15 @@ curl -s -H "Content-Type: text/html; charset=utf-8" \
 curl -s -H "Content-Type: text/html; charset=utf-8" \
      --data-binary @index.html \
      "http://127.0.0.1:8888/?out=text"
+
+# Fetch and check a page by URL
+curl -s "http://127.0.0.1:8888/?out=json&doc=https%3A%2F%2Fexample.com%2F"
 ```
+
+`?doc=` refuses hosts that resolve to loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7),
+link-local (169.254/16, including cloud metadata, fe80::/10), unspecified, multicast or broadcast
+addresses, on every redirect too, and ignores `HTTP(S)_PROXY`. To check sites on your own machine
+or network, start the server with `VNU_ALLOW_PRIVATE_FETCH=1`.
 
 ---
 

@@ -1629,6 +1629,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "tokio",
  "vnu-core",
  "vnu-parser",
 ]

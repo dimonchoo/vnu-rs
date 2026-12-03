@@ -124,6 +124,8 @@ OPTIONS
 
     --server [PORT]
         Run as an HTTP server matching the official v.Nu API (default port: 8888).
+        ?doc= fetches refuse loopback, private and link-local hosts and ignore
+        HTTP(S)_PROXY. Set VNU_ALLOW_PRIVATE_FETCH=1 to check local dev sites.
 
     --verbose
         Verbose output; prints names of files being checked.
