@@ -272,7 +272,8 @@ fn root_element_location(text: &str, name: &str) -> (usize, usize) {
     let name_len = name.len();
     let mut i = 0;
     while i + 1 + name_len <= bytes.len() {
-        if bytes[i] == b'<' && text[i + 1..i + 1 + name_len].eq_ignore_ascii_case(name) {
+        if bytes[i] == b'<' && bytes[i + 1..i + 1 + name_len].eq_ignore_ascii_case(name.as_bytes())
+        {
             let after = i + 1 + name_len;
             let boundary = after >= bytes.len()
                 || !(bytes[after].is_ascii_alphanumeric()
@@ -382,6 +383,19 @@ mod tests {
                 .messages
                 .iter()
                 .all(|msg| !msg.message.contains("“html” start tag"))
+        );
+    }
+
+    #[test]
+    fn svg_root_location_skips_a_multibyte_char_after_a_left_angle() {
+        // "<" + U+20AC (three bytes) in a comment: a two-byte name would end inside it.
+        let mut engine = ValidatorEngine::default();
+        let report = engine.validate_as("<!--<\u{20ac}--><ab/>", CheckMode::Svg);
+        assert!(
+            report
+                .messages
+                .iter()
+                .any(|msg| { msg.message.contains("Element “ab” not allowed as the root") })
         );
     }
 }

@@ -22,7 +22,7 @@ pub fn find_tag(line: &str, from_byte: usize, name: &str, end_tag: bool) -> Opti
         if j + name_bytes.len() > bytes.len() {
             break;
         }
-        if line[j..j + name_bytes.len()].eq_ignore_ascii_case(name) {
+        if bytes[j..j + name_bytes.len()].eq_ignore_ascii_case(name_bytes) {
             let after = j + name_bytes.len();
             let boundary = after >= bytes.len()
                 || !(bytes[after].is_ascii_alphanumeric()
@@ -39,10 +39,17 @@ pub fn find_tag(line: &str, from_byte: usize, name: &str, end_tag: bool) -> Opti
 
 pub fn find_marker(line: &str, from_byte: usize, marker: &str) -> Option<(usize, usize)> {
     let start = from_byte.min(line.len());
-    line[start..].find(marker).map(|rel| {
-        let at = start + rel;
-        (at + 1, at + marker.len())
-    })
+    let marker = marker.as_bytes();
+    if marker.is_empty() {
+        return None;
+    }
+    line.as_bytes()[start..]
+        .windows(marker.len())
+        .position(|window| window == marker)
+        .map(|rel| {
+            let at = start + rel;
+            (at + 1, at + marker.len())
+        })
 }
 
 #[cfg(test)]
@@ -65,5 +72,17 @@ mod tests {
         assert_eq!(col, 1);
         let (col, _) = find_tag(line, next, "p", true).expect("end");
         assert_eq!(col, 4);
+    }
+
+    #[test]
+    fn name_ending_inside_a_multibyte_char_does_not_panic() {
+        // '<' then U+00E9 (two bytes): "a" would end between them.
+        assert_eq!(find_tag("<\u{e9}", 0, "a", false), None);
+        assert_eq!(find_tag("</\u{e9}", 0, "a", true), None);
+    }
+
+    #[test]
+    fn marker_search_from_inside_a_multibyte_char_does_not_panic() {
+        assert_eq!(find_marker("\u{e9}<!", 1, "<!"), Some((3, 4)));
     }
 }
