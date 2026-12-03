@@ -1,3 +1,4 @@
+use super::charrefs::is_private_use;
 use html5ever::tokenizer::Doctype;
 
 #[derive(Default)]
@@ -33,7 +34,12 @@ impl SyntaxTracker {
         // data-* is normal HTML. It is not a reason to rescan the whole document.
         for (_, val) in attrs {
             let b = val.as_bytes();
-            if b.starts_with(b"=") || b.contains(&b'`') || b.contains(&b'<') || b.contains(&b'"') {
+            if b.starts_with(b"=")
+                || b.contains(&b'`')
+                || b.contains(&b'<')
+                || b.contains(&b'"')
+                || val.chars().any(is_private_use)
+            {
                 self.needs_scan = true;
                 return;
             }
@@ -72,7 +78,7 @@ impl SyntaxTracker {
         if !s.is_ascii()
             && s.chars().any(|c| {
                 let u = c as u32;
-                u > 0xFFFF && (u & 0xFFFE) == 0xFFFE
+                (u > 0xFFFF && (u & 0xFFFE) == 0xFFFE) || is_private_use(c)
             })
         {
             self.needs_scan = true;
@@ -83,7 +89,7 @@ impl SyntaxTracker {
     /// followed by `-->`, which makes one too.
     #[inline]
     pub fn on_comment(&mut self, text: &str) {
-        if text.contains("--") || text.ends_with('-') {
+        if text.contains("--") || text.ends_with('-') || text.chars().any(is_private_use) {
             self.needs_scan = true;
         }
     }

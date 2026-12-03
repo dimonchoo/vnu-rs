@@ -28,6 +28,7 @@ fn stamp(msgs: &mut [VNuMessage], stamped: &mut usize, line_index: &LineIndex, o
 /// construct that caused it, so the caller can merge the messages into the token
 /// stream in document order.
 pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>) {
+    let from = msgs.len();
     let mut stamped = msgs.len();
     let mut start = 0;
     let bytes = src.as_bytes();
@@ -156,6 +157,53 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
     // End-of-file checks
     eof::check_eof(src, open_comments, close_comments, msgs);
     stamp(msgs, &mut stamped, line_index, len);
+    keep_first_private_use_warning(src, line_index, msgs, from);
+}
+
+/// Java warns about the Private Use Area once, at the first PUA character its
+/// tokenizer reads: one in the stream (`checkChar` sees every character) or one a
+/// character reference expands to.
+fn keep_first_private_use_warning(
+    src: &str,
+    line_index: &LineIndex,
+    msgs: &mut Vec<VNuMessage>,
+    from: usize,
+) {
+    let position = |m: &VNuMessage| Some((m.last_line?, m.last_column?));
+    let is_warning = |m: &VNuMessage| m.message == charrefs::PRIVATE_USE_WARNING;
+    let from_ref = msgs[from..]
+        .iter()
+        .find(|m| is_warning(m))
+        .and_then(position);
+    let raw = src
+        .char_indices()
+        .find(|&(_, c)| charrefs::is_private_use(c))
+        .map(|(offset, _)| line_index.location(offset))
+        .filter(|loc| from_ref.is_none_or(|at| (loc.line, loc.col) < at));
+
+    let mut index = 0;
+    let mut seen = false;
+    msgs.retain(|m| {
+        index += 1;
+        if index <= from || !is_warning(m) {
+            return true;
+        }
+        let keep = raw.is_none() && !seen;
+        seen = true;
+        keep
+    });
+    if let Some(loc) = raw {
+        // Java points at the character itself, like the character reference errors.
+        let mut warning = VNuMessage::warning(charrefs::PRIVATE_USE_WARNING, loc.line, loc.col);
+        warning.first_line = None;
+        warning.first_column = None;
+        // The caller merges scan messages by position, so keep them in order.
+        let at = msgs[from..]
+            .iter()
+            .position(|m| position(m).is_some_and(|p| p > (loc.line, loc.col)))
+            .map_or(msgs.len(), |i| from + i);
+        msgs.insert(at, warning);
+    }
 }
 
 const RAW_TEXT_ELEMENTS: [&str; 9] = [

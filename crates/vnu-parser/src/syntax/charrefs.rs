@@ -2,6 +2,14 @@ use crate::context::LineIndex;
 use html5ever::data::NAMED_ENTITIES;
 use vnu_core::VNuMessage;
 
+/// Java `ErrorReportingTokenizer.warnAboutPrivateUseChar`, given once per document.
+pub const PRIVATE_USE_WARNING: &str = "Document uses the Unicode Private Use Area(s), which should not be used in publicly exchanged documents. (Charmod C073)";
+
+/// Java `isPrivateUse` (BMP) and `isAstralPrivateUse`.
+pub fn is_private_use(c: char) -> bool {
+    matches!(c as u32, 0xE000..=0xF8FF | 0xF0000..=0xFFFFD | 0x100000..=0x10FFFD)
+}
+
 /// Where a character reference is read: Java's tokenizer treats a named reference
 /// without a semicolon differently in text and in attribute values.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -234,5 +242,8 @@ fn validate_codepoint(cp: u32, msgs: &mut Vec<VNuMessage>) {
             1,
             1,
         ));
+    } else if char::from_u32(cp).is_some_and(is_private_use) {
+        // `maybeWarnPrivateUse(Astral)`; the scan keeps only the first one.
+        msgs.push(VNuMessage::warning(PRIVATE_USE_WARNING, 1, 1));
     }
 }
