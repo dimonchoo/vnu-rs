@@ -1648,6 +1648,14 @@ name = "vnu-css"
 version = "0.1.0"
 
 [[package]]
+name = "vnu-langdetect"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+]
+
+[[package]]
 name = "vnu-oracle"
 version = "0.1.0"
 dependencies = [
@@ -1674,6 +1682,7 @@ dependencies = [
  "unicode-normalization",
  "vnu-core",
  "vnu-css",
+ "vnu-langdetect",
  "vnu-relaxng",
 ]
 
