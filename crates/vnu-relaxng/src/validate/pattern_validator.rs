@@ -153,6 +153,7 @@ impl PatternValidator {
         self.char_buf.clear();
         self.datatype_errors.clear();
         self.stack.clear();
+        self.suppress_depth = 0;
         self.errors.clear();
     }
 

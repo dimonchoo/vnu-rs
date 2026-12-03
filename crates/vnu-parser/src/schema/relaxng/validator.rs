@@ -161,6 +161,10 @@ mod tests {
     fn run(events: &[(&str, &str)]) -> Vec<String> {
         let mut v = SchemaValidator::default();
         v.reset();
+        feed(&mut v, events)
+    }
+
+    fn feed(v: &mut SchemaValidator, events: &[(&str, &str)]) -> Vec<String> {
         let mut out = Vec::new();
         for (kind, arg) in events {
             match *kind {
@@ -224,6 +228,32 @@ mod tests {
         assert_eq!(
             msgs,
             vec!["Text not allowed in element “ul” in this context."]
+        );
+    }
+
+    #[test]
+    fn pattern_validator_reset_ends_subtree_suppression() {
+        let mut v = SchemaValidator::default();
+        v.reset();
+        // Document A stops inside a suppressed subtree: a div in a ul, never closed.
+        let mut doc_a = page(&[]);
+        doc_a.truncate(doc_a.len() - 2);
+        doc_a.extend_from_slice(&[("start", "ul"), ("start", "div"), ("start", "span")]);
+        assert_eq!(feed(&mut v, &doc_a).len(), 1);
+
+        // Only the pattern validator is reset, without startDocument.
+        v.validator.as_mut().expect("html5 schema").reset();
+        let doc_b = page(&[
+            ("start", "ul"),
+            ("start", "div"),
+            ("end", "div"),
+            ("end", "ul"),
+        ]);
+        assert_eq!(
+            feed(&mut v, &doc_b),
+            vec![
+                "Element “div” not allowed as child of element “ul” in this context. (Suppressing further errors from this subtree.)"
+            ]
         );
     }
 }
