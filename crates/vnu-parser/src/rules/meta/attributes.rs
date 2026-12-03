@@ -39,13 +39,11 @@ pub fn check_meta_attributes(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
             ));
         }
 
-        if tag.has_attr_val("name", "viewport") {
+        // Java compares the name exactly and looks for these two values only.
+        if tag.get_attr("name") == Some("viewport") {
             if let Some(content) = tag.get_attr("content") {
-                let lower = content.to_ascii_lowercase();
-                if lower.contains("user-scalable=no")
-                    || lower.contains("user-scalable=0")
-                    || lower.contains("maximum-scale=1.0")
-                {
+                let lower = content.to_lowercase();
+                if lower.contains("user-scalable=no") || lower.contains("maximum-scale=1.0") {
                     msgs.push(VNuMessage::warning(
                         "Consider avoiding viewport values that prevent users from resizing documents.",
                         tag.line,
