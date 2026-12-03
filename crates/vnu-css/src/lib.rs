@@ -3,7 +3,10 @@
 
 pub mod atrules;
 pub mod lexer;
+pub mod parser;
 pub mod properties;
 pub mod selectors;
 pub mod util;
 pub mod values;
+
+pub use parser::{CssError, check_style_attribute, check_style_sheet};
