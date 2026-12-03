@@ -114,6 +114,15 @@ pub fn valueless_attributes(bytes: &[u8], idx: usize) -> Vec<String> {
         .collect()
 }
 
+/// Whether the start tag at `idx` has a quote or `=` inside an unquoted value.
+/// html5ever's tokenizer takes them without a parse error.
+pub fn has_char_in_unquoted_value(bytes: &[u8], idx: usize) -> bool {
+    scan_start_tag(bytes, idx)
+        .issues
+        .iter()
+        .any(|issue| matches!(issue, TagIssue::InUnquotedValue { .. }))
+}
+
 fn handle_end_tag(bytes: &[u8], idx: usize, msgs: &mut Vec<VNuMessage>) -> usize {
     if idx + 2 >= bytes.len() {
         return 2;

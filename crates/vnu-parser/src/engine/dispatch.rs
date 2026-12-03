@@ -255,6 +255,13 @@ impl<'a> StreamingValidator<'a> {
         {
             self.scan_policy.tracker.needs_scan = true;
         }
+        // html5ever takes a quote or `=` inside an unquoted value silently; Java reports it.
+        if !self.scan_policy.tracker.needs_scan
+            && attrs.iter().any(|(_, v)| v.contains(['=', '\'']))
+            && self.tags.has_char_in_unquoted_value(line, col)
+        {
+            self.scan_policy.tracker.needs_scan = true;
+        }
         if name_str.eq_ignore_ascii_case("script") || name_str.eq_ignore_ascii_case("style") {
             self.in_script_or_style = true;
         }

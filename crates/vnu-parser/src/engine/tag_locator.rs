@@ -127,6 +127,16 @@ impl<'a> TagLocator<'a> {
         crate::syntax::tags::valueless_attributes(self.source.as_bytes(), lt)
     }
 
+    /// Whether the start tag at (line, byte column) has a quote or `=` inside an
+    /// unquoted attribute value.
+    pub fn has_char_in_unquoted_value(&self, line: usize, col: usize) -> bool {
+        self.spans.contains_key(&(line, col))
+            && crate::syntax::tags::has_char_in_unquoted_value(
+                self.source.as_bytes(),
+                self.line_index.line_offset(line) + col - 1,
+            )
+    }
+
     /// Gives the messages that point at a start tag the tag's whole range, like
     /// Java's locator.
     pub fn range_messages(&self, messages: &mut [VNuMessage]) {
