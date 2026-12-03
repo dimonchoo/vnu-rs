@@ -39,6 +39,10 @@ pub struct SelectRule {
 }
 
 impl Rule for SelectRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "select"
     }

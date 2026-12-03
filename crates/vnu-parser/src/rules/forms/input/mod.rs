@@ -15,6 +15,10 @@ pub struct InputRule {
 }
 
 impl Rule for InputRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "forms::input"
     }
@@ -209,7 +213,7 @@ impl Rule for InputRule {
     fn on_finish(&mut self, ctx: &ValidationContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         for (list_id, line, col) in &self.pending_lists {
-            if ctx.id_to_tag.get(list_id).map(|s| s.as_str()) != Some("datalist") {
+            if ctx.assertion_ids.get(list_id).map(|s| s.as_str()) != Some("datalist") {
                 msgs.push(VNuMessage::error(
                     "The “list” attribute of the “input” element must refer to a “datalist” element.".to_string(),
                     *line,
@@ -218,7 +222,7 @@ impl Rule for InputRule {
             }
         }
         for (form_id, line, col) in &self.pending_forms {
-            if ctx.id_to_tag.get(form_id).map(|s| s.as_str()) != Some("form") {
+            if ctx.assertion_ids.get(form_id).map(|s| s.as_str()) != Some("form") {
                 msgs.push(VNuMessage::error(
                     "The “form” attribute must refer to a form element.".to_string(),
                     *line,

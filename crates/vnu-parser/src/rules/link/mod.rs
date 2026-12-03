@@ -11,6 +11,10 @@ use vnu_core::VNuMessage;
 pub struct LinkRule;
 
 impl Rule for LinkRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "link"
     }

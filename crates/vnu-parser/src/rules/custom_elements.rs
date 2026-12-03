@@ -8,6 +8,10 @@ use vnu_core::VNuMessage;
 pub struct CustomElementsRule;
 
 impl Rule for CustomElementsRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "custom-elements"
     }

@@ -7,6 +7,10 @@ use vnu_core::VNuMessage;
 pub struct MenuRule;
 
 impl Rule for MenuRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "lists::menu"
     }

@@ -34,6 +34,10 @@ struct PendingFor {
 }
 
 impl Rule for LabelRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "forms::label"
     }

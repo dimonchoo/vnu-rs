@@ -128,6 +128,26 @@ impl Rule for DatatypesRule {
         // The schema checks these datatypes in HTML documents; XHTML skips it.
         let by_schema = !ctx.is_xhtml;
 
+        // Java's microdata and usemap checkers see `template` contents; the
+        // schema and `Assertions` do not.
+        if ctx.in_template_contents() {
+            validate_usemap(
+                tag,
+                &el,
+                &mut self.pending_usemap_checks,
+                &mut self.defined_map_names,
+            );
+            validate_microdata(
+                ctx,
+                tag,
+                &mut self.all_itemref_ids,
+                &mut self.pending_itemref_checks,
+                &mut self.pending_itemprop_checks,
+                &mut msgs,
+            );
+            return msgs;
+        }
+
         // 1. Target browsing context
         if let Some(target) = tag.get_attr("target").filter(|_| !by_schema) {
             if matches!(el.as_str(), "a" | "area" | "form" | "base")

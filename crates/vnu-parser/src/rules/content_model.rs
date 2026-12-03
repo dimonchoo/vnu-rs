@@ -289,6 +289,10 @@ impl ContentModelRule {
 }
 
 impl Rule for ContentModelRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "content-model"
     }

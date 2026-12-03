@@ -1,0 +1,105 @@
+//! Replays the tree builder's push and pop events to the schema and the rules.
+
+use super::StreamingValidator;
+use crate::context::ElementContext;
+use crate::schema::relaxng::messages::display_wording;
+use crate::treebuilder::TreeEvent;
+use vnu_core::VNuMessage;
+
+impl StreamingValidator<'_> {
+    /// Runs the rules on the elements the tree builder pushed and popped, so they see
+    /// the same tree as Java's checkers: implied `html`/`head`/`body`/`tbody`, elements
+    /// closed by optional end tags, nothing for ignored tags. `line`/`col` locate the
+    /// token that closed popped elements.
+    pub(super) fn replay_tree_events(&mut self, line: usize, col: usize) {
+        let mut events = std::mem::take(&mut self.tree_events);
+        self.tree.take_events(&mut events);
+        for event in events.drain(..) {
+            match event {
+                TreeEvent::Push {
+                    ns,
+                    name,
+                    attrs,
+                    line: start_line,
+                    col: start_col,
+                } => {
+                    // Jing runs before the checkers on every event.
+                    let schema_from = self.messages.len();
+                    self.schema.start_element(
+                        ns,
+                        &name,
+                        &attrs,
+                        start_line,
+                        start_col,
+                        &mut self.messages,
+                    );
+                    let rules_from = self.messages.len();
+                    let elem = ElementContext {
+                        name: name.into_owned(),
+                        attrs,
+                        line: start_line,
+                        col: start_col,
+                        byte_offset: self.line_index.line_offset(start_line),
+                        content_offset: self.tags.content_offset(start_line, start_col),
+                    };
+                    match elem.name.as_str() {
+                        "head" => self.ctx.head_seen = true,
+                        "body" => self.ctx.body_seen = true,
+                        _ => {}
+                    }
+                    for rule in &mut self.rules {
+                        if rule.skipped_in(&self.ctx) {
+                            continue;
+                        }
+                        if rule.interested_in_start_tag(&elem) {
+                            self.messages.extend(rule.on_start_tag(&self.ctx, &elem));
+                        }
+                    }
+                    drop_duplicates(&mut self.messages, schema_from, rules_from);
+                    self.ctx.open_elements.push(elem);
+                }
+                TreeEvent::Pop { ns, name } => {
+                    let schema_from = self.messages.len();
+                    self.schema
+                        .end_element(ns, &name, line, col, &mut self.messages);
+                    let rules_from = self.messages.len();
+                    for rule in &mut self.rules {
+                        if rule.skipped_in(&self.ctx) {
+                            continue;
+                        }
+                        self.messages
+                            .extend(rule.on_end_tag(&self.ctx, &name, line, col));
+                    }
+                    drop_duplicates(&mut self.messages, schema_from, rules_from);
+                    // Checks that wait for the end of an element report at its start tag.
+                    self.range_tag_messages(schema_from);
+                    self.ctx.open_elements.pop();
+                }
+            }
+        }
+        self.tree_events = events;
+    }
+}
+
+/// Drops the rule messages of one event (`messages[rules_from..]`) that repeat a
+/// schema message of the same event (`messages[schema_from..rules_from]`), in either
+/// of its wordings. The datatype rules leave HTML documents to the schema, but the
+/// content-model, ARIA, media and SVG rules still repeat some schema errors there.
+/// XHTML documents skip the schema, so this is a no-op for them.
+fn drop_duplicates(messages: &mut Vec<VNuMessage>, schema_from: usize, rules_from: usize) {
+    if schema_from == rules_from || rules_from == messages.len() {
+        return;
+    }
+    let mut keep = rules_from;
+    for i in rules_from..messages.len() {
+        let text = messages[i].message.as_str();
+        let dup = messages[schema_from..rules_from]
+            .iter()
+            .any(|m| m.message == text || display_wording(&m.message) == text);
+        if !dup {
+            messages.swap(keep, i);
+            keep += 1;
+        }
+    }
+    messages.truncate(keep);
+}

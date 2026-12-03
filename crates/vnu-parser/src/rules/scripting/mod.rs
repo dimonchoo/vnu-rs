@@ -83,6 +83,20 @@ impl Rule for ScriptingRule {
         let script_type = tag.get_attr("type").map(|s| s.trim()).unwrap_or("");
         let has_src = tag.has_attr("src");
 
+        // Java's `Assertions` skips `template` contents; the speculation rules
+        // checker does not.
+        if ctx.in_template_contents() {
+            if script_type.eq_ignore_ascii_case("speculationrules") {
+                self.current_script = Some((
+                    ScriptKind::SpeculationRules,
+                    tag.line,
+                    tag.col,
+                    String::new(),
+                ));
+            }
+            return msgs;
+        }
+
         // Java: the obsolete-attribute warnings come from the attribute loop,
         // before the script element checks.
         if tag.has_attr("language") {

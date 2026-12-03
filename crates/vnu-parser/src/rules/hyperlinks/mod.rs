@@ -25,6 +25,10 @@ fn is_valid_mime_type(val: &str) -> bool {
 pub struct HyperlinksRule;
 
 impl Rule for HyperlinksRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "hyperlinks"
     }

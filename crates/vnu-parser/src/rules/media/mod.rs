@@ -13,6 +13,10 @@ pub struct MediaRule {
 }
 
 impl Rule for MediaRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "media"
     }

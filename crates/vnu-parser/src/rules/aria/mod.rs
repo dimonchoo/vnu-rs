@@ -43,6 +43,10 @@ pub struct AriaRule {
 }
 
 impl Rule for AriaRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "aria"
     }
@@ -58,10 +62,6 @@ impl Rule for AriaRule {
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
-        // Java `Assertions` skips everything inside `template`.
-        if ctx.is_descendant_of("template") {
-            return msgs;
-        }
         let elem_name = &tag.name;
 
         // Java checks each whitespace-separated token of the value.
@@ -96,14 +96,11 @@ impl Rule for AriaRule {
     fn on_end_tag(
         &mut self,
         ctx: &ValidationContext,
-        name: &str,
+        _name: &str,
         _line: usize,
         _col: usize,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
-        if !name.eq_ignore_ascii_case("template") && ctx.is_descendant_of("template") {
-            return msgs;
-        }
         self.active_descendant_state.on_end_tag(ctx, &mut msgs);
         msgs
     }
@@ -111,7 +108,7 @@ impl Rule for AriaRule {
     fn on_finish(&mut self, ctx: &ValidationContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         for (id_ref, line, col) in &self.pending_activedescendants {
-            if !ctx.id_to_tag.contains_key(id_ref) {
+            if !ctx.assertion_ids.contains_key(id_ref) {
                 msgs.push(VNuMessage::error(
                     format!(
                         "The “aria-activedescendant” attribute references “{}”, which is not the ID of any element in this document.",

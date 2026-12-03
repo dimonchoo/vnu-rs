@@ -212,6 +212,10 @@ pub struct ForeignMathRule {
 }
 
 impl Rule for ForeignMathRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "foreign-math"
     }

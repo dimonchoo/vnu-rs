@@ -59,14 +59,17 @@ impl Rule for HeadingsRule {
             || tag.has_attr("headingoffset")
     }
 
-    fn on_start_tag(&mut self, _ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
+    fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let name_lower = tag.name.to_ascii_lowercase();
+        // Java's `Assertions` (sections, `h1` use, empty headings) skips
+        // `template` contents; its heading hierarchy checker does not.
+        let in_template = ctx.in_template_contents();
         if tag.has_attr("headingoffset") {
             self.has_heading_offset = true;
         }
 
-        if matches!(name_lower.as_str(), "article" | "aside" | "nav" | "section") {
+        if !in_template && matches!(name_lower.as_str(), "article" | "aside" | "nav" | "section") {
             let labelled = tag
                 .get_attr("aria-label")
                 .is_some_and(|label| !label.is_empty());
@@ -88,7 +91,7 @@ impl Rule for HeadingsRule {
             self.first_heading.get_or_insert((tag.line, tag.col));
             if level == 1 {
                 self.has_level_1 = true;
-                if !self.has_heading_offset {
+                if !self.has_heading_offset && !in_template {
                     match self.section_stack.len() {
                         0 => self.has_top_level_h1 = true,
                         1 => self.second_level_h1s.push((tag.line, tag.col)),
@@ -114,15 +117,19 @@ impl Rule for HeadingsRule {
             self.last_heading = Some((name_lower.clone(), level));
 
             // Java marks only the innermost sectioning element.
-            if let Some((_, has_heading, _, _)) = self.section_stack.last_mut() {
+            if let Some((_, has_heading, _, _)) =
+                self.section_stack.last_mut().filter(|_| !in_template)
+            {
                 *has_heading = true;
             }
-            self.current_heading = Some(HeadingCapture {
-                line: tag.line,
-                col: tag.col,
-                has_content: false,
-            });
-        } else if let Some(ref mut capture) = self.current_heading {
+            if !in_template {
+                self.current_heading = Some(HeadingCapture {
+                    line: tag.line,
+                    col: tag.col,
+                    has_content: false,
+                });
+            }
+        } else if let Some(capture) = self.current_heading.as_mut().filter(|_| !in_template) {
             // Only an `img` with a non-empty `alt` gives a heading content.
             if name_lower == "img" && tag.get_attr("alt").is_some_and(|alt| !alt.is_empty()) {
                 capture.has_content = true;
@@ -134,13 +141,16 @@ impl Rule for HeadingsRule {
 
     fn on_end_tag(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         name: &str,
         _line: usize,
         _col: usize,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let name_lower = name.to_ascii_lowercase();
+        if ctx.in_template_contents() {
+            return msgs;
+        }
 
         if matches!(name_lower.as_str(), "h1" | "h2" | "h3" | "h4" | "h5" | "h6") {
             if let Some(capture) = self.current_heading.take() {

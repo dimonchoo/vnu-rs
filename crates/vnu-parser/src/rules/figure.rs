@@ -16,6 +16,10 @@ pub struct FigureRule {
 }
 
 impl Rule for FigureRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "figure"
     }

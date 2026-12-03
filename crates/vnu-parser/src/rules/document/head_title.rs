@@ -9,6 +9,10 @@ pub struct HeadTitleRule {
 }
 
 impl Rule for HeadTitleRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "head-title"
     }

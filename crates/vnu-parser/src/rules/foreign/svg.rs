@@ -11,6 +11,10 @@ pub struct ForeignSvgRule {
 }
 
 impl Rule for ForeignSvgRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "foreign-svg"
     }

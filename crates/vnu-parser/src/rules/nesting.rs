@@ -8,6 +8,10 @@ pub struct NestingRule {
 }
 
 impl Rule for NestingRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "nesting"
     }
@@ -184,6 +188,10 @@ fn prohibited_ancestors(name: &str) -> &'static [&'static str] {
 pub struct ExclusionsRule;
 
 impl Rule for ExclusionsRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "exclusions"
     }

@@ -24,6 +24,10 @@ const EMBEDDED_IN_FIGURE: &[&str] = &[
 ];
 
 impl Rule for ImgAltRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "img-alt"
     }

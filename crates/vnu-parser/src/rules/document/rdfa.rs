@@ -6,6 +6,10 @@ use vnu_core::VNuMessage;
 pub struct RdfaRule;
 
 impl Rule for RdfaRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "rdfa"
     }

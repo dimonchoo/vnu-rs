@@ -75,4 +75,20 @@ pub trait Rule: Send + Sync {
     fn on_finish(&mut self, _ctx: &ValidationContext) -> Vec<VNuMessage> {
         vec![]
     }
+
+    /// True for checks of Java's main schema and `Assertions`, which drop the
+    /// descendants of `template` (the `template` element itself is checked):
+    /// dispatch then does not call the rule while
+    /// `ValidationContext::in_template_contents()` holds. A rule that mixes
+    /// these checks with ones of Java's other checkers (microdata, usemap,
+    /// heading hierarchy, speculation rules), which see `template` contents,
+    /// keeps `false` and asks `ctx.in_template_contents()` for the skipped part.
+    fn skips_template_contents(&self) -> bool {
+        false
+    }
+
+    /// Whether dispatch leaves this rule out of the current event.
+    fn skipped_in(&self, ctx: &ValidationContext) -> bool {
+        self.skips_template_contents() && ctx.in_template_contents()
+    }
 }

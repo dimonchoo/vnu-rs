@@ -21,6 +21,10 @@ pub struct FormsRule {
 }
 
 impl Rule for FormsRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "forms"
     }
@@ -77,7 +81,7 @@ impl Rule for FormsRule {
     fn on_finish(&mut self, ctx: &ValidationContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         for (cf, line, col) in &self.pending_commandfor {
-            if !ctx.id_to_tag.contains_key(cf) {
+            if !ctx.assertion_ids.contains_key(cf) {
                 msgs.push(VNuMessage::error(
                     "The value of the “commandfor” attribute of the “button” element must be the ID of an element in the same tree as the “button” with the “commandfor” attribute.".to_string(),
                     *line,

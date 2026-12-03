@@ -139,6 +139,10 @@ const ELEMENTS_THAT_CAN_HAVE_A_NAME_ATTRIBUTE: &[&str] = &[
 pub struct ObsoleteRule;
 
 impl Rule for ObsoleteRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "obsolete"
     }

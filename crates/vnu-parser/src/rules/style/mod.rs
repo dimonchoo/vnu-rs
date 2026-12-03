@@ -56,7 +56,7 @@ impl Rule for StyleRule {
         // sees nothing inside a `template`.
         if let Some(style) = tag
             .get_attr("style")
-            .filter(|_| is_html_element(ctx, tag) && !ctx.is_descendant_of("template"))
+            .filter(|_| is_html_element(ctx, tag) && !ctx.in_template_contents())
         {
             msgs.extend(CssValidator::validate_attribute(style, tag.line, tag.col));
         }
@@ -94,7 +94,7 @@ impl Rule for StyleRule {
             let in_body = ctx.is_descendant_of("body")
                 && !ctx.is_descendant_of("svg")
                 && !ctx.is_descendant_of("math");
-            let in_template = ctx.is_descendant_of("template");
+            let in_template = ctx.in_template_contents();
 
             if in_body && !in_template {
                 let parent_name = ctx

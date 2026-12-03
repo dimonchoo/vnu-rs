@@ -15,6 +15,10 @@ pub struct MetaRule {
 }
 
 impl Rule for MetaRule {
+    fn skips_template_contents(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "meta"
     }

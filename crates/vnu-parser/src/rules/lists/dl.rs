@@ -115,7 +115,7 @@ impl Rule for DlRule {
             }
         }
 
-        if ctx.is_descendant_of("template") {
+        if ctx.in_template_contents() {
             return msgs;
         }
 

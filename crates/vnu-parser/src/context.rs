@@ -150,6 +150,9 @@ pub struct ValidationContext<'a> {
     /// which Java parses as XML).
     pub html_parser: bool,
     pub id_to_tag: std::collections::HashMap<String, String>,
+    /// `id_to_tag` without the ids inside `template` contents, which Java's
+    /// `Assertions` never sees.
+    pub assertion_ids: std::collections::HashMap<String, String>,
     pub line_index: Option<&'a LineIndex>,
 }
 
@@ -167,6 +170,7 @@ impl<'a> ValidationContext<'a> {
             is_xhtml: false,
             html_parser: false,
             id_to_tag: std::collections::HashMap::new(),
+            assertion_ids: std::collections::HashMap::new(),
             line_index: None,
         }
     }
@@ -180,6 +184,17 @@ impl<'a> ValidationContext<'a> {
                 })
                 .unwrap_or(false)
         })
+    }
+
+    /// True inside the contents of a `template`: Java's main schema and
+    /// `Assertions` drop these events (their `numberOfTemplatesDeep`). Derived
+    /// from `open_elements`, so the start tag of a `template` (checked before
+    /// the push) is outside. Its end tag counts as inside, unlike Java, but no
+    /// check acts on the end of a `template`.
+    pub fn in_template_contents(&self) -> bool {
+        self.open_elements
+            .iter()
+            .any(|e| e.name.eq_ignore_ascii_case("template"))
     }
 
     pub fn is_descendant_of(&self, tag_name: &str) -> bool {
