@@ -1,4 +1,5 @@
 use vnu_core::{MessageSubType, MessageType, VNuMessage, VNuReport};
+use vnu_parser::engine::read_buffers::Transport;
 use vnu_parser::{CheckMode, ValidatorEngine};
 
 pub fn serialize_report_json(report: &VNuReport, pretty: bool) -> Result<String, String> {
@@ -25,6 +26,7 @@ pub fn validate_content(
     engine: &mut ValidatorEngine,
     content: &str,
     xhtml: bool,
+    transport: Transport,
     pretty: bool,
 ) -> Result<(VNuReport, String), String> {
     let mode = if xhtml {
@@ -32,7 +34,7 @@ pub fn validate_content(
     } else {
         CheckMode::Html
     };
-    let mut report = engine.validate_as(content, mode);
+    let mut report = engine.validate_as_via(content, mode, transport);
     limit_messages(&mut report.messages);
     let json = serialize_report_json(&report, pretty)?;
     Ok((report, json))

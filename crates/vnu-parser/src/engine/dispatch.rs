@@ -1,7 +1,8 @@
 use crate::context::{DocumentMode, ElementContext, LineIndex, ValidationContext};
 use crate::engine::html_stack::{apply_implicit_closures, ensure_in_body_for_tag, is_void_element};
+use crate::engine::read_buffers::BufferEnds;
 use crate::engine::scan_policy::ScanPolicy;
-use crate::engine::tag_locator::TagLocator;
+use crate::engine::tag_locator::{TagLocator, TextChunk};
 use crate::engine::tree_adapter::TreeAdapter;
 use crate::rule::Rule;
 use crate::schema::relaxng::SchemaValidator;
@@ -32,6 +33,10 @@ pub struct StreamingValidator<'a> {
     text_pos: usize,
     /// Where the text that Java hands to `characters()` in one call starts.
     chunk_start: Option<usize>,
+    /// The current chunk starts where a read buffer ended.
+    chunk_after_buffer_end: bool,
+    /// Where Java's read buffers end.
+    buffer_ends: BufferEnds,
     /// Tree construction and its parse errors, like nu htmlparser.
     tree: TreeAdapter,
     tree_events: Vec<TreeEvent>,
@@ -51,6 +56,7 @@ impl<'a> StreamingValidator<'a> {
         stray_rule_indices: Vec<usize>,
         mut schema: SchemaValidator,
         xhtml: bool,
+        buffer_ends: Vec<usize>,
     ) -> Self {
         schema.reset();
         let mut ctx = ValidationContext::new(source);
@@ -77,6 +83,8 @@ impl<'a> StreamingValidator<'a> {
             tags: TagLocator::new(source, line_index),
             text_pos: 0,
             chunk_start: None,
+            chunk_after_buffer_end: false,
+            buffer_ends: BufferEnds::new(buffer_ends),
             forbidden_chars: source.chars().filter(|&c| is_forbidden(c)).collect(),
             tree: TreeAdapter::default(),
             tree_events: Vec::new(),
@@ -438,16 +446,38 @@ impl<'a> StreamingValidator<'a> {
             return;
         }
         // Java's tokenizer hands a character reference to `characters()` on its own.
-        let start = self.text_pos.max(self.tags.cursor());
+        let mut start = self.text_pos.max(self.tags.cursor());
         let char_ref = self.is_char_ref(text);
         if char_ref {
             self.end_text_chunk();
+            self.chunk_start.get_or_insert(start);
+            self.feed_characters(text, line);
+            self.end_text_chunk();
+            return;
+        }
+        // Java's tokenizer also ends the chunk where a read buffer ends. Only text
+        // found as is in the source can be cut there.
+        let cuts = if self.text_pos == start + text.len() {
+            self.buffer_ends.take_in(start, start + text.len()).to_vec()
+        } else {
+            Vec::new()
+        };
+        let mut rest = text;
+        for end in cuts {
+            let (before, after) = rest.split_at(end - start);
+            if !before.is_empty() {
+                self.chunk_start.get_or_insert(start);
+                self.feed_characters(before, line);
+            }
+            if self.chunk_start.is_some() {
+                self.end_text_chunk_at(Some(end));
+                self.chunk_after_buffer_end = true;
+            }
+            start = end;
+            rest = after;
         }
         self.chunk_start.get_or_insert(start);
-        self.feed_characters(text, line);
-        if char_ref {
-            self.end_text_chunk();
-        }
+        self.feed_characters(rest, line);
     }
 
     /// True when `text` came from a character reference rather than literal source
@@ -505,17 +535,30 @@ impl<'a> StreamingValidator<'a> {
     /// Ends the text that Java's tokenizer would hand over in one `characters()`
     /// call; its messages get the text's range.
     pub fn end_text_chunk(&mut self) {
+        // Text that runs up to the end of a read buffer ends there in Java too.
+        let buffer_end = (self.chunk_start.is_some() && self.buffer_ends.take_at(self.text_pos))
+            .then_some(self.text_pos);
+        self.end_text_chunk_at(buffer_end);
+    }
+
+    /// [`Self::end_text_chunk`] for a chunk that a read buffer ending at
+    /// `buffer_end` cuts off.
+    fn end_text_chunk_at(&mut self, buffer_end: Option<usize>) {
         if self.halted() {
             return;
         }
-        let start = self.chunk_start.take();
+        let chunk = TextChunk {
+            start: self.chunk_start.take(),
+            after_buffer_end: std::mem::take(&mut self.chunk_after_buffer_end),
+            buffer_end,
+        };
         let from = self.messages.len();
         for &idx in &self.char_rule_indices {
             self.messages.extend(self.rules[idx].end_text_chunk());
         }
         if let Some(line) = self.messages[from..].first().and_then(|m| m.last_line) {
             self.tags
-                .range_text_messages_from(start, line, &mut self.messages[from..]);
+                .range_text_messages_from(chunk, line, &mut self.messages[from..]);
         }
     }
 

@@ -13,6 +13,17 @@ struct TagSpan {
     end: usize,
 }
 
+/// The text Java hands to `characters()` in one call.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TextChunk {
+    /// Byte offset where it starts; `None` for just past the last tag.
+    pub start: Option<usize>,
+    /// It starts where a read buffer ended.
+    pub after_buffer_end: bool,
+    /// Byte offset of the read buffer end that cuts it off.
+    pub buffer_end: Option<usize>,
+}
+
 /// Finds the tags html5ever reports in the source, in document order, and keeps
 /// Java's range of each start tag: from `<` to `>`, even over several lines.
 pub struct TagLocator<'a> {
@@ -159,36 +170,62 @@ impl<'a> TagLocator<'a> {
     /// Gives the messages a character token on `line` caused its range, like Java's:
     /// from just past the last tag to the character before the next `<` or `&`.
     pub fn range_text_messages(&mut self, line: usize, messages: &mut [VNuMessage]) {
-        self.range_text_messages_from(None, line, messages);
+        self.range_text_messages_from(TextChunk::default(), line, messages);
     }
 
-    /// Like [`Self::range_text_messages`], for text that starts at `start` rather
-    /// than just past the last tag.
+    /// Like [`Self::range_text_messages`], for a chunk of text that may start
+    /// elsewhere than just past the last tag and end at a read buffer's end.
+    ///
+    /// Java's locator stands on the character before the last one the tokenizer
+    /// read: the text's last character when a `<` or `&` ends the text, the one
+    /// before the last when a read buffer does. The range starts just past the
+    /// position recorded before.
     pub fn range_text_messages_from(
         &mut self,
-        start: Option<usize>,
+        chunk: TextChunk,
         line: usize,
         messages: &mut [VNuMessage],
     ) {
         let bytes = self.source.as_bytes();
-        let start = start.unwrap_or(self.cursor).min(bytes.len());
-        let Some(stop) = memchr::memchr2(b'<', b'&', &bytes[start..]).map(|p| start + p) else {
-            return;
+        let start = chunk.start.unwrap_or(self.cursor).min(bytes.len());
+        let stop = match chunk.buffer_end {
+            Some(end) => end.min(bytes.len()),
+            None => match memchr::memchr2(b'<', b'&', &bytes[start..]) {
+                Some(p) => start + p,
+                None => return,
+            },
         };
         // Start of the token's last character.
         let Some((end, _)) = self.source[start..stop].char_indices().next_back() else {
             return;
         };
         let end = start + end;
+        // A buffer end gives the exact text, which html5ever's line need not match.
+        if chunk.buffer_end.is_none() {
+            let (first, last) = (
+                self.line_index.location(start),
+                self.line_index.location(end),
+            );
+            // html5ever gives text that ends in a line feed the line after it.
+            let last_line = last.line + usize::from(bytes[end] == b'\n');
+            if !(first.line..=last_line).contains(&line) {
+                return;
+            }
+        }
+        let start = if chunk.after_buffer_end {
+            self.char_before(start)
+        } else {
+            start
+        };
+        let end = if chunk.buffer_end.is_some() {
+            self.char_before(end)
+        } else {
+            end
+        };
         let (first, last) = (
             self.line_index.location(start),
             self.line_index.location(end),
         );
-        // html5ever gives text that ends in a line feed the line after it.
-        let last_line = last.line + usize::from(bytes[end] == b'\n');
-        if !(first.line..=last_line).contains(&line) {
-            return;
-        }
         let first_column = self.columns.column(self.line_index, self.source, start);
         let last_column = self.columns.column(self.line_index, self.source, end);
         for message in messages {
@@ -266,6 +303,14 @@ impl<'a> TagLocator<'a> {
             return Some((lt, gt));
         }
         None
+    }
+
+    /// Byte offset of the character before the one at `at`, or `at` at the start.
+    fn char_before(&self, at: usize) -> usize {
+        self.source[..at]
+            .char_indices()
+            .next_back()
+            .map_or(at, |(i, _)| i)
     }
 
     /// Byte offset just past the last byte of `line`.
