@@ -93,16 +93,24 @@ impl StreamingValidator<'_> {
     }
 }
 
-/// Drops the rules' "not allowed as child" errors (`messages[rules_from..]`) inside
-/// a subtree the schema suppresses. Java reports them from the schema only, and Jing
-/// reports nothing more below an element that was not allowed.
+/// Drops the rules' "not allowed as child", missing-attribute and bad `role` value
+/// errors (`messages[rules_from..]`) inside a subtree the schema suppresses. Java
+/// reports them from the schema only, and Jing reports nothing more below an
+/// element that was not allowed. Java's own bad `role` error, on `img`, has no
+/// final period and stays.
 fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules_from: usize) {
     let mut index = 0;
     messages.retain(|m| {
         index += 1;
+        let text = m.message.as_str();
         index <= rules_from
-            || !(m.message.starts_with("Element “")
-                && m.message.contains("” not allowed as child of “"))
+            || !((text.starts_with("Element “")
+                && (text.contains("” not allowed as child of “")
+                    || text.contains("” is missing one or more of the following attributes: ")
+                    || text.contains("” is missing required attribute “")))
+                || (text.starts_with("Bad value “")
+                    && text.contains("” for attribute “role” on element “")
+                    && text.ends_with("”.")))
     });
 }
 
