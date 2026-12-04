@@ -78,22 +78,6 @@ pub fn validate_context_roles(
                 tag.col,
             ));
         }
-        if roles.iter().any(|&r| r.eq_ignore_ascii_case("button")) {
-            msgs.push(VNuMessage::error(
-                "Bad value “button” for attribute “role” on element “select”.",
-                tag.line,
-                tag.col,
-            ));
-        }
-        if roles.iter().any(|&r| r.eq_ignore_ascii_case("combobox"))
-            && !tag.has_attr("aria-expanded")
-        {
-            msgs.push(VNuMessage::error(
-                "Element “select” is missing required attribute “aria-expanded”.",
-                tag.line,
-                tag.col,
-            ));
-        }
     }
 
     // dl child div role restriction

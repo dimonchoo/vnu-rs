@@ -26,12 +26,19 @@ pub fn validate_progress(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
         ));
     }
 
-    // With a "max" attribute, the aria rule reports the conflict instead, like Java.
-    if tag.has_attr("aria-valuemax") && !tag.has_attr("max") {
-        msgs.push(VNuMessage::warning(
-            "The “aria-valuemax” attribute should not be used on a “progress” element.",
-            tag.line,
-            tag.col,
-        ));
+    if tag.get_attr("aria-valuemax").is_some_and(|v| !v.is_empty()) {
+        if tag.has_attr("max") {
+            msgs.push(VNuMessage::error(
+                "The “aria-valuemax” attribute must not be used on an element which has a “max” attribute.",
+                tag.line,
+                tag.col,
+            ));
+        } else {
+            msgs.push(VNuMessage::warning(
+                "The “aria-valuemax” attribute should not be used on a “progress” element.",
+                tag.line,
+                tag.col,
+            ));
+        }
     }
 }

@@ -183,7 +183,7 @@ pub fn validate_meter(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
         ));
     }
 
-    if tag.has_attr("aria-valuemin") {
+    if tag.get_attr("aria-valuemin").is_some_and(|v| !v.is_empty()) {
         if tag.has_attr("min") {
             msgs.push(VNuMessage::error(
                 "The “aria-valuemin” attribute must not be used on an element which has a “min” attribute.",
@@ -199,7 +199,7 @@ pub fn validate_meter(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
         }
     }
 
-    if tag.has_attr("aria-valuemax") {
+    if tag.get_attr("aria-valuemax").is_some_and(|v| !v.is_empty()) {
         if tag.has_attr("max") {
             msgs.push(VNuMessage::error(
                 "The “aria-valuemax” attribute must not be used on an element which has a “max” attribute.",

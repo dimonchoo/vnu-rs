@@ -3,13 +3,68 @@
 //! label). Code segments become “…” as in the JSON output.
 
 use super::datatypes::java_hash_order;
+use crate::rules::normalization::is_composing;
 use std::borrow::Cow;
+use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
 use vnu_relaxng::{DatatypeErrors, Name, PatternValidator, ValidationError};
 
 /// `MessageEmitterAdapter.TRANSPARENT_ELEMENTS`.
 const TRANSPARENT_ELEMENTS: &[&str] = &[
     "a", "ins", "del", "object", "video", "audio", "canvas", "map", "slot",
 ];
+
+/// `CharacterUtil.PRUDENT`: controls but tab, LF and CR, U+007F to U+009F, U+FDD0
+/// to U+FDDF and U+FEFF. Java keeps U+FFFE and U+FFFF (its FIXME).
+fn is_prudently_scrubbed(c: char) -> bool {
+    matches!(c, '\0'..='\u{8}' | '\u{B}' | '\u{C}' | '\u{E}'..='\u{1F}' | '\u{7F}'..='\u{9F}')
+        || matches!(c, '\u{FDD0}'..='\u{FDDF}' | '\u{FEFF}')
+}
+
+/// `MessageEmitterAdapter.scrub`: drops the characters `CharacterUtil.PRUDENT`
+/// matches, puts a space before a leading composing character and normalizes
+/// to NFC.
+fn scrub(s: &str) -> Cow<'_, str> {
+    let starts_composing = s.chars().next().is_some_and(is_composing);
+    if !starts_composing
+        && !s.chars().any(is_prudently_scrubbed)
+        && is_nfc_quick(s.chars()) == IsNormalized::Yes
+    {
+        return Cow::Borrowed(s);
+    }
+    let mut out = String::with_capacity(s.len() + 1);
+    out.extend(s.chars().filter(|&c| !is_prudently_scrubbed(c)));
+    if out.chars().next().is_some_and(is_composing) {
+        out.insert(0, ' ');
+    }
+    Cow::Owned(out.nfc().collect())
+}
+
+/// `emitStringWithQurlyQuotes`: the scrubbed text, each part between the
+/// outermost “ and ” scrubbed again; a “ left open is closed at the end.
+fn push_qurly(out: &mut String, message: &str) {
+    let message = scrub(message);
+    let mut depth = 0usize;
+    let mut start = 0;
+    for (i, c) in message.char_indices() {
+        let opens = c == '“';
+        if opens {
+            depth += 1;
+        } else if c == '”' && depth > 0 {
+            depth -= 1;
+        } else {
+            continue;
+        }
+        if depth == usize::from(opens) {
+            out.push_str(&scrub(&message[start..i]));
+            out.push(c);
+            start = i + c.len_utf8();
+        }
+    }
+    out.push_str(&scrub(&message[start..]));
+    if depth > 0 {
+        out.push('”');
+    }
+}
 
 struct Text<'a> {
     out: String,
@@ -105,13 +160,13 @@ impl Text<'_> {
                 self.s(" ", false);
             }
             if e.segments.is_empty() {
-                self.s(e.message.as_deref().unwrap_or(""), false);
+                push_qurly(&mut self.out, e.message.as_deref().unwrap_or(""));
             }
             for (i, segment) in e.segments.iter().enumerate() {
                 if i % 2 == 0 {
-                    self.s(segment, false);
+                    push_qurly(&mut self.out, segment);
                 } else {
-                    self.code(segment);
+                    self.code(&scrub(segment));
                 }
             }
         }
@@ -159,7 +214,10 @@ pub fn vnu_bad_attr_value_text(
     } else {
         String::new()
     };
-    format!("Bad value {quoted} for attribute “{attribute}” on element “{element}”: {detail}")
+    let mut text =
+        format!("Bad value {quoted} for attribute “{attribute}” on element “{element}”: ");
+    push_qurly(&mut text, detail);
+    text
 }
 
 /// `rngMessageText`.
