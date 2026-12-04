@@ -51,7 +51,31 @@ impl BodyStyleTracker {
         let mut problems = Vec::new();
 
         Self::check_block(css, &tokens, 0, tokens.len(), &mut problems);
+        Self::set_offsets(css, &mut problems);
         problems
+    }
+
+    /// Line and column offsets of each problem's start. Problems come in
+    /// source order, so one forward pass counts them all; a start before the
+    /// previous one restarts the count from the beginning.
+    fn set_offsets(css: &str, problems: &mut [BodyStyleProblem]) {
+        let (mut at, mut line_offset, mut col_offset) = (0, 0, 0);
+        for p in problems {
+            if p.start < at {
+                (at, line_offset, col_offset) = (0, 0, 0);
+            }
+            for c in css[at..p.start].chars() {
+                if c == '\n' {
+                    line_offset += 1;
+                    col_offset = 0;
+                } else {
+                    col_offset += 1;
+                }
+            }
+            at = p.start;
+            p.line_offset = line_offset;
+            p.col_offset = col_offset;
+        }
     }
 
     fn check_block(
@@ -201,22 +225,12 @@ impl BodyStyleTracker {
         let raw = &css[safe_start..safe_end];
         let text = raw.split_whitespace().collect::<Vec<_>>().join(" ");
 
-        let mut line_offset = 0;
-        let mut col_offset = 0;
-        for (_i, c) in css[..safe_start].char_indices() {
-            if c == '\n' {
-                line_offset += 1;
-                col_offset = 0;
-            } else {
-                col_offset += 1;
-            }
-        }
-
+        // `set_offsets` fills in the line and column offsets.
         BodyStyleProblem {
             kind,
             text,
-            line_offset,
-            col_offset,
+            line_offset: 0,
+            col_offset: 0,
             start: safe_start,
             end: safe_end,
         }

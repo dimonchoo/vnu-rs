@@ -85,14 +85,20 @@ pub struct Utf16Columns {
 impl Utf16Columns {
     pub fn column(&mut self, index: &LineIndex, source: &str, offset: usize) -> usize {
         let line_start = index.line_offset(index.location(offset).line);
-        if line_start != self.line_start || offset < self.offset {
+        if line_start != self.line_start {
             *self = Self {
                 line_start,
                 offset: line_start,
                 units: 0,
             };
         }
-        self.units += source[self.offset..offset].encode_utf16().count();
+        if offset < self.offset {
+            // Step back on the same line instead of recounting from its start:
+            // on a long line, recounting makes every backward step quadratic.
+            self.units -= source[offset..self.offset].encode_utf16().count();
+        } else {
+            self.units += source[self.offset..offset].encode_utf16().count();
+        }
         self.offset = offset;
         self.units + 1
     }
@@ -229,5 +235,19 @@ mod tests {
         assert_eq!(idx.line_snippet(src, 1), "hello");
         assert_eq!(idx.line_snippet(src, 2), "world");
         assert_eq!(idx.line_snippet(src, 3), "foo");
+    }
+
+    #[test]
+    fn utf16_columns_match_a_fresh_count_in_any_order() {
+        let src = "ab\u{e9}\u{1F600}cd\nx\u{1F600}y";
+        let idx = LineIndex::new(src);
+        let fresh = |offset: usize| {
+            let start = idx.line_offset(idx.location(offset).line);
+            src[start..offset].encode_utf16().count() + 1
+        };
+        let mut columns = Utf16Columns::default();
+        for offset in [4, 8, 2, 9, 0, 12, 11, 16, 17, 10] {
+            assert_eq!(columns.column(&idx, src, offset), fresh(offset), "{offset}");
+        }
     }
 }
