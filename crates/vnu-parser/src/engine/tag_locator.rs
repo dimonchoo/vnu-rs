@@ -186,6 +186,12 @@ impl<'a> TagLocator<'a> {
         line: usize,
         messages: &mut [VNuMessage],
     ) {
+        let is_point =
+            |m: &VNuMessage| m.first_line == m.last_line && m.first_column == m.last_column;
+        // Most text causes no message: skip finding a range nothing takes.
+        if !messages.iter().any(is_point) {
+            return;
+        }
         let bytes = self.source.as_bytes();
         let start = chunk.start.unwrap_or(self.cursor).min(bytes.len());
         // A `<` that opens no tag: Java's tokenizer hands it over on its own, standing
@@ -237,12 +243,7 @@ impl<'a> TagLocator<'a> {
         );
         let first_column = self.columns.column(self.line_index, self.source, start);
         let last_column = self.columns.column(self.line_index, self.source, end);
-        for message in messages {
-            if message.first_line != message.last_line
-                || message.first_column != message.last_column
-            {
-                continue;
-            }
+        for message in messages.iter_mut().filter(|m| is_point(m)) {
             message.first_line = Some(first.line);
             message.first_column = Some(first_column);
             message.last_line = Some(last.line);
