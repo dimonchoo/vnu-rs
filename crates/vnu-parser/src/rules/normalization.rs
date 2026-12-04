@@ -27,7 +27,7 @@ pub struct NormalizationRule {
 }
 
 /// Java `COMPOSING_CHARACTERS`: `[[:nfc_qc=maybe:][:^ccc=0:]]`.
-fn is_composing(c: char) -> bool {
+pub(crate) fn is_composing(c: char) -> bool {
     canonical_combining_class(c) != 0 || is_nfc_quick(std::iter::once(c)) == IsNormalized::Maybe
 }
 
