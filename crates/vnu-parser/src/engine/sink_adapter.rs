@@ -58,7 +58,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
                     let mut attrs: Vec<(String, String)> = tag
                         .attrs
                         .into_iter()
-                        .map(|a| (a.name.local.to_string(), a.value.to_string()))
+                        .map(|a| (String::from(&*a.name.local), String::from(&*a.value)))
                         .collect();
 
                     let mut inner = self.inner.borrow_mut();
@@ -66,7 +66,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
                     let (start_line, col) = inner.locate_start_tag(line, tag.name.as_ref());
                     inner.normalizer.normalize_attributes(line, &mut attrs);
                     let state = inner.on_start_tag(
-                        tag.name.to_string(),
+                        String::from(&*tag.name),
                         attrs,
                         tag.self_closing,
                         start_line,
