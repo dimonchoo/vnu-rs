@@ -11,8 +11,8 @@ pub fn validate_descendant_constraints(
     msgs: &mut Vec<VNuMessage>,
 ) {
     validate_owned_children(ctx, tag, msgs);
-    let is_group = is_html_element(ctx, tag)
-        && role_tokens(tag).is_some_and(|roles| roles.iter().any(|r| r == "group"));
+    let is_group = role_tokens(tag).is_some_and(|roles| roles.iter().any(|r| r == "group"))
+        && is_html_element(ctx, tag);
     if is_group && nearest_role_is_list(&ctx.open_elements) {
         msgs.push(VNuMessage::error(
             "An element with “role=group” must not be a child of an element with “role=list”.",

@@ -67,8 +67,10 @@ impl MenuChildState {
             if is_hidden(&ancestors[i]) {
                 return;
             }
-            if role_parent.is_none() && is_html_ancestor(ancestors, i) {
-                role_parent = stack_first_role(&ancestors[i]).filter(|r| !is_transparent(r));
+            // Only an ancestor with a role can be the parent: the namespace walk waits for one.
+            if role_parent.is_none() {
+                role_parent = stack_first_role(&ancestors[i])
+                    .filter(|r| !is_transparent(r) && is_html_ancestor(ancestors, i));
             }
         }
         if !role_parent.as_deref().is_some_and(is_menu_role) {

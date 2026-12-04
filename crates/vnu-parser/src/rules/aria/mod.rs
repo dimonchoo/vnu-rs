@@ -84,13 +84,13 @@ impl Rule for AriaRule {
 
         validate_roles(tag, elem_name, &mut msgs);
         validate_descendant_constraints(ctx, tag, &mut msgs);
-        if is_html_element(ctx, tag) {
+        let is_html = is_html_element(ctx, tag);
+        if is_html {
             validate_interactive_ancestor_roles(ctx, tag, &mut msgs);
         }
         validate_naming_rules(tag, elem_name, &mut msgs);
         validate_attributes(tag, elem_name, &mut msgs);
         validate_misc_aria_patterns(ctx, tag, elem_name, &mut self.misc_state, &mut msgs);
-        let is_html = is_html_element(ctx, tag);
         if is_html {
             validate_aria_hidden(tag, &mut msgs);
             validate_deprecated_attributes(ctx, tag, &mut msgs);

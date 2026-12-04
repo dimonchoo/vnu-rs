@@ -14,9 +14,6 @@ pub fn validate_presentational_descendants(
     elem_name: &str,
     msgs: &mut Vec<VNuMessage>,
 ) {
-    if !is_html_element(ctx, tag) {
-        return;
-    }
     let description = if matches!(elem_name, "h1" | "h2" | "h3" | "h4" | "h5" | "h6") {
         format!("The element “{elem_name}”")
     } else if tag.get_attr("role").is_some_and(|role| {
@@ -27,6 +24,9 @@ pub fn validate_presentational_descendants(
     } else {
         return;
     };
+    if !is_html_element(ctx, tag) {
+        return;
+    }
 
     // Java compares the raw attribute value (`getRole()`), not its tokens.
     for ancestor in ctx.open_elements.iter().rev() {

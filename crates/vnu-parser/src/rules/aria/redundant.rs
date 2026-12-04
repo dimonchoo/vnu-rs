@@ -89,12 +89,12 @@ pub fn validate_unnecessary_role(
     tag: &ElementContext,
     msgs: &mut Vec<VNuMessage>,
 ) {
-    if !is_html_element(ctx, tag) {
-        return;
-    }
     let Some(role) = tag.get_attr("role") else {
         return;
     };
+    if !is_html_element(ctx, tag) {
+        return;
+    }
     let name = tag.name.to_ascii_lowercase();
     let name = name.as_str();
     let in_sectioning = ["article", "aside", "main", "nav", "section"]
