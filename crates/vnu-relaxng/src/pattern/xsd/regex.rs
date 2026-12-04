@@ -322,9 +322,9 @@ impl Translator<'_> {
     }
 }
 
-/// The regex for an XSD `pattern`, anchored at both ends; `None` when the pattern is
-/// not supported or not valid.
-pub(crate) fn translate(pattern: &str) -> Option<::regex::Regex> {
+/// The regex for an XSD `pattern` in the `regex` crate's syntax, anchored at both
+/// ends; `None` when the pattern is not supported or not valid.
+pub(crate) fn translate(pattern: &str) -> Option<String> {
     let mut t = Translator {
         chars: pattern.chars().peekable(),
         out: String::from("\\A(?:"),
@@ -334,7 +334,7 @@ pub(crate) fn translate(pattern: &str) -> Option<::regex::Regex> {
         return None;
     }
     t.out.push_str(")\\z");
-    ::regex::Regex::new(&t.out).ok()
+    Some(t.out)
 }
 
 #[cfg(test)]
@@ -342,7 +342,8 @@ mod tests {
     use super::translate;
 
     fn matches(pattern: &str, s: &str) -> bool {
-        translate(pattern).expect(pattern).is_match(s)
+        let source = translate(pattern).expect(pattern);
+        ::regex::Regex::new(&source).expect(pattern).is_match(s)
     }
 
     #[test]
