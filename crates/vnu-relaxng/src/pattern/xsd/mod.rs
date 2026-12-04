@@ -367,6 +367,8 @@ enum Bound {
 /// the schema took most of the time to set up a validator, and a document uses few.
 struct PatternFacet {
     source: String,
+    /// The translation is compact: the input goes through `regex::compact_input`.
+    compact: bool,
     regex: OnceLock<Option<::regex::Regex>>,
 }
 
@@ -376,6 +378,16 @@ impl PatternFacet {
         self.regex
             .get_or_init(|| ::regex::Regex::new(&self.source).ok())
             .as_ref()
+    }
+
+    /// `None` when the regex does not compile.
+    fn is_match(&self, s: &str) -> Option<bool> {
+        let re = self.regex()?;
+        Some(if self.compact {
+            re.is_match(&regex::compact_input(s))
+        } else {
+            re.is_match(s)
+        })
     }
 }
 
@@ -422,10 +434,14 @@ impl XsdDatatype {
         for (param, literal) in params {
             let number = || literal.trim().parse::<usize>().ok();
             let facet = match param.as_str() {
-                "pattern" => Facet::Pattern(PatternFacet {
-                    source: regex::translate(literal)?,
-                    regex: OnceLock::new(),
-                }),
+                "pattern" => {
+                    let (source, compact) = regex::translate(literal)?;
+                    Facet::Pattern(PatternFacet {
+                        source,
+                        compact,
+                        regex: OnceLock::new(),
+                    })
+                }
                 "minInclusive" => bound(Bound::MinInclusive, literal)?,
                 "maxInclusive" => bound(Bound::MaxInclusive, literal)?,
                 "minExclusive" => bound(Bound::MinExclusive, literal)?,
@@ -460,7 +476,7 @@ impl XsdDatatype {
         let s = self.base.normalize(s);
         let facets = self.facets();
         let lexical = facets.iter().all(|f| match f {
-            Facet::Pattern(p) => p.regex().is_some_and(|re| re.is_match(&s)),
+            Facet::Pattern(p) => p.is_match(&s) == Some(true),
             _ => true,
         });
         let value = self.base.value(&s).filter(|_| lexical)?;

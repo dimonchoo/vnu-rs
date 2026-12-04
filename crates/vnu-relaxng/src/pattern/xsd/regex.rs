@@ -4,6 +4,11 @@
 //! Only the general category properties (`\p{Lu}`, `\P{N}`, ...) are supported; a
 //! block escape (`\p{IsBasicLatin}`) or any other syntax error makes the translation
 //! fail.
+//!
+//! The name classes (`\i`, `\c`) hold hundreds of ranges, and a regex with them takes
+//! long to compile. When every other part of a pattern treats all non-ASCII characters
+//! alike, the translation is compact: the name classes keep their ASCII part plus one
+//! representative character, and the input is mapped with [`compact_input`] first.
 
 use super::naming_tables::{NAME_ONLY, NAME_START};
 use std::fmt::Write;
@@ -92,8 +97,59 @@ fn ranges_class(cache: &'static OnceLock<String>, tables: &[&[(char, char)]]) ->
     }))
 }
 
+/// The ASCII part of a name class plus representatives of its non-ASCII characters.
+fn compact_class(
+    cache: &'static OnceLock<String>,
+    tables: &[&[(char, char)]],
+    representatives: &[char],
+) -> CharClass {
+    CharClass::Raw(cache.get_or_init(|| {
+        let mut s = String::from("[");
+        for &(a, b) in tables.iter().flat_map(|t| t.iter()) {
+            if !a.is_ascii() {
+                continue;
+            }
+            let b = b.min('\x7f');
+            push_class_char(&mut s, a);
+            if a != b {
+                s.push('-');
+                push_class_char(&mut s, b);
+            }
+        }
+        s.extend(representatives);
+        s.push(']');
+        s
+    }))
+}
+
 static NAME_START_CLASS: OnceLock<String> = OnceLock::new();
 static NAME_CHAR_CLASS: OnceLock<String> = OnceLock::new();
+static COMPACT_NAME_START_CLASS: OnceLock<String> = OnceLock::new();
+static COMPACT_NAME_CHAR_CLASS: OnceLock<String> = OnceLock::new();
+
+/// The representatives in a compact translation: a name start character, a name
+/// character that is not a name start character, and a character that is neither.
+const NAME_START_REP: char = '\u{c0}';
+const NAME_ONLY_REP: char = '\u{b7}';
+const OTHER_REP: char = '\u{d7}';
+
+/// The input for a compact translation: every non-ASCII character replaced by its
+/// representative. The name classes are the only ones that tell non-ASCII characters
+/// apart, and the count of characters does not change.
+pub(crate) fn compact_input(s: &str) -> std::borrow::Cow<'_, str> {
+    if s.is_ascii() {
+        return s.into();
+    }
+    s.chars()
+        .map(|c| match c {
+            _ if c.is_ascii() => c,
+            _ if super::is_name_start(c) => NAME_START_REP,
+            _ if super::is_name_char(c) => NAME_ONLY_REP,
+            _ => OTHER_REP,
+        })
+        .collect::<String>()
+        .into()
+}
 
 const CATEGORIES: &[&str] = &[
     "L", "Lu", "Ll", "Lt", "Lm", "Lo", "M", "Mn", "Mc", "Me", "N", "Nd", "Nl", "No", "P", "Pc",
@@ -104,6 +160,13 @@ const CATEGORIES: &[&str] = &[
 struct Translator<'a> {
     chars: std::iter::Peekable<std::str::Chars<'a>>,
     out: String,
+    /// Output the compact name classes.
+    compact: bool,
+    /// The pattern uses a name class.
+    names: bool,
+    /// Every part of the pattern but the name classes treats all non-ASCII
+    /// characters alike.
+    uniform: bool,
 }
 
 type Result<T> = std::result::Result<T, ()>;
@@ -174,6 +237,7 @@ impl Translator<'_> {
             _ => {}
         }
         self.chars.next();
+        self.uniform &= c.is_ascii();
         self.out
             .push_str(&::regex::escape(c.encode_utf8(&mut [0; 4])));
         Ok(true)
@@ -271,12 +335,20 @@ impl Translator<'_> {
         match self.chars.next() {
             None | Some('[' | ']' | '-') => Err(()),
             Some('\\') => self.parse_esc(),
-            Some(c) => Ok(CharClass::Char(c)),
+            Some(c) => {
+                self.uniform &= c.is_ascii();
+                Ok(CharClass::Char(c))
+            }
         }
     }
 
     fn parse_esc(&mut self) -> Result<CharClass> {
         let c = self.chars.next().ok_or(())?;
+        match c {
+            'i' | 'I' | 'c' | 'C' => self.names = true,
+            'd' | 'D' | 'w' | 'W' | 'p' | 'P' => self.uniform = false,
+            _ => {}
+        }
         Ok(match c {
             'n' => CharClass::Char('\n'),
             'r' => CharClass::Char('\r'),
@@ -293,7 +365,11 @@ impl Translator<'_> {
                 }
             }
             'i' | 'I' => {
-                let i = ranges_class(&NAME_START_CLASS, &[NAME_START]);
+                let i = if self.compact {
+                    compact_class(&COMPACT_NAME_START_CLASS, &[NAME_START], &[NAME_START_REP])
+                } else {
+                    ranges_class(&NAME_START_CLASS, &[NAME_START])
+                };
                 if c == 'i' {
                     i
                 } else {
@@ -301,7 +377,16 @@ impl Translator<'_> {
                 }
             }
             'c' | 'C' => {
-                let n = ranges_class(&NAME_CHAR_CLASS, &[NAME_START, NAME_ONLY]);
+                let tables = [NAME_START, NAME_ONLY];
+                let n = if self.compact {
+                    compact_class(
+                        &COMPACT_NAME_CHAR_CLASS,
+                        &tables,
+                        &[NAME_START_REP, NAME_ONLY_REP],
+                    )
+                } else {
+                    ranges_class(&NAME_CHAR_CLASS, &tables)
+                };
                 if c == 'c' {
                     n
                 } else {
@@ -344,27 +429,51 @@ impl Translator<'_> {
 }
 
 /// The regex for an XSD `pattern` in the `regex` crate's syntax, anchored at both
-/// ends; `None` when the pattern is not supported or not valid.
-pub(crate) fn translate(pattern: &str) -> Option<String> {
+/// ends, and whether it is compact (its input goes through [`compact_input`]);
+/// `None` when the pattern is not supported or not valid.
+pub(crate) fn translate(pattern: &str) -> Option<(String, bool)> {
+    let compact = translate_with(pattern, true)?;
+    if !compact.names {
+        return Some((compact.out, false));
+    }
+    if compact.uniform {
+        return Some((compact.out, true));
+    }
+    Some((translate_with(pattern, false)?.out, false))
+}
+
+fn translate_with(pattern: &str, compact: bool) -> Option<Translator<'_>> {
     let mut t = Translator {
         chars: pattern.chars().peekable(),
         out: String::from("\\A(?:"),
+        compact,
+        names: false,
+        uniform: true,
     };
     t.translate_regexp().ok()?;
     if t.peek().is_some() {
         return None;
     }
     t.out.push_str(")\\z");
-    Some(t.out)
+    Some(t)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::translate;
+    use super::{compact_input, translate, translate_with};
 
     fn matches(pattern: &str, s: &str) -> bool {
-        let source = translate(pattern).expect(pattern);
-        ::regex::Regex::new(&source).expect(pattern).is_match(s)
+        let (source, compact) = translate(pattern).expect(pattern);
+        let full = translate_with(pattern, false).expect(pattern).out;
+        let full = ::regex::Regex::new(&full).expect(pattern).is_match(s);
+        let re = ::regex::Regex::new(&source).expect(pattern);
+        let result = if compact {
+            re.is_match(&compact_input(s))
+        } else {
+            re.is_match(s)
+        };
+        assert_eq!(result, full, "{pattern} on {s}");
+        result
     }
 
     #[test]
@@ -390,6 +499,34 @@ mod tests {
         assert!(matches("[^a-z]{2,3}", "AB"));
         assert!(!matches("[^a-z]{2,3}", "A"));
         assert!(matches("\\p{Lu}\\P{Lu}", "Ab"));
+    }
+
+    #[test]
+    fn compact_name_classes() {
+        let ncname = "[\\i-[:]][\\c-[:]]*";
+        assert!(translate(ncname).is_some_and(|(_, compact)| compact));
+        assert!(matches(ncname, "été·1"));
+        assert!(matches(ncname, "\u{4e00}\u{0300}"));
+        assert!(!matches(ncname, "·a"));
+        assert!(!matches(ncname, "a×"));
+        assert!(!matches(ncname, "a\u{10000}"));
+        assert!(matches("[^\\i]\\C.", "·×é"));
+        assert!(!matches("[^\\i]\\C.", "é×a"));
+        assert!(!matches("[^\\i]\\C.", "··a"));
+        assert!(matches("\\c{2}", "é·"));
+        assert!(!matches("\\c{2}", "é··"));
+        for pattern in [
+            "\\i\\d",
+            "\\i\\w",
+            "\\i\\p{L}",
+            "\\ié",
+            "\\i[a-é]",
+            "\\i[×]",
+        ] {
+            assert!(translate(pattern).is_some_and(|(_, compact)| !compact));
+        }
+        assert!(matches("\\iè", "éè"));
+        assert!(!matches("\\i[×]", "××"));
     }
 
     #[test]
