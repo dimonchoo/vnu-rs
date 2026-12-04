@@ -32,8 +32,8 @@ pub use error::{
 };
 pub use helpers::{current_value, find_ident, value_is_ident};
 pub(crate) use helpers::{
-    int_number, is_checkable_type, is_ident, is_one_of, java_hash_code, java_lower, need, need_val,
-    or_null,
+    int_number, is_checkable_type, is_ident, is_one_of, java_lower, java_lower_hash_code, need,
+    need_val, or_null,
 };
 use macros::{
     checkable_variant, each_variant, from_boxed_value, from_value, numeric_getter,
@@ -255,11 +255,21 @@ impl fmt::Display for CssValue {
 mod tests {
     use super::*;
     use crate::util::ApplContext;
+    use helpers::java_hash_code;
 
     #[test]
     fn java_hash() {
         assert_eq!(java_hash_code("auto"), 3005871);
         assert_eq!(java_hash_code(""), 0);
+        for s in [
+            "Auto",
+            "",
+            "REVERT-Layer",
+            "\u{c9}T\u{c9}",
+            "\u{3a3}A\u{3a3}",
+        ] {
+            assert_eq!(java_lower_hash_code(s), java_hash_code(&java_lower(s)));
+        }
     }
 
     #[test]

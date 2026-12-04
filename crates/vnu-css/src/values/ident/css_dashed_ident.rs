@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::fmt;
 
 use crate::util::ApplContext;
-use crate::values::{fixed_type, java_hash_code, java_lower, types};
+use crate::values::{fixed_type, java_lower_hash_code, types};
 
 /// A dashed identifier (`--foo`). Equality is case-insensitive, through the hash code of the
 /// lowercase text as Java compares it.
@@ -38,7 +38,7 @@ impl CssDashedIdent {
 
     /// `hashCode()`.
     pub fn hash_code(&self) -> i32 {
-        java_hash_code(&java_lower(&self.value))
+        java_lower_hash_code(&self.value)
     }
 
     /// `compareTo`: by hash code, larger hash first.

@@ -12,6 +12,18 @@ pub(crate) fn java_hash_code(s: &str) -> i32 {
         .fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(c as i32))
 }
 
+/// `s.toLowerCase().hashCode()`, without building the lowercase string when
+/// `s` is ASCII.
+pub(crate) fn java_lower_hash_code(s: &str) -> i32 {
+    if !s.is_ascii() {
+        return java_hash_code(&java_lower(s));
+    }
+    s.bytes().fold(0i32, |h, b| {
+        h.wrapping_mul(31)
+            .wrapping_add(b.to_ascii_lowercase() as i32)
+    })
+}
+
 /// `String.toLowerCase()` (Java's default locale is English for v.Nu).
 pub(crate) fn java_lower(s: &str) -> String {
     s.to_lowercase()
