@@ -57,8 +57,9 @@ impl StreamingValidator<'_> {
                         "body" => self.ctx.body_seen = true,
                         _ => {}
                     }
+                    let in_template = self.ctx.in_template_contents();
                     for rule in &mut self.rules {
-                        if rule.skipped_in(&self.ctx) {
+                        if rule.skipped_in(in_template) {
                             continue;
                         }
                         if rule.interested_in_start_tag(&elem) {
@@ -76,8 +77,9 @@ impl StreamingValidator<'_> {
                     self.schema
                         .end_element(ns, &name, line, col, &mut self.messages);
                     let rules_from = self.messages.len();
+                    let in_template = self.ctx.in_template_contents();
                     for rule in &mut self.rules {
-                        if rule.skipped_in(&self.ctx) {
+                        if rule.skipped_in(in_template) {
                             continue;
                         }
                         self.messages

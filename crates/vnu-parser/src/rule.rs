@@ -87,8 +87,10 @@ pub trait Rule: Send + Sync {
         false
     }
 
-    /// Whether dispatch leaves this rule out of the current event.
-    fn skipped_in(&self, ctx: &ValidationContext) -> bool {
-        self.skips_template_contents() && ctx.in_template_contents()
+    /// Whether dispatch leaves this rule out of the current event;
+    /// `in_template_contents` is `ValidationContext::in_template_contents()`,
+    /// computed once per event.
+    fn skipped_in(&self, in_template_contents: bool) -> bool {
+        in_template_contents && self.skips_template_contents()
     }
 }

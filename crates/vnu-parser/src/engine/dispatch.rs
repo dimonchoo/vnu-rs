@@ -369,8 +369,9 @@ impl<'a> StreamingValidator<'a> {
             self.messages.push(m);
         }
 
+        let in_template = self.ctx.in_template_contents();
         for rule in &mut self.rules {
-            if !rule.skipped_in(&self.ctx) && rule.interested_in_start_tag(&elem) {
+            if !rule.skipped_in(in_template) && rule.interested_in_start_tag(&elem) {
                 self.messages.extend(rule.on_start_tag(&self.ctx, &elem));
             }
         }
@@ -509,8 +510,9 @@ impl<'a> StreamingValidator<'a> {
             .tracker
             .on_characters(text, self.in_script_or_style);
 
+        let in_template = self.ctx.in_template_contents();
         for &idx in &self.char_rule_indices {
-            if self.rules[idx].skipped_in(&self.ctx) {
+            if self.rules[idx].skipped_in(in_template) {
                 continue;
             }
             if self.rules[idx].interested_in_characters(&self.ctx) {

@@ -35,7 +35,8 @@ pub fn handle_self_closing_and_stack(
         ctx.open_elements.push(elem);
     } else if in_foreign && self_closing && !is_void {
         ctx.open_elements.push(elem);
-        for rule in rules.iter_mut().filter(|r| !r.skipped_in(ctx)) {
+        let in_template = ctx.in_template_contents();
+        for rule in rules.iter_mut().filter(|r| !r.skipped_in(in_template)) {
             messages.extend(rule.on_end_tag(ctx, &name_str, line, col));
         }
         ctx.open_elements.pop();
@@ -114,7 +115,8 @@ pub fn handle_end_tag(
             ));
         }
 
-        for rule in rules.iter_mut().filter(|r| !r.skipped_in(ctx)) {
+        let in_template = ctx.in_template_contents();
+        for rule in rules.iter_mut().filter(|r| !r.skipped_in(in_template)) {
             messages.extend(rule.on_end_tag(ctx, name_str, line, col));
         }
         ctx.open_elements.truncate(pos);
