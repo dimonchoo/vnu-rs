@@ -90,14 +90,25 @@ pub fn buffer_ends(source: &str, transport: Transport) -> Vec<usize> {
             break;
         }
         let whole = floor_char_boundary(source, stream.pos);
-        for (i, c) in source[decoded..whole].char_indices() {
-            // OVERFLOW: the decoder stops where the next character no longer fits,
-            // so a surrogate pair is never cut.
-            if units + c.len_utf16() > DRIVER_BUFFER {
-                ends.push(decoded + i);
+        if source.as_bytes()[decoded..whole].is_ascii() {
+            // One unit a byte: the same ends as the loop below, without decoding.
+            let mut at = decoded;
+            while units + (whole - at) > DRIVER_BUFFER {
+                at += DRIVER_BUFFER - units;
+                ends.push(at);
                 units = 0;
             }
-            units += c.len_utf16();
+            units += whole - at;
+        } else {
+            for (i, c) in source[decoded..whole].char_indices() {
+                // OVERFLOW: the decoder stops where the next character no longer fits,
+                // so a surrogate pair is never cut.
+                if units + c.len_utf16() > DRIVER_BUFFER {
+                    ends.push(decoded + i);
+                    units = 0;
+                }
+                units += c.len_utf16();
+            }
         }
         bytes_read += whole - decoded;
         decoded = whole;
