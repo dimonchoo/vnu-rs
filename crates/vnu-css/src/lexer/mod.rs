@@ -12,6 +12,7 @@
 mod re;
 mod tokens;
 
+use std::sync::OnceLock;
 use tokens::tokens;
 
 /// Token kinds, with the ordinals of `CssParserConstants`.
@@ -189,6 +190,22 @@ fn add_escapes(s: &str) -> String {
     out
 }
 
+/// For each ASCII char, the indices into [`tokens`] of the tokens that can
+/// start with it, in declaration order.
+fn ascii_candidates() -> &'static [Vec<usize>] {
+    static TABLE: OnceLock<Vec<Vec<usize>>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        (0..128u8)
+            .map(|b| {
+                let all = tokens().iter().enumerate();
+                all.filter(|(_, (_, re))| re.can_start(b as char))
+                    .map(|(i, _)| i)
+                    .collect()
+            })
+            .collect()
+    })
+}
+
 #[derive(Debug)]
 pub struct Lexer {
     chars: Vec<char>,
@@ -269,10 +286,13 @@ impl Lexer {
 
     /// Longest match at `start`: `(kind, end)`, or the furthest char any
     /// partial match reached when nothing matches.
+    ///
+    /// Only the tokens that can start with the char at `start` are run (see
+    /// [`re::Re::can_start`]), in declaration order.
     fn longest(&self, start: usize) -> Result<(u16, usize), usize> {
         let mut best: Option<(u16, usize)> = None;
         let mut reach = start;
-        for (k, re) in tokens() {
+        let mut try_token = |(k, re): &(u16, re::Re)| {
             let ends = re.run(&self.chars, &[start], &mut reach);
             if let Some(&end) = ends.last()
                 && end > start
@@ -280,6 +300,17 @@ impl Lexer {
             {
                 best = Some((*k, end));
             }
+        };
+        let c = self.chars[start];
+        let all = tokens();
+        if c.is_ascii() {
+            for &i in &ascii_candidates()[c as usize] {
+                try_token(&all[i]);
+            }
+        } else {
+            all.iter()
+                .filter(|(_, re)| re.can_start(c))
+                .for_each(try_token);
         }
         best.ok_or(reach)
     }
@@ -409,6 +440,27 @@ mod tests {
         assert_eq!(kinds("\"abc")[0].0, INVALID);
         assert_eq!(kinds("@media")[0].0, MEDIA_SYM);
         assert_eq!(kinds("@foo")[0].0, ATKEYWORD);
+    }
+
+    #[test]
+    fn first_char_filter_keeps_the_longest_match() {
+        let text = "a{b:c}@media x{} url( a ) 1e3px #fff --v:calc(1+2) U+0-7F \
+                    /* c */ \"s\" 'u \\41 \u{e9}t\u{fc} \u{1}^ <!-- --> ~= |= !important";
+        let lx = Lexer::new(text);
+        for start in 0..lx.chars.len() {
+            let mut best: Option<(u16, usize)> = None;
+            let mut reach = start;
+            for (k, re) in tokens() {
+                let ends = re.run(&lx.chars, &[start], &mut reach);
+                if let Some(&end) = ends.last()
+                    && end > start
+                    && best.is_none_or(|(_, e)| end > e)
+                {
+                    best = Some((*k, end));
+                }
+            }
+            assert_eq!(lx.longest(start), best.ok_or(reach), "at {start}");
+        }
     }
 
     #[test]
