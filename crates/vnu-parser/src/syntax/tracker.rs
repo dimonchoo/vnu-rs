@@ -1,4 +1,4 @@
-use super::charrefs::is_private_use;
+use super::charrefs::{find_private_use, is_private_use};
 use html5ever::tokenizer::Doctype;
 
 #[derive(Default)]
@@ -39,7 +39,7 @@ impl SyntaxTracker {
                 || b.contains(&b'`')
                 || b.contains(&b'<')
                 || b.contains(&b'"')
-                || val.chars().any(is_private_use)
+                || find_private_use(val).is_some()
             {
                 self.needs_scan = true;
                 return;
@@ -90,7 +90,7 @@ impl SyntaxTracker {
     /// followed by `-->`, which makes one too.
     #[inline]
     pub fn on_comment(&mut self, text: &str) {
-        if text.contains("--") || text.ends_with('-') || text.chars().any(is_private_use) {
+        if text.contains("--") || text.ends_with('-') || find_private_use(text).is_some() {
             self.needs_scan = true;
         }
     }

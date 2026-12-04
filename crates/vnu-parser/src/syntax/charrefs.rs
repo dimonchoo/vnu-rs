@@ -10,6 +10,21 @@ pub fn is_private_use(c: char) -> bool {
     matches!(c as u32, 0xE000..=0xF8FF | 0xF0000..=0xFFFFD | 0x100000..=0x10FFFD)
 }
 
+/// Byte offset of the first Private Use Area character in `s`. Only the UTF-8
+/// lead bytes of U+E000..U+FFFF and U+C0000..U+10FFFF can start one, so other
+/// bytes are skipped without decoding.
+pub fn find_private_use(s: &str) -> Option<usize> {
+    s.bytes()
+        .enumerate()
+        .filter(|&(_, b)| matches!(b, 0xEE | 0xEF | 0xF3 | 0xF4))
+        .find(|&(i, _)| {
+            s.get(i..)
+                .and_then(|rest| rest.chars().next())
+                .is_some_and(is_private_use)
+        })
+        .map(|(i, _)| i)
+}
+
 /// Where a character reference is read: Java's tokenizer treats a named reference
 /// without a semicolon differently in text and in attribute values.
 #[derive(Clone, Copy, PartialEq, Eq)]

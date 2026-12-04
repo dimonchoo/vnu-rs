@@ -122,7 +122,11 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
             continue;
         }
 
+        // Nothing else starts a construct: skip to the next byte that can.
         i += 1;
+        while i < len && !matches!(bytes[i], 0 | b'&' | b'<' | 0xF0..=0xFF) {
+            i += 1;
+        }
     }
 
     stamp(msgs, &mut stamped, line_index, start);
@@ -131,9 +135,8 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
     stamp(msgs, &mut stamped, line_index, len);
     keep_first_private_use_warning(src, line_index, msgs, from);
     if !xhtml {
-        let checked = src
-            .char_indices()
-            .filter_map(|(offset, c)| check_char(c).map(|m| placed(m, line_index, offset)))
+        let checked = checked_chars(src)
+            .map(|(offset, m)| placed(m, line_index, offset))
             .collect();
         merge_by_position(msgs, from, checked);
     }
@@ -158,7 +161,23 @@ fn check_char(c: char) -> Option<VNuMessage> {
 
 /// Whether `src` has a character `checkChar` reports, so the scan must run.
 pub fn has_checked_char(src: &str) -> bool {
-    src.chars().any(|c| check_char(c).is_some())
+    checked_chars(src).next().is_some()
+}
+
+/// The `check_char` messages of `src` with their byte offsets. Only C0 controls
+/// (but NUL, tab, LF and CR), DEL and the UTF-8 lead bytes of U+0080..U+00BF and
+/// U+F000..U+FFFF can start a reported character, so other bytes are skipped
+/// without decoding.
+fn checked_chars(src: &str) -> impl Iterator<Item = (usize, VNuMessage)> + '_ {
+    src.bytes()
+        .enumerate()
+        .filter(|&(_, b)| {
+            (b < 0x20 && !matches!(b, 0 | b'\t' | b'\n' | b'\r')) || matches!(b, 0x7f | 0xC2 | 0xEF)
+        })
+        .filter_map(move |(offset, _)| {
+            let c = src.get(offset..)?.chars().next()?;
+            check_char(c).map(|m| (offset, m))
+        })
 }
 
 /// Merges `incoming`, in document order, into `msgs[from..]`, also in document
@@ -197,10 +216,8 @@ fn keep_first_private_use_warning(
         .iter()
         .find(|m| is_warning(m))
         .and_then(position);
-    let raw = src
-        .char_indices()
-        .find(|&(_, c)| charrefs::is_private_use(c))
-        .map(|(offset, _)| line_index.location(offset))
+    let raw = charrefs::find_private_use(src)
+        .map(|offset| line_index.location(offset))
         .filter(|loc| from_ref.is_none_or(|at| (loc.line, loc.col) < at));
 
     let mut index = 0;
