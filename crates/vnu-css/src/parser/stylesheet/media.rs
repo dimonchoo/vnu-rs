@@ -4,6 +4,7 @@ use crate::atrules::media::create_media_feature;
 use crate::atrules::{AtRule, AtRuleMedia};
 use crate::lexer::kind;
 use crate::parser::{ErrKind, PErr, PResult, Parser, RawError};
+use crate::util::InvalidParam;
 use crate::values::{CssComparator, CssExpression};
 
 /// The kinds `mediaexpr()` starts with, in `mediarange`.
@@ -119,17 +120,7 @@ impl Parser {
                 let medium = self.convert_ident(&image)?;
                 let mut deprecated = Vec::new();
                 rule.add_media(restrictor.as_deref(), Some(&medium), &mut deprecated)?;
-                // `ac.getFrame().addError(new CssError(e))`: no position, so
-                // line 0 (v.Nu shows it only when the text starts with a newline).
-                for e in deprecated {
-                    self.errors.push(RawError {
-                        begin_line: 0,
-                        begin_column: 0,
-                        end_line: 0,
-                        end_column: 0,
-                        kind: ErrKind::Direct(Some(e.message)),
-                    });
-                }
+                self.add_frame_errors(deprecated);
                 self.s_star()?;
                 if self.ntk()? == kind::AND {
                     let n = self.consume(kind::AND)?;
@@ -262,6 +253,20 @@ impl Parser {
         Ok(())
     }
 
+    /// `ac.getFrame().addError(new CssError(e))`: no position, so line 0 (v.Nu
+    /// shows it only when the text starts with a newline).
+    fn add_frame_errors(&mut self, errors: Vec<InvalidParam>) {
+        for e in errors {
+            self.errors.push(RawError {
+                begin_line: 0,
+                begin_column: 0,
+                end_line: 0,
+                end_column: 0,
+                kind: ErrKind::Direct(Some(e.message)),
+            });
+        }
+    }
+
     /// `handleMediaFeature`: an invalid feature is reported at the current
     /// token, with its message as is.
     pub(in crate::parser) fn handle_media_feature(
@@ -269,7 +274,10 @@ impl Parser {
         name: &str,
         val: Option<&mut CssExpression>,
     ) -> Option<crate::atrules::media::MediaFeature> {
-        match create_media_feature(&self.ac, name, val, &mut Vec::new()) {
+        let mut deprecated = Vec::new();
+        let feature = create_media_feature(&self.ac, name, val, &mut deprecated);
+        self.add_frame_errors(deprecated);
+        match feature {
             Ok(mf) => mf,
             Err(e) => {
                 let message = (!e.is_java_runtime()).then_some(e.message);
