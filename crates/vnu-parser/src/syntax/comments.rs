@@ -1,9 +1,12 @@
 use crate::context::LineIndex;
 use vnu_core::VNuMessage;
 
+/// `last_premature_end` is the offset of the last `--!>` in `bytes`, found once
+/// per document so that each comment need not search the rest of it.
 pub fn handle_comment(
     bytes: &[u8],
     start: usize,
+    last_premature_end: Option<usize>,
     open_comments: &mut usize,
     close_comments: &mut usize,
     line_index: &LineIndex,
@@ -13,7 +16,7 @@ pub fn handle_comment(
     let after_open = &bytes[start + 4..];
 
     // Find end of comment
-    let end_pos = after_open.windows(3).position(|w| w == b"-->");
+    let end_pos = memchr::memmem::find(after_open, b"-->");
 
     if let Some(pos) = end_pos {
         *close_comments += 1;
@@ -29,7 +32,7 @@ pub fn handle_comment(
             msg.first_column = None;
             msgs.push(msg);
         }
-        if comment_body.windows(4).any(|w| w == b"<!--") {
+        if memchr::memmem::find(comment_body, b"<!--").is_some() {
             msgs.push(VNuMessage::error(
                 "Saw “<!--” within a comment. Probable cause: Nested comment (not allowed)."
                     .to_string(),
@@ -37,9 +40,8 @@ pub fn handle_comment(
                 1,
             ));
         }
-        if comment_body.windows(4).any(|w| w == b"--!>")
-            || after_open.windows(4).any(|w| w == b"--!>")
-        {
+        // A `--!>` in the body is also one after the opening `<!--`.
+        if last_premature_end.is_some_and(|at| at >= start + 4) {
             msgs.push(VNuMessage::error(
                 "Premature end of comment. Use “-->” to end a comment properly.".to_string(),
                 1,
@@ -49,7 +51,7 @@ pub fn handle_comment(
         4 + pos + 3
     } else {
         // EOF inside comment
-        if after_open.windows(4).any(|w| w == b"<!--") {
+        if memchr::memmem::find(after_open, b"<!--").is_some() {
             msgs.push(VNuMessage::error(
                 "Saw “<!--” within a comment. Probable cause: Nested comment (not allowed)."
                     .to_string(),
