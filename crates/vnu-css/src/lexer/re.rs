@@ -1,5 +1,6 @@
 //! A regular expression over chars, evaluated as the set of end positions.
 
+#[cfg(test)]
 use std::collections::BTreeSet;
 
 #[derive(Clone)]
@@ -38,49 +39,15 @@ pub(super) fn lits<const N: usize>(v: [&'static str; N]) -> Re {
     Re::Alt(v.into_iter().map(Re::Lit).collect())
 }
 
+#[cfg(test)]
 fn merge(into: &mut Vec<usize>) {
     into.sort_unstable();
     into.dedup();
 }
 
+/// The reference semantics the lexer's DFA must reproduce.
+#[cfg(test)]
 impl Re {
-    /// Whether the empty string matches.
-    fn nullable(&self) -> bool {
-        match self {
-            Re::Lit(l) => l.is_empty(),
-            Re::Set(_) => false,
-            Re::Seq(parts) => parts.iter().all(Re::nullable),
-            Re::Alt(parts) => parts.iter().any(Re::nullable),
-            Re::Star(_) | Re::Opt(_) => true,
-        }
-    }
-
-    /// Whether some match consumes `c` as its first char. When it does not,
-    /// [`Re::run`] from a position holding `c` only finds the empty match and
-    /// leaves `reach` where it was, so the lexer may skip the call.
-    pub(super) fn can_start(&self, c: char) -> bool {
-        match self {
-            Re::Lit(l) => l
-                .bytes()
-                .next()
-                .is_some_and(|b| c.is_ascii() && (c as u8).eq_ignore_ascii_case(&b)),
-            Re::Set(f) => f(c),
-            Re::Seq(parts) => {
-                for p in parts {
-                    if p.can_start(c) {
-                        return true;
-                    }
-                    if !p.nullable() {
-                        return false;
-                    }
-                }
-                false
-            }
-            Re::Alt(parts) => parts.iter().any(|p| p.can_start(c)),
-            Re::Star(r) | Re::Opt(r) => r.can_start(c),
-        }
-    }
-
     /// End positions of every match starting at one of `starts`; `reach`
     /// records the furthest char any partial match consumed.
     pub(super) fn run(&self, s: &[char], starts: &[usize], reach: &mut usize) -> Vec<usize> {

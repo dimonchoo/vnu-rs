@@ -4,7 +4,7 @@ pub mod tokenizer;
 
 use self::body_scope::StyleSource;
 use self::css_validator::CssValidator;
-use crate::context::{ElementContext, Utf16Columns, ValidationContext};
+use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use vnu_core::VNuMessage;
 
@@ -186,18 +186,13 @@ impl Rule for StyleRule {
             {
                 // Offsets into the buffer hold in the source only while the two agree
                 // (html5ever turns CRLF into LF).
-                let mut origin = capture
-                    .text_offset
-                    .zip(ctx.line_index)
-                    .filter(|(offset, _)| {
-                        StyleSource::reads_as(ctx.source, *offset, &capture.buffer)
-                    })
-                    .map(|(offset, line_index)| StyleSource {
-                        source: ctx.source,
-                        line_index,
-                        offset,
-                        columns: Utf16Columns::default(),
-                    });
+                let mut origin =
+                    capture
+                        .text_offset
+                        .zip(ctx.line_index)
+                        .and_then(|(offset, line_index)| {
+                            StyleSource::new(ctx.source, line_index, offset, &capture.buffer)
+                        });
                 msgs.extend(CssValidator::validate(
                     &capture.buffer,
                     capture.in_body,
