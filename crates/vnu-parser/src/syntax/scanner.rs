@@ -1,3 +1,4 @@
+use super::byte_scan;
 use super::charrefs;
 use super::comments;
 use super::doctypes;
@@ -178,10 +179,7 @@ pub fn has_checked_char(src: &str) -> bool {
 /// U+F000..U+FFFF can start a reported character, so other bytes are skipped
 /// without decoding.
 fn checked_chars(src: &str) -> impl Iterator<Item = (usize, VNuMessage)> + '_ {
-    charrefs::positions_where(src.as_bytes(), |b| {
-        (b < 0x20 && !matches!(b, 0 | b'\t' | b'\n' | b'\r')) | matches!(b, 0x7f | 0xC2 | 0xEF)
-    })
-    .filter_map(move |offset| {
+    byte_scan::positions(src.as_bytes(), byte_scan::checked_char_starts).filter_map(move |offset| {
         let c = src.get(offset..)?.chars().next()?;
         check_char(c).map(|m| (offset, m))
     })

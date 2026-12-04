@@ -1,3 +1,4 @@
+mod byte_scan;
 pub mod charrefs;
 pub mod comments;
 pub mod doctypes;
