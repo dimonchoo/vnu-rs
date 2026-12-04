@@ -31,7 +31,7 @@ pub use document::{
     XmlStylesheetRule,
 };
 pub use figure::FigureRule;
-pub use foreign::{ForeignMathRule, ForeignSvgRule};
+pub use foreign::{ForeignMathRule, ForeignSvgRule, UncheckedSubtreeRule};
 pub use forms::{FormsRule, InputRule, LabelRule, SelectRule};
 pub use headings::HeadingsRule;
 pub use hyperlinks::HyperlinksRule;
@@ -86,6 +86,7 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(HeadingsRule::default()),
         Box::new(ForeignMathRule::default()),
         Box::new(ForeignSvgRule::default()),
+        Box::new(UncheckedSubtreeRule::default()),
         Box::new(RdfaRule),
         Box::new(CspRule::default()),
     ]);
