@@ -5,7 +5,6 @@
 
 use crate::key::ngram_key;
 use crate::tables::N_WORDS;
-use std::cmp::Ordering;
 
 pub(crate) struct Profiles {
     /// Sorted `u64` keys, little-endian.
@@ -42,16 +41,9 @@ impl Profiles {
     /// The index of a known word, like `wordLangProbMap.containsKey`.
     pub(crate) fn find(&self, word: &[u16]) -> Option<usize> {
         let key = ngram_key(word)?;
-        let (mut low, mut high) = (0, self.keys.len() / 8);
-        while low < high {
-            let mid = low + (high - low) / 2;
-            match self.key(mid).cmp(&key) {
-                Ordering::Less => low = mid + 1,
-                Ordering::Greater => high = mid,
-                Ordering::Equal => return Some(mid),
-            }
-        }
-        None
+        let (keys, _) = self.keys.as_chunks::<8>();
+        keys.binary_search_by(|bytes| u64::from_le_bytes(*bytes).cmp(&key))
+            .ok()
     }
 
     /// The languages with a probability for the word at `index`, with those
