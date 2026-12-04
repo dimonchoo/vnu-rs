@@ -104,31 +104,116 @@ fn main() {
     write_subtag_registry(&manifest);
 }
 
-/// `data/language-subtag-registry.txt` lowercased (as `LanguageData` reads it) and cut
-/// down to the record separators and the fields `LanguageData` looks at, for
-/// `include_str!`.
+/// `LanguageData`: `data/language-subtag-registry.txt` read as Java reads it
+/// (lowercased, record by record) into sorted tables, written as the Rust expression
+/// `language::DATA` is built from, so nothing is parsed at run time.
 fn write_subtag_registry(manifest: &std::path::Path) {
-    const FIELDS: &[&str] = &[
-        "%%",
-        "type: ",
-        "subtag: ",
-        "tag: ",
-        "suppress-script: ",
-        "prefix: ",
-        "deprecated: ",
-        "preferred-value: ",
-    ];
+    use std::collections::{BTreeMap, BTreeSet};
+    use std::fmt::Write;
+
     let path = manifest.join("data/language-subtag-registry.txt");
     println!("cargo:rerun-if-changed={}", path.display());
-    let text = std::fs::read_to_string(&path).expect("read the subtag registry");
-    let mut out = String::with_capacity(text.len() / 3);
-    for line in text.lines() {
-        let line = line.to_lowercase();
-        if FIELDS.iter().any(|f| line.starts_with(f)) {
-            out.push_str(&line);
-            out.push('\n');
+    let text = std::fs::read_to_string(&path)
+        .expect("read the subtag registry")
+        .to_lowercase();
+
+    let mut sets: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    let mut suppressed_script_by_language = BTreeMap::new();
+    let mut prefix_by_extlang = BTreeMap::new();
+    let mut preferred_value = BTreeMap::new();
+    let mut prefixes_by_variant = BTreeMap::new();
+    let mut lines = text.lines().peekable();
+    // `consumeRecord`.
+    while lines.peek().is_some() {
+        let (mut kind, mut subtag, mut suppress) = ("", None, None);
+        let mut prefixes: Vec<Vec<&str>> = Vec::new();
+        let mut deprecated = false;
+        for line in lines.by_ref() {
+            if line == "%%" {
+                break;
+            }
+            let field = |prefix: &str| line.strip_prefix(prefix).map(str::trim);
+            if let Some(v) = field("type: ") {
+                kind = v;
+            } else if let Some(v) = field("subtag: ").or_else(|| field("tag: ")) {
+                subtag = Some(v);
+            } else if let Some(v) = field("suppress-script: ") {
+                suppress = Some(v);
+            } else if let Some(v) = field("prefix: ") {
+                prefixes.push(v.split('-').collect());
+            } else if line.starts_with("deprecated: ") {
+                deprecated = true;
+            } else if let Some(v) = field("preferred-value: ") {
+                if let Some(subtag) = subtag {
+                    preferred_value.insert(subtag, v);
+                }
+            }
+        }
+        let Some(subtag) = subtag else { continue };
+        let mut add = |set: &'static str| {
+            sets.entry(set).or_default().insert(subtag);
+        };
+        if deprecated {
+            add(if kind == "language" {
+                "deprecated_lang"
+            } else {
+                "deprecated"
+            });
+        }
+        match kind {
+            "language" => {
+                add("languages");
+                if let Some(script) = suppress {
+                    suppressed_script_by_language.insert(subtag, script);
+                }
+            }
+            "extlang" => {
+                add("extlangs");
+                if let Some(prefix) = prefixes.last().map(|p| p[0]) {
+                    prefix_by_extlang.insert(subtag, prefix);
+                }
+            }
+            "region" => add("regions"),
+            "script" => add("scripts"),
+            "variant" => {
+                add("variants");
+                prefixes_by_variant.insert(subtag, prefixes);
+            }
+            "grandfathered" => add("grandfathered"),
+            "redundant" => add("redundant"),
+            _ => {}
         }
     }
-    let dest = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("subtag-registry");
-    std::fs::write(dest, out).expect("write the subtag registry");
+
+    let mut out = String::from("LanguageData {\n");
+    for (name, set) in &sets {
+        let _ = writeln!(
+            out,
+            "    {name}: Sorted(&{:?}),",
+            set.iter().collect::<Vec<_>>()
+        );
+    }
+    for (name, map) in [
+        (
+            "suppressed_script_by_language",
+            &suppressed_script_by_language,
+        ),
+        ("prefix_by_extlang", &prefix_by_extlang),
+        ("preferred_value", &preferred_value),
+    ] {
+        let _ = writeln!(
+            out,
+            "    {name}: Sorted(&{:?}),",
+            map.iter().collect::<Vec<_>>()
+        );
+    }
+    out.push_str("    prefixes_by_variant: Sorted(&[");
+    for (variant, prefixes) in &prefixes_by_variant {
+        let prefixes: Vec<String> = prefixes.iter().map(|p| format!("&{p:?}")).collect();
+        let _ = write!(out, "({variant:?}, &[{}]), ", prefixes.join(", "));
+    }
+    out.push_str("]),\n");
+    out.push('}');
+    let dest = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("language-data.rs");
+    std::fs::write(dest, out).expect("write the language data");
 }
