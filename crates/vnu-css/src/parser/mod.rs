@@ -480,13 +480,19 @@ impl Parser {
         Ok(self.is_block_ahead())
     }
 
-    /// `isBlockAhead()`.
+    /// `isBlockAhead()`. Java calls `getToken(i)` for `i = 1, 2, ...`, which
+    /// walks the chain from the start each time; stepping one link per
+    /// iteration visits the same tokens without the quadratic rescans.
     fn is_block_ahead(&mut self) -> bool {
         let mut parens = 0;
-        for i in 1.. {
-            let Ok(t) = self.get_token(i) else {
+        let Ok(mut t) = self.get_token(0) else {
+            return false;
+        };
+        loop {
+            let Ok(next) = self.next_of(t) else {
                 return false;
             };
+            t = next;
             match self.kind(t) {
                 kind::EOF => return false,
                 kind::LBRACE if parens == 0 => return true,
@@ -500,7 +506,6 @@ impl Parser {
                 }
             }
         }
-        false
     }
 
     // ---- errors ---------------------------------------------------------
