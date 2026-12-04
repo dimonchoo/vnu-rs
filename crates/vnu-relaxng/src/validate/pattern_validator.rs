@@ -12,6 +12,7 @@ use crate::pattern_builder::*;
 use crate::schema::Schema;
 use crate::validator_pattern_builder::ValidatorPatternBuilder;
 use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The exceptions `PatternValidator` reports. `current` is the element the error is
 /// about and `parent` its parent (`peek()`), as in `AbstractValidationException`.
@@ -92,11 +93,20 @@ pub struct Attribute<'a> {
 }
 
 /// Patterns and names made while validating beyond these are dropped between
-/// documents. A pattern with its memo costs about 330 bytes, so the cap keeps a
-/// warm validator near 110 MB; on the 994-page corpus it saves as much time as
-/// 1M patterns (330 MB) did.
-const MAX_PATTERNS: usize = 300_000;
+/// documents. A pattern with its memo costs about [`PATTERN_BYTES`], so the cap
+/// keeps a warm validator near 110 MB; on the 994-page corpus it saves as much
+/// time as 1M patterns (330 MB) did. [`set_max_patterns`] changes it.
+pub const DEFAULT_MAX_PATTERNS: usize = 300_000;
+/// About what a pattern with its memo costs: turns a memory budget into a cap.
+pub const PATTERN_BYTES: usize = 330;
 const MAX_NEW_NAMES: usize = 1 << 16;
+
+static MAX_PATTERNS: AtomicUsize = AtomicUsize::new(DEFAULT_MAX_PATTERNS);
+
+/// Sets the pattern cap of every validator in the process, from its next `reset`.
+pub fn set_max_patterns(max_patterns: usize) {
+    MAX_PATTERNS.store(max_patterns, Ordering::Relaxed);
+}
 
 pub struct PatternValidator {
     builder: ValidatorPatternBuilder,
@@ -152,7 +162,7 @@ impl PatternValidator {
     /// `reset()`.
     pub fn reset(&mut self) {
         self.builder
-            .reset_if_larger_than(MAX_PATTERNS, MAX_NEW_NAMES);
+            .reset_if_larger_than(MAX_PATTERNS.load(Ordering::Relaxed), MAX_NEW_NAMES);
         if self.builder.memos.is_empty() {
             self.recover_pattern_table.clear();
         }

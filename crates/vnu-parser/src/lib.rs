@@ -10,6 +10,7 @@ pub mod treebuilder;
 pub use context::{ElementContext, LineIndex, SourceLocation, ValidationContext};
 pub use engine::{CheckMode, ValidatorEngine};
 pub use rule::Rule;
+pub use vnu_relaxng::{PATTERN_BYTES, set_max_patterns};
 
 #[cfg(test)]
 mod tests {

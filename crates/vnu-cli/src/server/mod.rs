@@ -7,6 +7,7 @@ pub mod workers;
 
 use std::net::TcpListener;
 use std::thread;
+use vnu_parser::{PATTERN_BYTES, set_max_patterns};
 use workers::spawn_worker_pool;
 
 pub fn run_server(port: u16) {
@@ -14,12 +15,20 @@ pub fn run_server(port: u16) {
     let listener = TcpListener::bind((bind_addr.as_str(), port))
         .unwrap_or_else(|e| panic!("failed to bind to {}:{}: {}", bind_addr, port, e));
     const MAX_WORKERS: usize = 32;
-    let worker_count = thread::available_parallelism()
-        .map(|n| n.get().clamp(4, MAX_WORKERS))
-        .unwrap_or(8);
+    let worker_count = env_usize("VNU_SERVER_WORKERS")
+        .map(|n| n.clamp(1, MAX_WORKERS))
+        .unwrap_or_else(|| {
+            thread::available_parallelism()
+                .map(|n| n.get().clamp(4, MAX_WORKERS))
+                .unwrap_or(8)
+        });
+    // The budget of all the workers' RELAX NG memo caches, as a pattern cap per worker.
+    let cache_mb = env_usize("VNU_CACHE_MB").unwrap_or(DEFAULT_CACHE_MB);
+    let max_patterns = cache_mb.saturating_mul(1 << 20) / worker_count / PATTERN_BYTES;
+    set_max_patterns(max_patterns);
     println!(
-        "vnu-rs server listening on http://{}:{} ({} workers)",
-        bind_addr, port, worker_count
+        "vnu-rs server listening on http://{}:{} ({} workers, {} MB cache: {} patterns each)",
+        bind_addr, port, worker_count, cache_mb, max_patterns
     );
 
     let pool = spawn_worker_pool(worker_count);
@@ -32,6 +41,18 @@ pub fn run_server(port: u16) {
             }
         }
     }
+}
+
+const DEFAULT_CACHE_MB: usize = 100;
+
+/// A whole number from the environment; unset or not a number is `None`.
+fn env_usize(name: &str) -> Option<usize> {
+    let value = std::env::var(name).ok()?;
+    let parsed = value.trim().parse().ok();
+    if parsed.is_none() {
+        eprintln!("Ignoring {}={:?}: not a whole number", name, value);
+    }
+    parsed
 }
 
 #[cfg(test)]

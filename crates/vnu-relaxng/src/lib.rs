@@ -23,5 +23,8 @@ pub use datatype::{
 };
 pub use name::Name;
 pub use pattern::is_xml_name;
-pub use pattern_validator::{Attribute, PatternValidator, ValidationError};
+pub use pattern_validator::{
+    Attribute, DEFAULT_MAX_PATTERNS, PATTERN_BYTES, PatternValidator, ValidationError,
+    set_max_patterns,
+};
 pub use schema::Schema;
