@@ -1,7 +1,7 @@
 use super::implicit_role::{is_html_ancestor, is_html_element, is_html_position};
 use super::naming::is_prohibited_from_being_named;
 use super::redundant::element_implicit_role;
-use super::roles::{PROHIBITED_INTERACTIVE_ANCESTOR_ROLES, VALID_ARIA_ATTRIBUTES};
+use super::roles::PROHIBITED_INTERACTIVE_ANCESTOR_ROLES;
 use crate::context::{ElementContext, ValidationContext};
 use vnu_core::VNuMessage;
 
@@ -155,12 +155,7 @@ pub fn validate_interactive_ancestor_roles(
 }
 
 pub fn validate_naming_rules(tag: &ElementContext, elem_name: &str, msgs: &mut Vec<VNuMessage>) {
-    for label_attr in &[
-        "aria-label",
-        "aria-labelledby",
-        "aria-braillelabel",
-        "aria-brailleroledescription",
-    ] {
+    for label_attr in &["aria-label", "aria-labelledby", "aria-braillelabel"] {
         if tag.has_attr(label_attr) && is_prohibited_from_being_named(elem_name, tag) {
             msgs.push(VNuMessage::error(
                 format!(
@@ -206,33 +201,75 @@ pub fn validate_aria_hidden(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
     }
 }
 
-pub fn validate_attributes(tag: &ElementContext, elem_name: &str, msgs: &mut Vec<VNuMessage>) {
-    if elem_name.eq_ignore_ascii_case("input") {
-        let input_type = tag.get_attr("type").unwrap_or("text");
-        if (input_type.eq_ignore_ascii_case("checkbox") || input_type.eq_ignore_ascii_case("radio"))
-            && tag.has_attr("aria-checked")
-        {
-            msgs.push(VNuMessage::error(
-                format!(
-                    "The “aria-checked” attribute must not be used on an “input” element which has a “type” attribute whose value is “{}”.",
-                    input_type
-                ),
-                tag.line,
-                tag.col,
-            ));
-        }
-        if tag.has_attr("list") && tag.has_attr("aria-haspopup") {
-            msgs.push(VNuMessage::warning(
-                format!(
-                    "The “aria-haspopup” attribute should not be used on an “input” element that has a “list” attribute and whose type is “{}”.",
-                    input_type
-                ),
-                tag.line,
-                tag.col,
-            ));
+/// Java `Assertions`: ARIA attributes that conflict with the native semantics of
+/// an HTML element. An empty `aria-*` value counts as absent.
+pub fn validate_native_semantics(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
+    let has_aria = |name: &str| tag.get_attr(name).is_some_and(|v| !v.is_empty());
+    if tag.has_attr("contenteditable") && tag.get_attr("aria-readonly") == Some("true") {
+        msgs.push(VNuMessage::error(
+            "The “aria-readonly” attribute must only be specified with a value of “false” on elements that have a “contenteditable” attribute.",
+            tag.line,
+            tag.col,
+        ));
+    }
+    if tag.name != "input" {
+        return;
+    }
+    let input_type = tag
+        .get_attr("type")
+        .map_or_else(|| "text".to_string(), str::to_lowercase);
+    let input_type = input_type.as_str();
+    if matches!(input_type, "checkbox" | "radio") && has_aria("aria-checked") {
+        msgs.push(VNuMessage::error(
+            format!(
+                "The “aria-checked” attribute must not be used on an “input” element which has a “type” attribute whose value is “{input_type}”."
+            ),
+            tag.line,
+            tag.col,
+        ));
+    }
+    if matches!(
+        input_type,
+        "date" | "month" | "week" | "time" | "datetime-local" | "number" | "range"
+    ) {
+        for (aria, native) in [("aria-valuemin", "min"), ("aria-valuemax", "max")] {
+            if !has_aria(aria) {
+                continue;
+            }
+            if tag.has_attr(native) {
+                msgs.push(VNuMessage::error(
+                    format!(
+                        "The “{aria}” attribute must not be used on an element which has a “{native}” attribute."
+                    ),
+                    tag.line,
+                    tag.col,
+                ));
+            } else {
+                msgs.push(VNuMessage::warning(
+                    format!(
+                        "The “{aria}” attribute should not be used on an “input” element which has a “type” attribute whose value is “{input_type}”."
+                    ),
+                    tag.line,
+                    tag.col,
+                ));
+            }
         }
     }
+    if matches!(input_type, "email" | "search" | "tel" | "text" | "url")
+        && tag.has_attr("list")
+        && has_aria("aria-haspopup")
+    {
+        msgs.push(VNuMessage::warning(
+            format!(
+                "The “aria-haspopup” attribute should not be used on an “input” element that has a “list” attribute and whose type is “{input_type}”."
+            ),
+            tag.line,
+            tag.col,
+        ));
+    }
+}
 
+pub fn validate_attributes(tag: &ElementContext, elem_name: &str, msgs: &mut Vec<VNuMessage>) {
     if elem_name.eq_ignore_ascii_case("a")
         && tag.has_attr("href")
         && tag.has_attr_val("aria-disabled", "true")
@@ -271,27 +308,6 @@ pub fn validate_attributes(tag: &ElementContext, elem_name: &str, msgs: &mut Vec
         if tag.has_attr("command") {
             msgs.push(VNuMessage::error(
                 "The “aria-expanded” attribute must not be used on any element which has a “command” attribute.",
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
-    const NO_ARIA_ELEMENTS: &[&str] = &["meta", "base", "head", "html"];
-    for (attr_name, _) in tag.attrs.iter() {
-        if attr_name.starts_with("aria-")
-            && (NO_ARIA_ELEMENTS
-                .iter()
-                .any(|&e| e.eq_ignore_ascii_case(elem_name))
-                || !VALID_ARIA_ATTRIBUTES
-                    .iter()
-                    .any(|&a| a.eq_ignore_ascii_case(attr_name)))
-        {
-            msgs.push(VNuMessage::error(
-                format!(
-                    "Attribute “{}” not allowed on element “{}” at this point.",
-                    attr_name, elem_name
-                ),
                 tag.line,
                 tag.col,
             ));

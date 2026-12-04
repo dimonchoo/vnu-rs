@@ -164,35 +164,14 @@ pub fn validate_redundant_roles(
     roles: &[&str],
     msgs: &mut Vec<VNuMessage>,
 ) {
-    for &r in roles {
-        match elem_name {
-            "math" => {
-                msgs.push(VNuMessage::warning(
-                    "Element “math” does not need a “role” attribute.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-            "select" if r.eq_ignore_ascii_case("listbox") => {
-                let size = tag
-                    .get_attr("size")
-                    .and_then(|s| s.parse::<usize>().ok())
-                    .unwrap_or(0);
-                if tag.has_attr("multiple") || size > 1 {
-                    msgs.push(VNuMessage::warning(
-                        "The “listbox” role is unnecessary for element “select” with a “multiple” attribute or with a “size” attribute whose value is greater than 1.",
-                        tag.line,
-                        tag.col,
-                    ));
-                } else {
-                    msgs.push(VNuMessage::error(
-                        "The “listbox” role is not allowed for element “select” without a “multiple” attribute and without a “size” attribute whose value is greater than 1.",
-                        tag.line,
-                        tag.col,
-                    ));
-                }
-            }
-            _ => {}
-        }
+    if elem_name != "math" {
+        return;
+    }
+    for _ in roles {
+        msgs.push(VNuMessage::warning(
+            "Element “math” does not need a “role” attribute.",
+            tag.line,
+            tag.col,
+        ));
     }
 }

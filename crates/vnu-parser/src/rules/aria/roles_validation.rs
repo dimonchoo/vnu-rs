@@ -12,7 +12,7 @@ pub fn validate_roles(tag: &ElementContext, elem_name: &str, msgs: &mut Vec<VNuM
             let has_global_aria = tag
                 .attrs
                 .iter()
-                .any(|(k, _)| k.starts_with("aria-") && !matches!(k.as_str(), "aria-hidden"));
+                .any(|(k, v)| k.starts_with("aria-") && k != "aria-hidden" && !v.is_empty());
 
             if has_tabindex && has_global_aria {
                 msgs.push(VNuMessage::warning(

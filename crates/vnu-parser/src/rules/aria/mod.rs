@@ -2,7 +2,6 @@ pub mod activedescendant;
 pub mod attributes_validation;
 pub mod context_roles;
 pub mod deprecated_attributes;
-pub mod element_prohibitions;
 pub mod id_roles;
 pub mod implicit_role;
 pub mod implicit_state;
@@ -24,7 +23,7 @@ use crate::rule::Rule;
 use activedescendant::ActiveDescendantState;
 use attributes_validation::{
     role_tokens, validate_aria_hidden, validate_attributes, validate_descendant_constraints,
-    validate_interactive_ancestor_roles, validate_naming_rules,
+    validate_interactive_ancestor_roles, validate_naming_rules, validate_native_semantics,
 };
 use deprecated_attributes::validate_deprecated_attributes;
 use id_roles::AriaIdState;
@@ -93,6 +92,7 @@ impl Rule for AriaRule {
         validate_misc_aria_patterns(ctx, tag, elem_name, &mut self.misc_state, &mut msgs);
         if is_html {
             validate_aria_hidden(tag, &mut msgs);
+            validate_native_semantics(tag, &mut msgs);
             validate_deprecated_attributes(ctx, tag, &mut msgs);
             validate_implicit_state(tag, &mut msgs);
             self.tab_state

@@ -142,10 +142,13 @@ impl Rule for SelectRule {
                         tag.line,
                         tag.col,
                     ));
-                } else if let Ok(n) = trimmed.parse::<usize>() {
-                    if n > 1 {
-                        size_greater_than_one = true;
-                    }
+                } else {
+                    // Java's `Integer.parseInt`, after it strips one more “+”.
+                    let digits = match trimmed.strip_prefix('+') {
+                        Some(rest) if !rest.is_empty() => rest,
+                        _ => trimmed,
+                    };
+                    size_greater_than_one = digits.parse::<i32>().is_ok_and(|n| n > 1);
                 }
             }
 
@@ -162,11 +165,33 @@ impl Rule for SelectRule {
                 }
             }
 
+            // Java compares the raw `role` value, case and spaces included.
             if let Some(role) = tag.get_attr("role") {
-                if role.eq_ignore_ascii_case("combobox") && !has_multiple && !size_greater_than_one
-                {
+                if has_multiple || size_greater_than_one {
+                    if role == "listbox" {
+                        msgs.push(VNuMessage::warning(
+                            "The “listbox” role is unnecessary for element “select” with a “multiple” attribute or with a “size” attribute whose value is greater than 1.",
+                            tag.line,
+                            tag.col,
+                        ));
+                    } else {
+                        msgs.push(VNuMessage::error(
+                            "A “select” element with a “multiple” attribute or with a “size” attribute whose value is greater than 1 must not have any “role” attribute.",
+                            tag.line,
+                            tag.col,
+                        ));
+                    }
+                } else if role == "combobox" {
                     msgs.push(VNuMessage::warning(
                         "The “combobox” role is unnecessary for element “select” without a “multiple” attribute and without a “size” attribute whose value is greater than 1.",
+                        tag.line,
+                        tag.col,
+                    ));
+                } else if role != "menu" {
+                    msgs.push(VNuMessage::error(
+                        format!(
+                            "The “{role}” role is not allowed for element “select” without a “multiple” attribute and without a “size” attribute whose value is greater than 1."
+                        ),
                         tag.line,
                         tag.col,
                     ));

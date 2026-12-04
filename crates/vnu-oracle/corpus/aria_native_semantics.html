@@ -1,0 +1,480 @@
+<!DOCTYPE html><html lang="en"><head><title>ARIA attributes against native semantics</title></head><body><datalist id="l"></datalist>
+<input type="text" aria-checked="true">
+<input type="text" aria-checked="">
+<input type="text" aria-valuemin="1">
+<input type="text" aria-valuemin="">
+<input type="text" aria-valuemax="5">
+<input type="text" aria-valuemax="">
+<input type="text" aria-haspopup="true">
+<input type="text" aria-haspopup="">
+<input type="text" aria-readonly="true">
+<input type="text" aria-readonly="false">
+<input type="text" aria-readonly="TRUE">
+<input type="text" aria-expanded="true">
+<input type="text" aria-multiselectable="true">
+<input type="text" aria-placeholder="x">
+<input type="text" aria-atomic="true">
+<input type="text" aria-pressed="true">
+<input type="text" aria-selected="true">
+<input type="text" list="l" aria-checked="true">
+<input type="text" list="l" aria-checked="">
+<input type="text" list="l" aria-valuemin="1">
+<input type="text" list="l" aria-valuemin="">
+<input type="text" list="l" aria-valuemax="5">
+<input type="text" list="l" aria-valuemax="">
+<input type="text" list="l" aria-haspopup="true">
+<input type="text" list="l" aria-haspopup="">
+<input type="text" list="l" aria-readonly="true">
+<input type="text" list="l" aria-readonly="false">
+<input type="text" list="l" aria-readonly="TRUE">
+<input type="text" list="l" aria-expanded="true">
+<input type="text" list="l" aria-multiselectable="true">
+<input type="text" list="l" aria-placeholder="x">
+<input type="text" list="l" aria-atomic="true">
+<input type="text" list="l" aria-pressed="true">
+<input type="text" list="l" aria-selected="true">
+<input type="search" list="l" aria-checked="true">
+<input type="search" list="l" aria-checked="">
+<input type="search" list="l" aria-valuemin="1">
+<input type="search" list="l" aria-valuemin="">
+<input type="search" list="l" aria-valuemax="5">
+<input type="search" list="l" aria-valuemax="">
+<input type="search" list="l" aria-haspopup="true">
+<input type="search" list="l" aria-haspopup="">
+<input type="search" list="l" aria-readonly="true">
+<input type="search" list="l" aria-readonly="false">
+<input type="search" list="l" aria-readonly="TRUE">
+<input type="search" list="l" aria-expanded="true">
+<input type="search" list="l" aria-multiselectable="true">
+<input type="search" list="l" aria-placeholder="x">
+<input type="search" list="l" aria-atomic="true">
+<input type="search" list="l" aria-pressed="true">
+<input type="search" list="l" aria-selected="true">
+<input type="url" list="l" aria-checked="true">
+<input type="url" list="l" aria-checked="">
+<input type="url" list="l" aria-valuemin="1">
+<input type="url" list="l" aria-valuemin="">
+<input type="url" list="l" aria-valuemax="5">
+<input type="url" list="l" aria-valuemax="">
+<input type="url" list="l" aria-haspopup="true">
+<input type="url" list="l" aria-haspopup="">
+<input type="url" list="l" aria-readonly="true">
+<input type="url" list="l" aria-readonly="false">
+<input type="url" list="l" aria-readonly="TRUE">
+<input type="url" list="l" aria-expanded="true">
+<input type="url" list="l" aria-multiselectable="true">
+<input type="url" list="l" aria-placeholder="x">
+<input type="url" list="l" aria-atomic="true">
+<input type="url" list="l" aria-pressed="true">
+<input type="url" list="l" aria-selected="true">
+<input type="color" list="l" aria-checked="true">
+<input type="color" list="l" aria-checked="">
+<input type="color" list="l" aria-valuemin="1">
+<input type="color" list="l" aria-valuemin="">
+<input type="color" list="l" aria-valuemax="5">
+<input type="color" list="l" aria-valuemax="">
+<input type="color" list="l" aria-haspopup="true">
+<input type="color" list="l" aria-haspopup="">
+<input type="color" list="l" aria-readonly="true">
+<input type="color" list="l" aria-readonly="false">
+<input type="color" list="l" aria-readonly="TRUE">
+<input type="color" list="l" aria-expanded="true">
+<input type="color" list="l" aria-multiselectable="true">
+<input type="color" list="l" aria-placeholder="x">
+<input type="color" list="l" aria-atomic="true">
+<input type="color" list="l" aria-pressed="true">
+<input type="color" list="l" aria-selected="true">
+<input type="checkbox" aria-checked="true">
+<input type="checkbox" aria-checked="">
+<input type="checkbox" aria-valuemin="1">
+<input type="checkbox" aria-valuemin="">
+<input type="checkbox" aria-valuemax="5">
+<input type="checkbox" aria-valuemax="">
+<input type="checkbox" aria-haspopup="true">
+<input type="checkbox" aria-haspopup="">
+<input type="checkbox" aria-readonly="true">
+<input type="checkbox" aria-readonly="false">
+<input type="checkbox" aria-readonly="TRUE">
+<input type="checkbox" aria-expanded="true">
+<input type="checkbox" aria-multiselectable="true">
+<input type="checkbox" aria-placeholder="x">
+<input type="checkbox" aria-atomic="true">
+<input type="checkbox" aria-pressed="true">
+<input type="checkbox" aria-selected="true">
+<input type="radio" aria-checked="true">
+<input type="radio" aria-checked="">
+<input type="radio" aria-valuemin="1">
+<input type="radio" aria-valuemin="">
+<input type="radio" aria-valuemax="5">
+<input type="radio" aria-valuemax="">
+<input type="radio" aria-haspopup="true">
+<input type="radio" aria-haspopup="">
+<input type="radio" aria-readonly="true">
+<input type="radio" aria-readonly="false">
+<input type="radio" aria-readonly="TRUE">
+<input type="radio" aria-expanded="true">
+<input type="radio" aria-multiselectable="true">
+<input type="radio" aria-placeholder="x">
+<input type="radio" aria-atomic="true">
+<input type="radio" aria-pressed="true">
+<input type="radio" aria-selected="true">
+<input type="number" aria-checked="true">
+<input type="number" aria-checked="">
+<input type="number" aria-valuemin="1">
+<input type="number" aria-valuemin="">
+<input type="number" aria-valuemax="5">
+<input type="number" aria-valuemax="">
+<input type="number" aria-haspopup="true">
+<input type="number" aria-haspopup="">
+<input type="number" aria-readonly="true">
+<input type="number" aria-readonly="false">
+<input type="number" aria-readonly="TRUE">
+<input type="number" aria-expanded="true">
+<input type="number" aria-multiselectable="true">
+<input type="number" aria-placeholder="x">
+<input type="number" aria-atomic="true">
+<input type="number" aria-pressed="true">
+<input type="number" aria-selected="true">
+<input type="number" min="1" max="5" aria-checked="true">
+<input type="number" min="1" max="5" aria-checked="">
+<input type="number" min="1" max="5" aria-valuemin="1">
+<input type="number" min="1" max="5" aria-valuemin="">
+<input type="number" min="1" max="5" aria-valuemax="5">
+<input type="number" min="1" max="5" aria-valuemax="">
+<input type="number" min="1" max="5" aria-haspopup="true">
+<input type="number" min="1" max="5" aria-haspopup="">
+<input type="number" min="1" max="5" aria-readonly="true">
+<input type="number" min="1" max="5" aria-readonly="false">
+<input type="number" min="1" max="5" aria-readonly="TRUE">
+<input type="number" min="1" max="5" aria-expanded="true">
+<input type="number" min="1" max="5" aria-multiselectable="true">
+<input type="number" min="1" max="5" aria-placeholder="x">
+<input type="number" min="1" max="5" aria-atomic="true">
+<input type="number" min="1" max="5" aria-pressed="true">
+<input type="number" min="1" max="5" aria-selected="true">
+<input type="date" aria-checked="true">
+<input type="date" aria-checked="">
+<input type="date" aria-valuemin="1">
+<input type="date" aria-valuemin="">
+<input type="date" aria-valuemax="5">
+<input type="date" aria-valuemax="">
+<input type="date" aria-haspopup="true">
+<input type="date" aria-haspopup="">
+<input type="date" aria-readonly="true">
+<input type="date" aria-readonly="false">
+<input type="date" aria-readonly="TRUE">
+<input type="date" aria-expanded="true">
+<input type="date" aria-multiselectable="true">
+<input type="date" aria-placeholder="x">
+<input type="date" aria-atomic="true">
+<input type="date" aria-pressed="true">
+<input type="date" aria-selected="true">
+<input type="month" min="2020-01" max="2020-05" aria-checked="true">
+<input type="month" min="2020-01" max="2020-05" aria-checked="">
+<input type="month" min="2020-01" max="2020-05" aria-valuemin="1">
+<input type="month" min="2020-01" max="2020-05" aria-valuemin="">
+<input type="month" min="2020-01" max="2020-05" aria-valuemax="5">
+<input type="month" min="2020-01" max="2020-05" aria-valuemax="">
+<input type="month" min="2020-01" max="2020-05" aria-haspopup="true">
+<input type="month" min="2020-01" max="2020-05" aria-haspopup="">
+<input type="month" min="2020-01" max="2020-05" aria-readonly="true">
+<input type="month" min="2020-01" max="2020-05" aria-readonly="false">
+<input type="month" min="2020-01" max="2020-05" aria-readonly="TRUE">
+<input type="month" min="2020-01" max="2020-05" aria-expanded="true">
+<input type="month" min="2020-01" max="2020-05" aria-multiselectable="true">
+<input type="month" min="2020-01" max="2020-05" aria-placeholder="x">
+<input type="month" min="2020-01" max="2020-05" aria-atomic="true">
+<input type="month" min="2020-01" max="2020-05" aria-pressed="true">
+<input type="month" min="2020-01" max="2020-05" aria-selected="true">
+<input type="week" aria-checked="true">
+<input type="week" aria-checked="">
+<input type="week" aria-valuemin="1">
+<input type="week" aria-valuemin="">
+<input type="week" aria-valuemax="5">
+<input type="week" aria-valuemax="">
+<input type="week" aria-haspopup="true">
+<input type="week" aria-haspopup="">
+<input type="week" aria-readonly="true">
+<input type="week" aria-readonly="false">
+<input type="week" aria-readonly="TRUE">
+<input type="week" aria-expanded="true">
+<input type="week" aria-multiselectable="true">
+<input type="week" aria-placeholder="x">
+<input type="week" aria-atomic="true">
+<input type="week" aria-pressed="true">
+<input type="week" aria-selected="true">
+<input type="time" aria-checked="true">
+<input type="time" aria-checked="">
+<input type="time" aria-valuemin="1">
+<input type="time" aria-valuemin="">
+<input type="time" aria-valuemax="5">
+<input type="time" aria-valuemax="">
+<input type="time" aria-haspopup="true">
+<input type="time" aria-haspopup="">
+<input type="time" aria-readonly="true">
+<input type="time" aria-readonly="false">
+<input type="time" aria-readonly="TRUE">
+<input type="time" aria-expanded="true">
+<input type="time" aria-multiselectable="true">
+<input type="time" aria-placeholder="x">
+<input type="time" aria-atomic="true">
+<input type="time" aria-pressed="true">
+<input type="time" aria-selected="true">
+<input type="datetime-local" aria-checked="true">
+<input type="datetime-local" aria-checked="">
+<input type="datetime-local" aria-valuemin="1">
+<input type="datetime-local" aria-valuemin="">
+<input type="datetime-local" aria-valuemax="5">
+<input type="datetime-local" aria-valuemax="">
+<input type="datetime-local" aria-haspopup="true">
+<input type="datetime-local" aria-haspopup="">
+<input type="datetime-local" aria-readonly="true">
+<input type="datetime-local" aria-readonly="false">
+<input type="datetime-local" aria-readonly="TRUE">
+<input type="datetime-local" aria-expanded="true">
+<input type="datetime-local" aria-multiselectable="true">
+<input type="datetime-local" aria-placeholder="x">
+<input type="datetime-local" aria-atomic="true">
+<input type="datetime-local" aria-pressed="true">
+<input type="datetime-local" aria-selected="true">
+<input type="range" aria-checked="true">
+<input type="range" aria-checked="">
+<input type="range" aria-valuemin="1">
+<input type="range" aria-valuemin="">
+<input type="range" aria-valuemax="5">
+<input type="range" aria-valuemax="">
+<input type="range" aria-haspopup="true">
+<input type="range" aria-haspopup="">
+<input type="range" aria-readonly="true">
+<input type="range" aria-readonly="false">
+<input type="range" aria-readonly="TRUE">
+<input type="range" aria-expanded="true">
+<input type="range" aria-multiselectable="true">
+<input type="range" aria-placeholder="x">
+<input type="range" aria-atomic="true">
+<input type="range" aria-pressed="true">
+<input type="range" aria-selected="true">
+<input type="RANGE" aria-checked="true">
+<input type="RANGE" aria-checked="">
+<input type="RANGE" aria-valuemin="1">
+<input type="RANGE" aria-valuemin="">
+<input type="RANGE" aria-valuemax="5">
+<input type="RANGE" aria-valuemax="">
+<input type="RANGE" aria-haspopup="true">
+<input type="RANGE" aria-haspopup="">
+<input type="RANGE" aria-readonly="true">
+<input type="RANGE" aria-readonly="false">
+<input type="RANGE" aria-readonly="TRUE">
+<input type="RANGE" aria-expanded="true">
+<input type="RANGE" aria-multiselectable="true">
+<input type="RANGE" aria-placeholder="x">
+<input type="RANGE" aria-atomic="true">
+<input type="RANGE" aria-pressed="true">
+<input type="RANGE" aria-selected="true">
+<meter value="1" aria-checked="true">x</meter>
+<meter value="1" aria-checked="">x</meter>
+<meter value="1" aria-valuemin="1">x</meter>
+<meter value="1" aria-valuemin="">x</meter>
+<meter value="1" aria-valuemax="5">x</meter>
+<meter value="1" aria-valuemax="">x</meter>
+<meter value="1" aria-haspopup="true">x</meter>
+<meter value="1" aria-haspopup="">x</meter>
+<meter value="1" aria-readonly="true">x</meter>
+<meter value="1" aria-readonly="false">x</meter>
+<meter value="1" aria-readonly="TRUE">x</meter>
+<meter value="1" aria-expanded="true">x</meter>
+<meter value="1" aria-multiselectable="true">x</meter>
+<meter value="1" aria-placeholder="x">x</meter>
+<meter value="1" aria-atomic="true">x</meter>
+<meter value="1" aria-pressed="true">x</meter>
+<meter value="1" aria-selected="true">x</meter>
+<meter value="1" min="0" max="5" aria-checked="true">x</meter>
+<meter value="1" min="0" max="5" aria-checked="">x</meter>
+<meter value="1" min="0" max="5" aria-valuemin="1">x</meter>
+<meter value="1" min="0" max="5" aria-valuemin="">x</meter>
+<meter value="1" min="0" max="5" aria-valuemax="5">x</meter>
+<meter value="1" min="0" max="5" aria-valuemax="">x</meter>
+<meter value="1" min="0" max="5" aria-haspopup="true">x</meter>
+<meter value="1" min="0" max="5" aria-haspopup="">x</meter>
+<meter value="1" min="0" max="5" aria-readonly="true">x</meter>
+<meter value="1" min="0" max="5" aria-readonly="false">x</meter>
+<meter value="1" min="0" max="5" aria-readonly="TRUE">x</meter>
+<meter value="1" min="0" max="5" aria-expanded="true">x</meter>
+<meter value="1" min="0" max="5" aria-multiselectable="true">x</meter>
+<meter value="1" min="0" max="5" aria-placeholder="x">x</meter>
+<meter value="1" min="0" max="5" aria-atomic="true">x</meter>
+<meter value="1" min="0" max="5" aria-pressed="true">x</meter>
+<meter value="1" min="0" max="5" aria-selected="true">x</meter>
+<progress aria-checked="true">x</progress>
+<progress aria-checked="">x</progress>
+<progress aria-valuemin="1">x</progress>
+<progress aria-valuemin="">x</progress>
+<progress aria-valuemax="5">x</progress>
+<progress aria-valuemax="">x</progress>
+<progress aria-haspopup="true">x</progress>
+<progress aria-haspopup="">x</progress>
+<progress aria-readonly="true">x</progress>
+<progress aria-readonly="false">x</progress>
+<progress aria-readonly="TRUE">x</progress>
+<progress aria-expanded="true">x</progress>
+<progress aria-multiselectable="true">x</progress>
+<progress aria-placeholder="x">x</progress>
+<progress aria-atomic="true">x</progress>
+<progress aria-pressed="true">x</progress>
+<progress aria-selected="true">x</progress>
+<progress value="1" max="5" aria-checked="true">x</progress>
+<progress value="1" max="5" aria-checked="">x</progress>
+<progress value="1" max="5" aria-valuemin="1">x</progress>
+<progress value="1" max="5" aria-valuemin="">x</progress>
+<progress value="1" max="5" aria-valuemax="5">x</progress>
+<progress value="1" max="5" aria-valuemax="">x</progress>
+<progress value="1" max="5" aria-haspopup="true">x</progress>
+<progress value="1" max="5" aria-haspopup="">x</progress>
+<progress value="1" max="5" aria-readonly="true">x</progress>
+<progress value="1" max="5" aria-readonly="false">x</progress>
+<progress value="1" max="5" aria-readonly="TRUE">x</progress>
+<progress value="1" max="5" aria-expanded="true">x</progress>
+<progress value="1" max="5" aria-multiselectable="true">x</progress>
+<progress value="1" max="5" aria-placeholder="x">x</progress>
+<progress value="1" max="5" aria-atomic="true">x</progress>
+<progress value="1" max="5" aria-pressed="true">x</progress>
+<progress value="1" max="5" aria-selected="true">x</progress>
+<div aria-checked="true">x</div>
+<div aria-checked="">x</div>
+<div aria-valuemin="1">x</div>
+<div aria-valuemin="">x</div>
+<div aria-valuemax="5">x</div>
+<div aria-valuemax="">x</div>
+<div aria-haspopup="true">x</div>
+<div aria-haspopup="">x</div>
+<div aria-readonly="true">x</div>
+<div aria-readonly="false">x</div>
+<div aria-readonly="TRUE">x</div>
+<div aria-expanded="true">x</div>
+<div aria-multiselectable="true">x</div>
+<div aria-placeholder="x">x</div>
+<div aria-atomic="true">x</div>
+<div aria-pressed="true">x</div>
+<div aria-selected="true">x</div>
+<div contenteditable="true" aria-checked="true">x</div>
+<div contenteditable="true" aria-checked="">x</div>
+<div contenteditable="true" aria-valuemin="1">x</div>
+<div contenteditable="true" aria-valuemin="">x</div>
+<div contenteditable="true" aria-valuemax="5">x</div>
+<div contenteditable="true" aria-valuemax="">x</div>
+<div contenteditable="true" aria-haspopup="true">x</div>
+<div contenteditable="true" aria-haspopup="">x</div>
+<div contenteditable="true" aria-readonly="true">x</div>
+<div contenteditable="true" aria-readonly="false">x</div>
+<div contenteditable="true" aria-readonly="TRUE">x</div>
+<div contenteditable="true" aria-expanded="true">x</div>
+<div contenteditable="true" aria-multiselectable="true">x</div>
+<div contenteditable="true" aria-placeholder="x">x</div>
+<div contenteditable="true" aria-atomic="true">x</div>
+<div contenteditable="true" aria-pressed="true">x</div>
+<div contenteditable="true" aria-selected="true">x</div>
+<span contenteditable="" aria-checked="true">x</span>
+<span contenteditable="" aria-checked="">x</span>
+<span contenteditable="" aria-valuemin="1">x</span>
+<span contenteditable="" aria-valuemin="">x</span>
+<span contenteditable="" aria-valuemax="5">x</span>
+<span contenteditable="" aria-valuemax="">x</span>
+<span contenteditable="" aria-haspopup="true">x</span>
+<span contenteditable="" aria-haspopup="">x</span>
+<span contenteditable="" aria-readonly="true">x</span>
+<span contenteditable="" aria-readonly="false">x</span>
+<span contenteditable="" aria-readonly="TRUE">x</span>
+<span contenteditable="" aria-expanded="true">x</span>
+<span contenteditable="" aria-multiselectable="true">x</span>
+<span contenteditable="" aria-placeholder="x">x</span>
+<span contenteditable="" aria-atomic="true">x</span>
+<span contenteditable="" aria-pressed="true">x</span>
+<span contenteditable="" aria-selected="true">x</span>
+<br aria-checked="true">
+<br aria-checked="">
+<br aria-valuemin="1">
+<br aria-valuemin="">
+<br aria-valuemax="5">
+<br aria-valuemax="">
+<br aria-haspopup="true">
+<br aria-haspopup="">
+<br aria-readonly="true">
+<br aria-readonly="false">
+<br aria-readonly="TRUE">
+<br aria-expanded="true">
+<br aria-multiselectable="true">
+<br aria-placeholder="x">
+<br aria-atomic="true">
+<br aria-pressed="true">
+<br aria-selected="true">
+<wbr aria-checked="true">
+<wbr aria-checked="">
+<wbr aria-valuemin="1">
+<wbr aria-valuemin="">
+<wbr aria-valuemax="5">
+<wbr aria-valuemax="">
+<wbr aria-haspopup="true">
+<wbr aria-haspopup="">
+<wbr aria-readonly="true">
+<wbr aria-readonly="false">
+<wbr aria-readonly="TRUE">
+<wbr aria-expanded="true">
+<wbr aria-multiselectable="true">
+<wbr aria-placeholder="x">
+<wbr aria-atomic="true">
+<wbr aria-pressed="true">
+<wbr aria-selected="true">
+<details><summary aria-checked="true">s</summary></details>
+<details><summary aria-checked="">s</summary></details>
+<details><summary aria-valuemin="1">s</summary></details>
+<details><summary aria-valuemin="">s</summary></details>
+<details><summary aria-valuemax="5">s</summary></details>
+<details><summary aria-valuemax="">s</summary></details>
+<details><summary aria-haspopup="true">s</summary></details>
+<details><summary aria-haspopup="">s</summary></details>
+<details><summary aria-readonly="true">s</summary></details>
+<details><summary aria-readonly="false">s</summary></details>
+<details><summary aria-readonly="TRUE">s</summary></details>
+<details><summary aria-expanded="true">s</summary></details>
+<details><summary aria-multiselectable="true">s</summary></details>
+<details><summary aria-placeholder="x">s</summary></details>
+<details><summary aria-atomic="true">s</summary></details>
+<details><summary aria-pressed="true">s</summary></details>
+<details><summary aria-selected="true">s</summary></details>
+<div role="listbox" aria-checked="true">x</div>
+<div role="listbox" aria-checked="">x</div>
+<div role="listbox" aria-valuemin="1">x</div>
+<div role="listbox" aria-valuemin="">x</div>
+<div role="listbox" aria-valuemax="5">x</div>
+<div role="listbox" aria-valuemax="">x</div>
+<div role="listbox" aria-haspopup="true">x</div>
+<div role="listbox" aria-haspopup="">x</div>
+<div role="listbox" aria-readonly="true">x</div>
+<div role="listbox" aria-readonly="false">x</div>
+<div role="listbox" aria-readonly="TRUE">x</div>
+<div role="listbox" aria-expanded="true">x</div>
+<div role="listbox" aria-multiselectable="true">x</div>
+<div role="listbox" aria-placeholder="x">x</div>
+<div role="listbox" aria-atomic="true">x</div>
+<div role="listbox" aria-pressed="true">x</div>
+<div role="listbox" aria-selected="true">x</div>
+<div role="slider" aria-valuenow="2" aria-checked="true">x</div>
+<div role="slider" aria-valuenow="2" aria-checked="">x</div>
+<div role="slider" aria-valuenow="2" aria-valuemin="1">x</div>
+<div role="slider" aria-valuenow="2" aria-valuemin="">x</div>
+<div role="slider" aria-valuenow="2" aria-valuemax="5">x</div>
+<div role="slider" aria-valuenow="2" aria-valuemax="">x</div>
+<div role="slider" aria-valuenow="2" aria-haspopup="true">x</div>
+<div role="slider" aria-valuenow="2" aria-haspopup="">x</div>
+<div role="slider" aria-valuenow="2" aria-readonly="true">x</div>
+<div role="slider" aria-valuenow="2" aria-readonly="false">x</div>
+<div role="slider" aria-valuenow="2" aria-readonly="TRUE">x</div>
+<div role="slider" aria-valuenow="2" aria-expanded="true">x</div>
+<div role="slider" aria-valuenow="2" aria-multiselectable="true">x</div>
+<div role="slider" aria-valuenow="2" aria-placeholder="x">x</div>
+<div role="slider" aria-valuenow="2" aria-atomic="true">x</div>
+<div role="slider" aria-valuenow="2" aria-pressed="true">x</div>
+<div role="slider" aria-valuenow="2" aria-selected="true">x</div>
+<p role="none" aria-label="">x</p><p role="presentation" aria-busy="" aria-hidden="true">x</p><p role="none" aria-busy="true">x</p>
+<div aria-braillelabel="b">x</div><div aria-brailleroledescription="c" role="button" tabindex="0">x</div>
+</body></html>
