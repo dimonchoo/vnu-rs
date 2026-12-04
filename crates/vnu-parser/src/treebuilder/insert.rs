@@ -160,12 +160,12 @@ impl TreeBuilder {
         self.silent_push(node);
     }
 
+    /// `SAXStreamer.addAttributesToElement`. In streaming mode the tokenizer reuses one
+    /// attribute holder and every element keeps a reference to it, so an element made from a
+    /// start tag always "has" the attributes of the tag being added. Only an element made from
+    /// the empty-attributes singleton (implied `html`, `body` without attributes) misses them.
     pub(super) fn add_attributes_to(&mut self, pos: usize, attrs: &[(String, String)]) {
-        let existing = self.stack[pos].attrs.clone();
-        if attrs
-            .iter()
-            .any(|(k, _)| !existing.iter().any(|(ek, _)| ek == k))
-        {
+        if !attrs.is_empty() && Rc::ptr_eq(&self.stack[pos].attrs, &no_attrs()) {
             self.fatal();
         }
     }

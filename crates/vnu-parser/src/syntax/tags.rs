@@ -86,6 +86,8 @@ pub(super) struct ScannedTag {
     pub attributes: Vec<AttributeEvent>,
     /// The errors inside the tag, in the order Java reports them.
     pub issues: Vec<TagIssue>,
+    /// Whether the `>` came right after a `/`.
+    pub self_closing: bool,
 }
 
 /// An attribute Java's tokenizer added to a start tag.
@@ -166,28 +168,29 @@ fn handle_end_tag(
         return report_bogus_comment(bytes, idx + 3, line_index, msgs) - idx;
     }
 
-    let end_tag_close = bytes[idx + 2..].iter().position(|&b| b == b'>');
-    if let Some(pos) = end_tag_close {
-        let tag_slice = &bytes[idx + 2..idx + 2 + pos];
-        if tag_slice.ends_with(b"/") {
-            msgs.push(VNuMessage::error(
-                "Stray “/” at the end of an end tag.".to_string(),
-                1,
-                1,
-            ));
-        }
-        let tag_str = String::from_utf8_lossy(tag_slice);
-        if tag_str.split_whitespace().count() > 1 {
-            msgs.push(VNuMessage::error(
-                "End tag had attributes.".to_string(),
-                1,
-                1,
-            ));
-        }
-        2 + pos + 1
-    } else {
-        2
+    // Java runs the start-tag states on an end tag too, then reports at its `>`.
+    let tag = scan_start_tag(bytes, idx + 1);
+    if tag
+        .issues
+        .last()
+        .is_some_and(|issue| matches!(issue, TagIssue::Eof { .. }))
+    {
+        return 2;
     }
+    super::tag_report::report_start_tag(bytes, idx + 1, &tag, line_index, msgs);
+    let gt = idx + tag.len;
+    if tag.self_closing {
+        let error = VNuMessage::error("Stray “/” at the end of an end tag.", 1, 1);
+        msgs.push(placed(error, line_index, gt));
+    }
+    if !tag.attributes.is_empty() {
+        msgs.push(placed(
+            VNuMessage::error("End tag had attributes.", 1, 1),
+            line_index,
+            gt,
+        ));
+    }
+    tag.len + 1
 }
 
 /// Tag states of nu `Tokenizer.stateLoop`, from the tag name to the closing `>`.
@@ -223,6 +226,7 @@ fn scan_start_tag(bytes: &[u8], idx: usize) -> ScannedTag {
     // The completed name not added yet; `None` after a duplicate, which Java drops.
     let mut pending: Option<(usize, usize)> = None;
     let mut state = TagName;
+    let mut self_closing = false;
     let mut j = idx + 2;
 
     // Java's `attributeNameComplete`: a repeated name is reported and dropped.
@@ -383,7 +387,10 @@ fn scan_start_tag(bytes: &[u8], idx: usize) -> ScannedTag {
                     }
                 },
                 SelfClosingStartTag => match c {
-                    b'>' => break 'scan j - idx + 1,
+                    b'>' => {
+                        self_closing = true;
+                        break 'scan j - idx + 1;
+                    }
                     _ => {
                         issues.push(error(j, "A slash was not immediately followed by “>”."));
                         state = BeforeAttributeName;
@@ -410,6 +417,7 @@ fn scan_start_tag(bytes: &[u8], idx: usize) -> ScannedTag {
         len: tag_len,
         attributes,
         issues,
+        self_closing,
     }
 }
 

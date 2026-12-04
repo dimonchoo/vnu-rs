@@ -16,14 +16,14 @@ pub struct SelectState {
     pub selected_count: usize,
     pub option_count: usize,
     pub first_option_in_optgroup: bool,
-    pub first_option_valid_placeholder: bool,
+    /// Java's `nonEmptyOptionLocator`: where the first option got a non-empty
+    /// `value` or, without an empty one, non-whitespace text.
+    pub non_empty_option: Option<(usize, usize)>,
     pub first_option_line: usize,
     pub first_option_col: usize,
     pub current_option_text: String,
     pub current_option_has_empty_val: bool,
     pub current_option_has_label: bool,
-    pub current_option_line: usize,
-    pub current_option_col: usize,
     pub line: usize,
     pub col: usize,
 }
@@ -33,8 +33,6 @@ pub struct SelectRule {
     select_stack: Vec<SelectState>,
     standalone_option_text: String,
     standalone_option_has_label: bool,
-    standalone_option_line: usize,
-    standalone_option_col: usize,
     in_option_depth: usize,
 }
 
@@ -51,8 +49,6 @@ impl Rule for SelectRule {
         self.select_stack.clear();
         self.standalone_option_text.clear();
         self.standalone_option_has_label = false;
-        self.standalone_option_line = 0;
-        self.standalone_option_col = 0;
         self.in_option_depth = 0;
     }
 
@@ -66,13 +62,27 @@ impl Rule for SelectRule {
 
     fn on_characters(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         text: &str,
         _line: usize,
         _col: usize,
     ) -> Vec<VNuMessage> {
         if let Some(state) = self.select_stack.last_mut() {
             state.current_option_text.push_str(text);
+            // Java counts only the option's own text. It points at the text; this rule
+            // has no text position and keeps the option's.
+            if state.option_count == 1
+                && !state.current_option_has_empty_val
+                && state.non_empty_option.is_none()
+                && ctx
+                    .parent()
+                    .is_some_and(|p| p.name.eq_ignore_ascii_case("option"))
+                && text
+                    .bytes()
+                    .any(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'))
+            {
+                state.non_empty_option = Some((state.first_option_line, state.first_option_col));
+            }
         } else {
             self.standalone_option_text.push_str(text);
         }
@@ -98,7 +108,8 @@ impl Rule for SelectRule {
             check_option_start(tag, &mut msgs);
 
             let has_label = tag.get_attr("label").is_some_and(|l| !l.is_empty());
-            let has_empty_val = tag.get_attr("value").is_some_and(|v| v.is_empty());
+            let value = tag.get_attr("value");
+            let has_empty_val = value.is_some_and(|v| v.is_empty());
             let is_selected = tag.has_attr("selected");
 
             if let Some(state) = self.select_stack.last_mut() {
@@ -110,12 +121,13 @@ impl Rule for SelectRule {
                     state.first_option_line = tag.line;
                     state.first_option_col = tag.col;
                     state.first_option_in_optgroup = ctx.is_descendant_of("optgroup");
+                    if value.is_some_and(|v| !v.is_empty()) {
+                        state.non_empty_option = Some((tag.line, tag.col));
+                    }
                 }
                 state.current_option_text.clear();
                 state.current_option_has_label = has_label;
                 state.current_option_has_empty_val = has_empty_val;
-                state.current_option_line = tag.line;
-                state.current_option_col = tag.col;
             } else {
                 self.standalone_option_text.clear();
                 // An option child of datalist may be empty (HTML content model).
@@ -123,8 +135,6 @@ impl Rule for SelectRule {
                     || ctx
                         .parent()
                         .is_some_and(|p| p.name.eq_ignore_ascii_case("datalist"));
-                self.standalone_option_line = tag.line;
-                self.standalone_option_col = tag.col;
             }
 
             return msgs;
@@ -190,33 +200,30 @@ impl Rule for SelectRule {
         &mut self,
         _ctx: &ValidationContext,
         name: &str,
-        _line: usize,
-        _col: usize,
+        line: usize,
+        col: usize,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let name_lower = name.to_ascii_lowercase();
 
+        // The schema reports an empty option where the element ends.
         if name_lower == "option" {
             self.in_option_depth = self.in_option_depth.saturating_sub(1);
             if let Some(state) = self.select_stack.last_mut() {
                 if !state.current_option_has_label && state.current_option_text.trim().is_empty() {
                     msgs.push(VNuMessage::error(
                         "Element “option” without attribute “label” must not be empty.",
-                        state.current_option_line,
-                        state.current_option_col,
+                        line,
+                        col,
                     ));
-                }
-                if state.option_count == 1 {
-                    state.first_option_valid_placeholder = state.current_option_has_empty_val
-                        || state.current_option_text.trim().is_empty();
                 }
             } else if !self.standalone_option_has_label
                 && self.standalone_option_text.trim().is_empty()
             {
                 msgs.push(VNuMessage::error(
                     "Element “option” without attribute “label” must not be empty.",
-                    self.standalone_option_line,
-                    self.standalone_option_col,
+                    line,
+                    col,
                 ));
             }
         } else if name_lower == "select" {
@@ -242,11 +249,11 @@ impl Rule for SelectRule {
                             state.first_option_line,
                             state.first_option_col,
                         ));
-                    } else if !state.first_option_valid_placeholder {
+                    } else if let Some((line, col)) = state.non_empty_option {
                         msgs.push(VNuMessage::error(
                             "The first “option” element in a “select” element with a “required” attribute, and without a “multiple” attribute, and without a “size” attribute whose value is greater than “1”, must have either an empty “value” attribute, or must have no text content. Consider either adding a placeholder option label, or adding a “size” attribute with a value equal to the number of “option” elements.",
-                            state.first_option_line,
-                            state.first_option_col,
+                            line,
+                            col,
                         ));
                     }
                 }

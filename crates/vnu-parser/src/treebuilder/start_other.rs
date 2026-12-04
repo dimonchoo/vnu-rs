@@ -229,7 +229,12 @@ impl TreeBuilder {
                     Step::Done
                 }
                 BODY => {
-                    self.append_to_current_node_and_push_body_element(t.attrs.clone());
+                    let attrs = if t.attrs.is_empty() {
+                        no_attrs()
+                    } else {
+                        t.attrs.clone()
+                    };
+                    self.append_to_current_node_and_push_body_element(attrs);
                     self.frameset_ok = false;
                     self.mode = Mode::InBody;
                     Step::Done
