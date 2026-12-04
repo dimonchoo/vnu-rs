@@ -146,7 +146,7 @@ fn detect_block(profiles: &Profiles, ngrams: &[usize], seed: i64) -> Vec<f64> {
 /// `Detector.updateLangProb`: languages without the word multiply by `alpha / 10000`.
 fn update_lang_prob(profiles: &Profiles, prob: &mut [f64], word: usize, alpha: f64) {
     let weight = alpha / BASE_FREQ;
-    let mut factors = vec![weight; prob.len()];
+    let mut factors = [weight; LANGS.len()];
     for (lang, p) in profiles.entries(word) {
         factors[usize::from(lang)] = weight + p;
     }
