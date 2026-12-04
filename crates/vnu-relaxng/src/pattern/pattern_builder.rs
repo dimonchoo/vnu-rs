@@ -2,10 +2,10 @@
 //! normalizing constructors shared by the schema builder and the validator.
 
 use crate::datatype::{DatatypeId, DatatypeRef, ValueId};
+use crate::fx_hash::FxHashMap;
 use crate::name::NameTable;
 use crate::name_class::NameClasses;
 use crate::pattern::*;
-use std::collections::HashMap;
 
 pub const EMPTY: PatternId = PatternId(0);
 pub const NOT_ALLOWED: PatternId = PatternId(1);
@@ -18,26 +18,26 @@ pub struct PatternBuilder {
     pub(crate) nodes: Vec<PatternNode>,
     /// `PatternInterner` for the patterns this builder makes (choice, group,
     /// interleave, oneOrMore, after).
-    interner: HashMap<Pattern, PatternId>,
+    interner: FxHashMap<Pattern, PatternId>,
     pub names: NameTable,
     pub name_classes: NameClasses,
     pub(crate) datatypes: Vec<DatatypeRef>,
-    datatype_ids: HashMap<DatatypeRef, DatatypeId>,
+    datatype_ids: FxHashMap<DatatypeRef, DatatypeId>,
     pub(crate) values: Vec<(DatatypeId, String)>,
-    value_ids: HashMap<(DatatypeId, String), ValueId>,
+    value_ids: FxHashMap<(DatatypeId, String), ValueId>,
 }
 
 impl Default for PatternBuilder {
     fn default() -> Self {
         let mut b = Self {
             nodes: Vec::new(),
-            interner: HashMap::new(),
+            interner: FxHashMap::default(),
             names: NameTable::default(),
             name_classes: NameClasses::default(),
             datatypes: Vec::new(),
-            datatype_ids: HashMap::new(),
+            datatype_ids: FxHashMap::default(),
             values: Vec::new(),
-            value_ids: HashMap::new(),
+            value_ids: FxHashMap::default(),
         };
         for p in [
             Pattern::Empty,

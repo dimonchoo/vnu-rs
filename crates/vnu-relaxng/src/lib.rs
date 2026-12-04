@@ -6,6 +6,7 @@
 //! `SchemaPatternBuilder`), `validate` (`ValidatorPatternBuilder`, the derivative
 //! functions, `RequiredContent`, `PatternValidator`) and `schema` (the compiled form).
 
+mod fx_hash;
 mod parse;
 mod pattern;
 mod schema;

@@ -3,7 +3,7 @@
 //! Names are interned in a [`NameTable`] so that comparing two names (the hot path of
 //! name-class matching and the derivative memo maps) is an integer comparison.
 
-use std::collections::HashMap;
+use crate::fx_hash::FxHashMap;
 
 /// An interned namespace URI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -16,9 +16,9 @@ pub struct Name(pub(crate) u32);
 #[derive(Debug, Clone, Default)]
 pub struct NameTable {
     namespaces: Vec<Box<str>>,
-    namespace_ids: HashMap<Box<str>, Namespace>,
+    namespace_ids: FxHashMap<Box<str>, Namespace>,
     /// Per namespace: local name to interned name.
-    by_namespace: Vec<HashMap<Box<str>, Name>>,
+    by_namespace: Vec<FxHashMap<Box<str>, Name>>,
     names: Vec<(Namespace, Box<str>)>,
 }
 
@@ -30,7 +30,7 @@ impl NameTable {
         let ns = Namespace(self.namespaces.len() as u32);
         self.namespaces.push(uri.into());
         self.namespace_ids.insert(uri.into(), ns);
-        self.by_namespace.push(HashMap::new());
+        self.by_namespace.push(FxHashMap::default());
         ns
     }
 

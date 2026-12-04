@@ -1,12 +1,12 @@
 //! Jing's `RequiredContent` (v.Nu fork), `FindElementFunction` and
 //! `Pattern.accept(PatternVisitor)`.
 
+use crate::fx_hash::FxHashSet;
 use crate::name::Name;
 use crate::name_class::SPECIFICITY_NONE;
 use crate::pattern::*;
 use crate::pattern_builder::*;
 use crate::validator_pattern_builder::ValidatorPatternBuilder;
-use std::collections::HashSet;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Required {
@@ -91,7 +91,7 @@ impl ValidatorPatternBuilder {
     /// `FindElementFunction.findElement`.
     pub fn find_element(&mut self, name: Name, start: PatternId) -> PatternId {
         let mut f = FindElement {
-            processed: HashSet::new(),
+            processed: FxHashSet::default(),
             specificity: SPECIFICITY_NONE,
             pattern: None,
         };
@@ -134,7 +134,7 @@ impl ValidatorPatternBuilder {
 }
 
 struct FindElement {
-    processed: HashSet<PatternId>,
+    processed: FxHashSet<PatternId>,
     specificity: i32,
     pattern: Option<PatternId>,
 }

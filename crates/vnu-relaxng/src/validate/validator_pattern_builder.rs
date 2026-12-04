@@ -3,11 +3,11 @@
 
 use crate::data_deriv::DataDerivType;
 use crate::datatype::{Datatype, DatatypeLibraryFactory};
+use crate::fx_hash::{FxHashMap, FxHashSet};
 use crate::name::Name;
 use crate::pattern::*;
 use crate::pattern_builder::*;
 use crate::schema::Schema;
-use std::collections::{HashMap, HashSet};
 
 /// `PatternMemo`. Java keeps one memo object per pattern; here the memo of pattern
 /// `p` is `memos[p]`, and the memoized derivatives are pattern ids.
@@ -20,9 +20,9 @@ pub(crate) struct PatternMemo {
     pub end_tag_deriv: Option<PatternId>,
     pub mixed_text_deriv: Option<PatternId>,
     pub ignore_missing_attributes: Option<PatternId>,
-    pub start_tag_open_deriv: Option<Box<HashMap<Name, PatternId>>>,
-    pub start_tag_open_recover_deriv: Option<Box<HashMap<Name, PatternId>>>,
-    pub start_attribute_deriv: Option<Box<HashMap<Name, PatternId>>>,
+    pub start_tag_open_deriv: Option<Box<FxHashMap<Name, PatternId>>>,
+    pub start_tag_open_recover_deriv: Option<Box<FxHashMap<Name, PatternId>>>,
+    pub start_attribute_deriv: Option<Box<FxHashMap<Name, PatternId>>>,
     pub data_deriv_type: Option<Box<DataDerivType>>,
 }
 
@@ -30,7 +30,7 @@ pub struct ValidatorPatternBuilder {
     pub pb: PatternBuilder,
     pub(crate) memos: Vec<PatternMemo>,
     /// `choiceMap` of `NoteChoicesFunction` / `RemoveChoicesFunction`.
-    choice_map: HashSet<PatternId>,
+    choice_map: FxHashSet<PatternId>,
     pub(crate) datatypes: Vec<Box<dyn Datatype>>,
     /// `ValuePattern.getValue()`: the values of the schema's literals.
     pub(crate) values: Vec<Option<String>>,
@@ -60,7 +60,7 @@ impl ValidatorPatternBuilder {
         Self {
             pb,
             memos: Vec::new(),
-            choice_map: HashSet::new(),
+            choice_map: FxHashSet::default(),
             datatypes,
             values,
             value_tables: Vec::new(),
