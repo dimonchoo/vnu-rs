@@ -4,7 +4,8 @@ import pathlib
 
 import psycopg
 
-DSN = os.environ.get("REAL_DIFF_DSN", "postgresql://postgres:postgres@127.0.0.1:5432/default_db")
+# The password comes from ~/.pgpass (or PGPASSWORD), never from this file.
+DSN = os.environ.get("REAL_DIFF_DSN", "postgresql://postgres@127.0.0.1:5432/default_db")
 SCHEMA_SQL = pathlib.Path(__file__).with_name("schema.sql")
 
 
