@@ -21,6 +21,7 @@ mod numbers;
 mod rel_value;
 mod simple;
 mod source_size_list;
+mod svg_path_data;
 mod url;
 mod xml_name;
 
@@ -217,6 +218,7 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
             "mime-type-list" => Box::new(Html5(mime::MimeTypeList)),
             "xml-name" => Box::new(Html5(xml_name::XmlName)),
             "source-size-list" => Box::new(Html5(source_size_list::SourceSizeList)),
+            "svg-pathdata" => Box::new(Html5(svg_path_data::SvgPathData)),
             _ => Box::new(AnyStringDatatype),
         }
     }
