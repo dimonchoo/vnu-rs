@@ -40,6 +40,7 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
     let mut close_comments = 0usize;
     let mut doctype_count = 0usize;
     let has_escaped_bogus = src.contains("<\\!");
+    let last_premature_end = memchr::memmem::rfind(bytes, b"--!>");
 
     while i < len {
         stamp(msgs, &mut stamped, line_index, start);
@@ -86,6 +87,7 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
                 let advanced = comments::handle_comment(
                     bytes,
                     i,
+                    last_premature_end,
                     &mut open_comments,
                     &mut close_comments,
                     line_index,
