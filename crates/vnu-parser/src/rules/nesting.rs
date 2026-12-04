@@ -198,7 +198,14 @@ impl Rule for ExclusionsRule {
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
-        exclusions(ctx, tag, &tag.name.to_ascii_lowercase(), &mut msgs);
+        let lower;
+        let name = if tag.name.bytes().any(|b| b.is_ascii_uppercase()) {
+            lower = tag.name.to_ascii_lowercase();
+            lower.as_str()
+        } else {
+            tag.name.as_str()
+        };
+        exclusions(ctx, tag, name, &mut msgs);
         msgs
     }
 }
@@ -209,25 +216,34 @@ fn exclusions(
     name: &str,
     msgs: &mut Vec<VNuMessage>,
 ) {
+    const A_BUTTON: &[&str] = &["a", "button"];
+    let listed = prohibited_ancestors(name);
+    let a_href = name == "a" && tag.has_attr("href");
+    // The description is written only for an element that gets a message.
+    let mut description = None;
+    let prohibited = if a_href {
+        A_BUTTON
+    } else if !listed.is_empty() {
+        listed
+    } else {
+        description = interactive_description(tag, name);
+        if description.is_none() {
+            return;
+        }
+        A_BUTTON
+    };
     if !is_html(ctx, name) {
         return;
     }
-    const A_BUTTON: &[&str] = &["a", "button"];
-    let listed = prohibited_ancestors(name);
-    let (description, prohibited) = if name == "a" && tag.has_attr("href") {
-        (
-            format!("The element “{name}” with the attribute “href”"),
-            A_BUTTON,
-        )
-    } else if !listed.is_empty() {
-        (format!("The element “{name}”"), listed)
-    } else if let Some(description) = interactive_description(tag, name) {
-        (description, A_BUTTON)
-    } else {
-        return;
-    };
     for ancestor in SPECIAL_ANCESTORS {
         if prohibited.contains(ancestor) && has_html_ancestor(ctx, ancestor) {
+            let description = description.get_or_insert_with(|| {
+                if a_href {
+                    format!("The element “{name}” with the attribute “href”")
+                } else {
+                    format!("The element “{name}”")
+                }
+            });
             msgs.push(VNuMessage::error(
                 format!(
                     "{description} must not appear as a descendant of the “{ancestor}” element."
@@ -263,54 +279,43 @@ pub(crate) fn interactive_description(tag: &ElementContext, name: &str) -> Optio
 
 /// Whether an element named `name` opened now is in the HTML namespace.
 pub(crate) fn is_html(ctx: &ValidationContext, name: &str) -> bool {
-    !matches!(name, "svg" | "math") && html_flags(ctx).last().copied().unwrap_or(true)
+    !matches!(name, "svg" | "math")
+        && ctx
+            .open_elements
+            .iter()
+            .fold(true, |html, e| children_html(html, &e.name))
 }
 
-/// For each open element, whether its children are in the HTML namespace.
-fn html_flags(ctx: &ValidationContext) -> Vec<bool> {
-    let mut html = true;
-    ctx.open_elements
-        .iter()
-        .map(|e| {
-            let name = e.name.as_str();
-            html = if html {
-                !matches!(name, "svg" | "math")
-            } else {
-                ["foreignObject", "desc", "title"]
-                    .iter()
-                    .any(|point| point.eq_ignore_ascii_case(name))
-            };
-            html
-        })
-        .collect()
+/// Whether the children of an open element named `name` are in the HTML
+/// namespace, given whether the element's parent's children are.
+fn children_html(parent_html: bool, name: &str) -> bool {
+    if parent_html {
+        !matches!(name, "svg" | "math")
+    } else {
+        ["foreignObject", "desc", "title"]
+            .iter()
+            .any(|point| point.eq_ignore_ascii_case(name))
+    }
 }
 
 /// Whether an HTML element named `name` is open.
 fn has_html_ancestor(ctx: &ValidationContext, name: &str) -> bool {
     let mut parent_html = true;
-    let flags = html_flags(ctx);
-    ctx.open_elements
-        .iter()
-        .zip(flags)
-        .any(|(e, children_html)| {
-            let found = parent_html && e.name.eq_ignore_ascii_case(name);
-            parent_html = children_html;
-            found
-        })
+    ctx.open_elements.iter().any(|e| {
+        let found = parent_html && e.name.eq_ignore_ascii_case(name);
+        parent_html = children_html(parent_html, &e.name);
+        found
+    })
 }
 
 /// Whether a foreign (SVG or MathML) element named `name` is open.
 pub(crate) fn has_foreign_ancestor(ctx: &ValidationContext, name: &str) -> bool {
     let mut parent_html = true;
-    let flags = html_flags(ctx);
-    ctx.open_elements
-        .iter()
-        .zip(flags)
-        .any(|(e, children_html)| {
-            let found = !parent_html && e.name.eq_ignore_ascii_case(name);
-            parent_html = children_html;
-            found
-        })
+    ctx.open_elements.iter().any(|e| {
+        let found = !parent_html && e.name.eq_ignore_ascii_case(name);
+        parent_html = children_html(parent_html, &e.name);
+        found
+    })
 }
 
 /// `Assertions.PROHIBITED_MAIN_ANCESTORS` (sorted).
