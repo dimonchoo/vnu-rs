@@ -22,15 +22,12 @@ pub fn run_server(port: u16) {
         bind_addr, port, worker_count
     );
 
-    let senders = spawn_worker_pool(worker_count);
+    let sender = spawn_worker_pool(worker_count);
 
-    let mut next_worker = 0usize;
     for stream in listener.incoming() {
         match stream {
             Ok(stream) => {
-                let target = next_worker % worker_count;
-                next_worker = next_worker.wrapping_add(1);
-                if let Err(e) = senders[target].send(stream) {
+                if let Err(e) = sender.send(stream) {
                     eprintln!("Failed to enqueue connection: {}", e);
                     break;
                 }
