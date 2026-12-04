@@ -1,4 +1,4 @@
-.PHONY: all build check test parity fmt docker-build docker-run docker-stop audit-site real-diff oracle oracle-up oracle-down help fetch-upstream
+.PHONY: all build release-pgo check test parity fmt docker-build docker-run docker-stop audit-site real-diff oracle oracle-up oracle-down help fetch-upstream
 
 CARGO ?= cargo
 UPSTREAM_TESTS ?= $(firstword $(wildcard $(VNU_UPSTREAM_TESTS) ../validator-upstream/tests ../../validator-upstream/tests ./validator-upstream/tests))
@@ -10,6 +10,7 @@ all: check test
 help:
 	@echo "vnu-rs Development & Testing Commands:"
 	@echo "  make build          - Build vnu-rs release binary"
+	@echo "  make release-pgo    - Build the release binary with PGO (scripts/release-pgo.sh)"
 	@echo "  make test           - Run internal unit & integration tests"
 	@echo "  make parity         - Run 100% upstream W3C test suite (5,824 tests)"
 	@echo "  make fetch-upstream - Fetch official W3C test fixtures from upstream"
@@ -24,6 +25,10 @@ help:
 
 build:
 	$(CARGO) build --release
+
+# Extra training dirs (e.g. real pages): PGO_TRAIN_DIRS="dir1 dir2" make release-pgo
+release-pgo:
+	CARGO=$(CARGO) VNU_UPSTREAM_TESTS=$(UPSTREAM_TESTS) ./scripts/release-pgo.sh
 
 check:
 	$(CARGO) check --workspace
