@@ -213,14 +213,25 @@ impl Rule for ObsoleteRule {
                 ));
             }
         }
-        if ctx.is_descendant_of("svg") || ctx.is_descendant_of("math") {
+        // `is_descendant_of` for both names in one walk.
+        if ctx
+            .open_elements
+            .iter()
+            .any(|e| e.name.eq_ignore_ascii_case("svg") || e.name.eq_ignore_ascii_case("math"))
+        {
             return msgs;
         }
-        let name_lower = tag.name.to_ascii_lowercase();
+        let lower;
+        let name_lower = if tag.name.bytes().any(|b| b.is_ascii_uppercase()) {
+            lower = tag.name.to_ascii_lowercase();
+            lower.as_str()
+        } else {
+            tag.name.as_str()
+        };
 
         let unknown = !name_lower.contains('-')
             && !crate::schema::elements::is_standard_html_element(&name_lower);
-        let legacy = LEGACY_ELEMENTS_UNKNOWN_TO_JAVA.contains(&name_lower.as_str());
+        let legacy = LEGACY_ELEMENTS_UNKNOWN_TO_JAVA.contains(&name_lower);
         // XHTML: Java reports these after the schema's parent error, which later
         // rules stand in for here (the custom elements rule reports an unknown
         // element), so this rule skips them rather than report them first.
@@ -249,7 +260,7 @@ impl Rule for ObsoleteRule {
 
         for (attr_name, _) in tag.attrs.iter() {
             if attr_name == "name"
-                && !matches!(name_lower.as_str(), "svg" | "math")
+                && !matches!(name_lower, "svg" | "math")
                 && !ELEMENTS_THAT_CAN_HAVE_A_NAME_ATTRIBUTE.contains(&tag.name.as_str())
             {
                 msgs.push(VNuMessage::info(
