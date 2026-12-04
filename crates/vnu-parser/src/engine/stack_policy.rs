@@ -1,4 +1,5 @@
 use crate::context::{DocumentMode, ElementContext, ValidationContext};
+use crate::engine::append_messages;
 use crate::engine::html_stack::is_void_element;
 use crate::rule::Rule;
 use vnu_core::VNuMessage;
@@ -37,7 +38,7 @@ pub fn handle_self_closing_and_stack(
         ctx.open_elements.push(elem);
         let in_template = ctx.in_template_contents();
         for rule in rules.iter_mut().filter(|r| !r.skipped_in(in_template)) {
-            messages.extend(rule.on_end_tag(ctx, &name_str, line, col));
+            append_messages(messages, rule.on_end_tag(ctx, &name_str, line, col));
         }
         ctx.open_elements.pop();
     } else if !is_void && !self_closing {
@@ -117,7 +118,7 @@ pub fn handle_end_tag(
 
         let in_template = ctx.in_template_contents();
         for rule in rules.iter_mut().filter(|r| !r.skipped_in(in_template)) {
-            messages.extend(rule.on_end_tag(ctx, name_str, line, col));
+            append_messages(messages, rule.on_end_tag(ctx, name_str, line, col));
         }
         ctx.open_elements.truncate(pos);
     } else if name_str.eq_ignore_ascii_case("p") {

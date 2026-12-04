@@ -2,6 +2,7 @@
 
 use super::StreamingValidator;
 use crate::context::ElementContext;
+use crate::engine::append_messages;
 use crate::schema::relaxng::messages::display_wording;
 use crate::treebuilder::TreeEvent;
 use vnu_core::VNuMessage;
@@ -63,7 +64,10 @@ impl StreamingValidator<'_> {
                             continue;
                         }
                         if rule.interested_in_start_tag(&elem) {
-                            self.messages.extend(rule.on_start_tag(&self.ctx, &elem));
+                            append_messages(
+                                &mut self.messages,
+                                rule.on_start_tag(&self.ctx, &elem),
+                            );
                         }
                     }
                     drop_duplicates(&mut self.messages, schema_from, rules_from);
@@ -82,8 +86,8 @@ impl StreamingValidator<'_> {
                         if rule.skipped_in(in_template) {
                             continue;
                         }
-                        self.messages
-                            .extend(rule.on_end_tag(&self.ctx, &name, line, col));
+                        let found = rule.on_end_tag(&self.ctx, &name, line, col);
+                        append_messages(&mut self.messages, found);
                     }
                     drop_duplicates(&mut self.messages, schema_from, rules_from);
                     // Checks that wait for the end of an element report at its start tag.

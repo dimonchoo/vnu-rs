@@ -1,4 +1,5 @@
 use crate::context::{DocumentMode, ElementContext, LineIndex, ValidationContext};
+use crate::engine::append_messages;
 use crate::engine::html_stack::{apply_implicit_closures, ensure_in_body_for_tag, is_void_element};
 use crate::engine::read_buffers::BufferEnds;
 use crate::engine::scan_policy::ScanPolicy;
@@ -372,7 +373,7 @@ impl<'a> StreamingValidator<'a> {
         let in_template = self.ctx.in_template_contents();
         for rule in &mut self.rules {
             if !rule.skipped_in(in_template) && rule.interested_in_start_tag(&elem) {
-                self.messages.extend(rule.on_start_tag(&self.ctx, &elem));
+                append_messages(&mut self.messages, rule.on_start_tag(&self.ctx, &elem));
             }
         }
 
@@ -516,8 +517,8 @@ impl<'a> StreamingValidator<'a> {
                 continue;
             }
             if self.rules[idx].interested_in_characters(&self.ctx) {
-                self.messages
-                    .extend(self.rules[idx].on_characters(&self.ctx, text, line, 1));
+                let found = self.rules[idx].on_characters(&self.ctx, text, line, 1);
+                append_messages(&mut self.messages, found);
             }
         }
     }
@@ -544,7 +545,7 @@ impl<'a> StreamingValidator<'a> {
         };
         let from = self.messages.len();
         for &idx in &self.char_rule_indices {
-            self.messages.extend(self.rules[idx].end_text_chunk());
+            append_messages(&mut self.messages, self.rules[idx].end_text_chunk());
         }
         if let Some(line) = self.messages[from..].first().and_then(|m| m.last_line) {
             self.tags

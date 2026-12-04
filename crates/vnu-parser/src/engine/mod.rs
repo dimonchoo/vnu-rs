@@ -214,6 +214,14 @@ impl ValidatorEngine {
     }
 }
 
+/// Moves a rule's `found` messages to the end of `messages`. Most rule calls
+/// find nothing, and skipping those spares a copy call and a drop per rule.
+pub(crate) fn append_messages(messages: &mut Vec<VNuMessage>, found: Vec<VNuMessage>) {
+    if !found.is_empty() {
+        messages.extend(found);
+    }
+}
+
 fn truncate_snippet(snippet: &str, max_bytes: usize) -> &str {
     if snippet.len() <= max_bytes {
         return snippet;
