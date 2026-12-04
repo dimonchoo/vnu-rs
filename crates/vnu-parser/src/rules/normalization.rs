@@ -20,6 +20,8 @@ pub struct NormalizationRule {
     chunk_line: usize,
     /// Java's `buf`: the tail of the run that may still combine with what follows.
     buf: Vec<u16>,
+    /// The UTF-16 units of the chunk `end_chunk` works on, kept for reuse.
+    units: Vec<u16>,
     started_run: bool,
     complained: bool,
 }
@@ -33,7 +35,17 @@ fn is_composing_unit(u: u16) -> bool {
     (0xD800..=0xDFFF).contains(&u) || char::from_u32(u32::from(u)).is_some_and(is_composing)
 }
 
+/// Whether `s` has a character at or above U+0300, the first one that composes
+/// or is not NFC quick-check Yes. UTF-8 lead bytes below 0xCC encode only
+/// characters below it.
+fn may_compose(s: &str) -> bool {
+    s.bytes().any(|b| b >= 0xCC)
+}
+
 fn nfc_of(units: &[u16]) -> Option<String> {
+    if units.iter().all(|&u| u < 0x300) {
+        return None;
+    }
     let text = String::from_utf16_lossy(units);
     (is_nfc_quick(text.chars()) != IsNormalized::Yes)
         .then(|| text.nfc().collect::<String>())
@@ -61,11 +73,21 @@ fn text_run_message(nfc: &str, line: usize, col: usize) -> VNuMessage {
 impl NormalizationRule {
     /// Java `characters()` for the chunk collected so far.
     pub fn end_chunk(&mut self) -> Vec<VNuMessage> {
-        let mut msgs = Vec::new();
         if self.chunk.is_empty() {
-            return msgs;
+            return Vec::new();
         }
-        let ch: Vec<u16> = std::mem::take(&mut self.chunk).encode_utf16().collect();
+        let mut ch = std::mem::take(&mut self.units);
+        ch.clear();
+        ch.extend(self.chunk.encode_utf16());
+        self.chunk.clear();
+        let msgs = self.end_units(&ch);
+        self.units = ch;
+        msgs
+    }
+
+    /// Java `characters()` on the UTF-16 units of one chunk.
+    fn end_units(&mut self, ch: &[u16]) -> Vec<VNuMessage> {
+        let mut msgs = Vec::new();
         let line = self.chunk_line;
         if self.complained {
             return msgs;
@@ -164,6 +186,9 @@ impl Rule for NormalizationRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         self.flush(tag.line, tag.col, &mut msgs);
+        if !tag.attrs.iter().any(|(_, value)| may_compose(value)) {
+            return msgs;
+        }
         let html = is_html_element(ctx, tag);
         let element_ns = if html {
             "http://www.w3.org/1999/xhtml"
