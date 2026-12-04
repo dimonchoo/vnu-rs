@@ -299,7 +299,18 @@ pub(super) static ELEMENT_NAMES: &[(&str, &str, u32)] = &[
 /// Name, SVG camel-case name and flags of a known element, `None` for custom names.
 pub(super) fn lookup(name: &str) -> Option<(&'static str, &'static str, u32)> {
     ELEMENT_NAMES
-        .binary_search_by(|(n, _, _)| (*n).cmp(name))
+        .binary_search_by(|(n, _, _)| cmp_short(n.as_bytes(), name.as_bytes()))
         .ok()
         .map(|i| ELEMENT_NAMES[i])
+}
+
+/// `str` order, compared in line: a `memcmp` call costs more than these short
+/// names take to compare.
+fn cmp_short(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+    for (x, y) in a.iter().zip(b) {
+        if x != y {
+            return x.cmp(y);
+        }
+    }
+    a.len().cmp(&b.len())
 }
