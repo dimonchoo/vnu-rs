@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use std::net::TcpStream;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
+use std::time::Duration;
 use vnu_parser::ValidatorEngine;
 
 pub const PER_WORKER_QUEUE_CAPACITY: usize = 128;
@@ -53,8 +54,10 @@ impl WorkerPool {
     }
 
     /// The next connection for `worker`: a queued one, or else one handed to it
-    /// once it is idle.
-    fn next(&self, worker: usize) -> TcpStream {
+    /// once it is idle. With `on_idle`, the worker calls it once when it has been
+    /// idle that long. It stays idle meanwhile: a connection handed to it then
+    /// waits until the call returns.
+    fn next(&self, worker: usize, mut on_idle: Option<(Duration, &mut dyn FnMut())>) -> TcpStream {
         let mut state = self.lock();
         if let Some(stream) = state.queue.pop_front() {
             self.room.notify_one();
@@ -65,11 +68,47 @@ impl WorkerPool {
             if let Some(stream) = state.slots[worker].take() {
                 return stream;
             }
+            if let Some((after, call)) = on_idle.take() {
+                let (guard, waited) = self.handed[worker]
+                    .wait_timeout_while(state, after, |s| s.slots[worker].is_none())
+                    .unwrap_or_else(PoisonError::into_inner);
+                state = guard;
+                if waited.timed_out() {
+                    drop(state);
+                    call();
+                    state = self.lock();
+                }
+                continue;
+            }
             state = self.handed[worker]
                 .wait(state)
                 .unwrap_or_else(PoisonError::into_inner);
         }
     }
+}
+
+/// How long a worker waits idle before it drops its engine's caches:
+/// `VNU_IDLE_RESET_SECS`, 30 by default; 0 keeps them.
+fn idle_reset_after() -> Option<Duration> {
+    let secs = match std::env::var("VNU_IDLE_RESET_SECS") {
+        Ok(value) => value.trim().parse().unwrap_or_else(|_| {
+            eprintln!(
+                "Ignoring VNU_IDLE_RESET_SECS={:?}: not a whole number",
+                value
+            );
+            DEFAULT_IDLE_RESET_SECS
+        }),
+        Err(_) => DEFAULT_IDLE_RESET_SECS,
+    };
+    (secs > 0).then(|| Duration::from_secs(secs))
+}
+
+const DEFAULT_IDLE_RESET_SECS: u64 = 30;
+
+/// Gives the memory the calling thread freed back to the OS.
+fn return_freed_memory() {
+    // SAFETY: mi_collect takes no pointers; it only frees mimalloc's own unused memory.
+    unsafe { libmimalloc_sys::mi_collect(true) }
 }
 
 /// Spawns `worker_count` workers and returns the pool to submit connections to.
@@ -85,6 +124,7 @@ pub fn spawn_worker_pool(worker_count: usize) -> Arc<WorkerPool> {
         capacity: PER_WORKER_QUEUE_CAPACITY * worker_count,
     });
 
+    let idle_reset = idle_reset_after();
     for worker_id in 0..worker_count {
         let pool = Arc::clone(&pool);
         thread::spawn(move || {
@@ -94,7 +134,16 @@ pub fn spawn_worker_pool(worker_count: usize) -> Arc<WorkerPool> {
             let mut resp_buf = Vec::with_capacity(16 * 1024);
 
             loop {
-                let stream = pool.next(worker_id);
+                // Idle: drop the schema memos and the buffers a big page grew.
+                let mut release = || {
+                    engine = ValidatorEngine::default();
+                    line_buf = String::with_capacity(1024);
+                    body_buf = Vec::with_capacity(16 * 1024);
+                    resp_buf = Vec::with_capacity(16 * 1024);
+                    return_freed_memory();
+                };
+                let on_idle = idle_reset.map(|after| (after, &mut release as &mut dyn FnMut()));
+                let stream = pool.next(worker_id, on_idle);
                 let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     handle_connection(
                         stream,
@@ -132,6 +181,34 @@ mod tests {
         let mut out = String::new();
         client.read_to_string(&mut out).unwrap();
         out
+    }
+
+    #[test]
+    fn idle_worker_calls_on_idle_once_and_still_gets_connections() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let pool = Arc::new(WorkerPool {
+            state: Mutex::new(PoolState {
+                queue: VecDeque::new(),
+                idle: Vec::new(),
+                slots: vec![None],
+            }),
+            handed: vec![Condvar::new()],
+            room: Condvar::new(),
+            capacity: 1,
+        });
+        let submitter = Arc::clone(&pool);
+        let client = thread::spawn(move || {
+            thread::sleep(std::time::Duration::from_millis(200));
+            let _client = TcpStream::connect(addr).unwrap();
+            let (stream, _) = listener.accept().unwrap();
+            submitter.submit(stream);
+        });
+        let mut calls = 0;
+        let mut on_idle = || calls += 1;
+        pool.next(0, Some((Duration::from_millis(20), &mut on_idle)));
+        client.join().unwrap();
+        assert_eq!(calls, 1);
     }
 
     #[test]

@@ -24,3 +24,5 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 # Already in the tree through reqwest; runs blocking DNS lookups off its runtime.
 tokio = { version = "1", features = ["rt"] }
 mimalloc = { version = "0.1", default-features = false }
+# mi_collect: idle server workers give freed memory back to the OS.
+libmimalloc-sys = { version = "0.1", default-features = false, features = ["extended"] }
