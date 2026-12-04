@@ -6,6 +6,7 @@ use crate::profiles::{profiles, Profiles};
 use crate::tables::LANGS;
 use crate::{Language, NoFeatures};
 use regex::Regex;
+use std::borrow::Cow;
 use std::sync::OnceLock;
 
 const ALPHA: f64 = 0.5;
@@ -18,17 +19,16 @@ const N_TRIAL: usize = 7;
 const MAX_TEXT_LENGTH: usize = 10000;
 const SPACE: u16 = b' ' as u16;
 
-struct Patterns {
-    url: Regex,
-    mail: Regex,
+/// Compiled on first use: most texts have neither a URL nor a mail address,
+/// and a compile costs more than detecting a short text.
+fn url() -> &'static Regex {
+    static URL: OnceLock<Regex> = OnceLock::new();
+    URL.get_or_init(|| compile(r"https?://[-_.?&~;+=/#0-9A-Za-z]{1,2076}"))
 }
 
-fn patterns() -> &'static Patterns {
-    static PATTERNS: OnceLock<Patterns> = OnceLock::new();
-    PATTERNS.get_or_init(|| Patterns {
-        url: compile(r"https?://[-_.?&~;+=/#0-9A-Za-z]{1,2076}"),
-        mail: compile(r"[-_.0-9A-Za-z]{1,64}@[-_0-9A-Za-z]{1,255}[-_.0-9A-Za-z]{1,255}"),
-    })
+fn mail() -> &'static Regex {
+    static MAIL: OnceLock<Regex> = OnceLock::new();
+    MAIL.get_or_init(|| compile(r"[-_.0-9A-Za-z]{1,64}@[-_0-9A-Za-z]{1,255}[-_.0-9A-Za-z]{1,255}"))
 }
 
 /// The patterns are constants; a failure here is a bug in this file.
@@ -54,9 +54,17 @@ impl Detector {
     /// marks are composed, and at most 10000 UTF-16 units are kept without repeated
     /// spaces.
     pub fn append(&mut self, text: &str) {
-        let patterns = patterns();
-        let text = patterns.url.replace_all(text, " ");
-        let text = patterns.mail.replace_all(&text, " ");
+        // A match needs "http" or "@": without it the regex is not compiled.
+        let text = if text.contains("http") {
+            url().replace_all(text, " ")
+        } else {
+            Cow::Borrowed(text)
+        };
+        let text = if text.contains('@') {
+            mail().replace_all(&text, " ")
+        } else {
+            Cow::Borrowed(&*text)
+        };
         let units: Vec<u16> = text.encode_utf16().collect();
         let mut pre = 0u16;
         for &c in normalize_vi(&units).iter().take(MAX_TEXT_LENGTH) {
