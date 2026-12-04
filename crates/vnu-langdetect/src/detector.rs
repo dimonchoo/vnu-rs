@@ -147,8 +147,7 @@ fn detect_block(profiles: &Profiles, ngrams: &[usize], seed: i64) -> Vec<f64> {
 fn update_lang_prob(profiles: &Profiles, prob: &mut [f64], word: usize, alpha: f64) {
     let weight = alpha / BASE_FREQ;
     let mut factors = vec![weight; prob.len()];
-    let (langs, probs) = profiles.entries(word);
-    for (&lang, &p) in langs.iter().zip(probs) {
+    for (lang, p) in profiles.entries(word) {
         factors[usize::from(lang)] = weight + p;
     }
     for (p, factor) in prob.iter_mut().zip(factors) {
