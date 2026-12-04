@@ -189,6 +189,12 @@ impl PatternBuilder {
         }
     }
 
+    /// Gives back the memory held for more than `capacity` patterns.
+    pub(crate) fn shrink_to(&mut self, capacity: usize) {
+        self.nodes.shrink_to(capacity);
+        self.interner.shrink_to(capacity);
+    }
+
     /// Mutates an element pattern when the schema is expanded (`ElementPattern.expand`).
     pub(crate) fn set_pattern(&mut self, id: PatternId, pattern: Pattern) {
         let choice_members = self.choice_members(id, pattern);

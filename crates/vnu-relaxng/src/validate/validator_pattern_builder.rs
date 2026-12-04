@@ -94,6 +94,12 @@ impl ValidatorPatternBuilder {
             self.start_tag_open_recover_memo.clear();
             self.start_attribute_memo.clear();
             self.value_tables.clear();
+            // Else the tables keep the size the biggest document grew them to.
+            self.pb.shrink_to(max_patterns);
+            self.memos.shrink_to(max_patterns);
+            self.start_tag_open_memo.shrink_to_fit();
+            self.start_tag_open_recover_memo.shrink_to_fit();
+            self.start_attribute_memo.shrink_to_fit();
         }
     }
 
