@@ -111,28 +111,6 @@ pub fn validate_element_prohibitions(
         }
     }
 
-    const SELECTED_ROLES: &[&str] = &[
-        "gridcell",
-        "option",
-        "row",
-        "tab",
-        "columnheader",
-        "rowheader",
-        "treeitem",
-    ];
-    if tag.has_attr("aria-selected") {
-        let ok = roles
-            .iter()
-            .any(|r| SELECTED_ROLES.iter().any(|&ro| ro.eq_ignore_ascii_case(r)));
-        if !ok && elem_name.eq_ignore_ascii_case("div") {
-            msgs.push(VNuMessage::error(
-                "Attribute “aria-selected” not allowed on element “div” at this point.",
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
     const RANGE_ROLES: &[&str] = &[
         "meter",
         "progressbar",

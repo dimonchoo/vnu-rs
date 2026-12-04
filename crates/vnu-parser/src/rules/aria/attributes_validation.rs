@@ -277,36 +277,6 @@ pub fn validate_attributes(tag: &ElementContext, elem_name: &str, msgs: &mut Vec
         }
     }
 
-    if tag.has_attr("aria-checked") {
-        const ALLOWED_ARIA_CHECKED_ROLES: &[&str] = &[
-            "checkbox",
-            "menuitemcheckbox",
-            "menuitemradio",
-            "option",
-            "radio",
-            "switch",
-            "treeitem",
-        ];
-        let role = tag.get_attr("role").unwrap_or("");
-        let is_allowed_role = role.split_whitespace().any(|r| {
-            ALLOWED_ARIA_CHECKED_ROLES
-                .iter()
-                .any(|&a| a.eq_ignore_ascii_case(r))
-        });
-        let is_native_checkable = elem_name.eq_ignore_ascii_case("input")
-            && (tag.has_attr_val("type", "checkbox") || tag.has_attr_val("type", "radio"));
-        if !is_allowed_role && !is_native_checkable {
-            msgs.push(VNuMessage::error(
-                format!(
-                    "Attribute “aria-checked” not allowed on element “{}” at this point.",
-                    elem_name
-                ),
-                tag.line,
-                tag.col,
-            ));
-        }
-    }
-
     const NO_ARIA_ELEMENTS: &[&str] = &["meta", "base", "head", "html"];
     for (attr_name, _) in tag.attrs.iter() {
         if attr_name.starts_with("aria-")
