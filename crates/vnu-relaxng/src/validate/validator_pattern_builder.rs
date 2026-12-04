@@ -10,9 +10,9 @@ use crate::pattern_builder::*;
 use crate::schema::Schema;
 
 /// `PatternMemo`. Java keeps one memo object per pattern; here the memo of pattern
-/// `p` is `memos[p]`, and the memoized derivatives are pattern ids.
-/// The maps are boxed: most memos never get one, and there is a memo per pattern.
-#[allow(clippy::box_collection)]
+/// `p` is `memos[p]`, and the memoized derivatives are pattern ids. The memos keyed
+/// by a name are in the builder's tables. The data derivative type is boxed: most
+/// memos never get one, and there is a memo per pattern.
 #[derive(Debug, Default)]
 pub(crate) struct PatternMemo {
     pub end_attributes: Option<PatternId>,
@@ -20,15 +20,18 @@ pub(crate) struct PatternMemo {
     pub end_tag_deriv: Option<PatternId>,
     pub mixed_text_deriv: Option<PatternId>,
     pub ignore_missing_attributes: Option<PatternId>,
-    pub start_tag_open_deriv: Option<Box<FxHashMap<Name, PatternId>>>,
-    pub start_tag_open_recover_deriv: Option<Box<FxHashMap<Name, PatternId>>>,
-    pub start_attribute_deriv: Option<Box<FxHashMap<Name, PatternId>>>,
     pub data_deriv_type: Option<Box<DataDerivType>>,
 }
 
 pub struct ValidatorPatternBuilder {
     pub pb: PatternBuilder,
     pub(crate) memos: Vec<PatternMemo>,
+    /// The memos keyed by a name (`startTagOpenDeriv`, `startTagOpenRecoverDeriv`,
+    /// `startAttributeDeriv`), one table each for all the patterns: a table per
+    /// pattern costs an allocation and a few rehashes for a name or two.
+    start_tag_open_memo: FxHashMap<(PatternId, Name), PatternId>,
+    start_tag_open_recover_memo: FxHashMap<(PatternId, Name), PatternId>,
+    start_attribute_memo: FxHashMap<(PatternId, Name), PatternId>,
     /// `choiceMap` of `NoteChoicesFunction` / `RemoveChoicesFunction`.
     choice_map: FxHashSet<PatternId>,
     pub(crate) datatypes: Vec<Box<dyn Datatype>>,
@@ -60,6 +63,9 @@ impl ValidatorPatternBuilder {
         Self {
             pb,
             memos: Vec::new(),
+            start_tag_open_memo: FxHashMap::default(),
+            start_tag_open_recover_memo: FxHashMap::default(),
+            start_attribute_memo: FxHashMap::default(),
             choice_map: FxHashSet::default(),
             datatypes,
             values,
@@ -82,6 +88,9 @@ impl ValidatorPatternBuilder {
                 .names
                 .truncate(self.base_namespaces, self.base_names);
             self.memos.clear();
+            self.start_tag_open_memo.clear();
+            self.start_tag_open_recover_memo.clear();
+            self.start_attribute_memo.clear();
             self.value_tables.clear();
         }
     }
@@ -257,55 +266,31 @@ impl ValidatorPatternBuilder {
 
     /// `PatternMemo.startTagOpenDeriv(Name)`.
     pub fn start_tag_open_deriv(&mut self, p: PatternId, name: Name) -> PatternId {
-        if let Some(&r) = self
-            .memo(p)
-            .start_tag_open_deriv
-            .as_ref()
-            .and_then(|m| m.get(&name))
-        {
+        if let Some(&r) = self.start_tag_open_memo.get(&(p, name)) {
             return r;
         }
         let r = self.start_tag_open_deriv_function(p, name);
-        self.memo(p)
-            .start_tag_open_deriv
-            .get_or_insert_with(Default::default)
-            .insert(name, r);
+        self.start_tag_open_memo.insert((p, name), r);
         r
     }
 
     /// `PatternMemo.startTagOpenRecoverDeriv(Name)`.
     pub fn start_tag_open_recover_deriv(&mut self, p: PatternId, name: Name) -> PatternId {
-        if let Some(&r) = self
-            .memo(p)
-            .start_tag_open_recover_deriv
-            .as_ref()
-            .and_then(|m| m.get(&name))
-        {
+        if let Some(&r) = self.start_tag_open_recover_memo.get(&(p, name)) {
             return r;
         }
         let r = self.start_tag_open_recover_deriv_function(p, name);
-        self.memo(p)
-            .start_tag_open_recover_deriv
-            .get_or_insert_with(Default::default)
-            .insert(name, r);
+        self.start_tag_open_recover_memo.insert((p, name), r);
         r
     }
 
     /// `PatternMemo.startAttributeDeriv(Name)`.
     pub fn start_attribute_deriv(&mut self, p: PatternId, name: Name) -> PatternId {
-        if let Some(&r) = self
-            .memo(p)
-            .start_attribute_deriv
-            .as_ref()
-            .and_then(|m| m.get(&name))
-        {
+        if let Some(&r) = self.start_attribute_memo.get(&(p, name)) {
             return r;
         }
         let r = self.start_attribute_deriv_function(p, name);
-        self.memo(p)
-            .start_attribute_deriv
-            .get_or_insert_with(Default::default)
-            .insert(name, r);
+        self.start_attribute_memo.insert((p, name), r);
         r
     }
 

@@ -104,6 +104,17 @@ impl ValidatorPatternBuilder {
     }
 
     fn start_memo_apply(&mut self, kind: StartKind, p: PatternId, name: Name) -> PatternId {
+        // A pattern without operands is derived again sooner than its memo is looked up.
+        if !matches!(
+            self.pb.pattern(p),
+            Pattern::Choice(..)
+                | Pattern::Group(..)
+                | Pattern::Interleave(..)
+                | Pattern::After(..)
+                | Pattern::OneOrMore(_)
+        ) {
+            return self.start_function(kind, p, name);
+        }
         match kind {
             StartKind::StartTagOpen => self.start_tag_open_deriv(p, name),
             StartKind::StartTagOpenRecover => self.start_tag_open_recover_deriv(p, name),
