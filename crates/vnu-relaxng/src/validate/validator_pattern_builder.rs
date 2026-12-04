@@ -21,6 +21,8 @@ pub(crate) struct PatternMemo {
     pub mixed_text_deriv: Option<PatternId>,
     pub ignore_missing_attributes: Option<PatternId>,
     pub data_deriv_type: Option<Box<DataDerivType>>,
+    /// See `may_start`.
+    pub name_filter: Option<[u64; 4]>,
 }
 
 pub struct ValidatorPatternBuilder {
@@ -266,6 +268,9 @@ impl ValidatorPatternBuilder {
 
     /// `PatternMemo.startTagOpenDeriv(Name)`.
     pub fn start_tag_open_deriv(&mut self, p: PatternId, name: Name) -> PatternId {
+        if !self.may_start(p, name) {
+            return NOT_ALLOWED;
+        }
         if let Some(&r) = self.start_tag_open_memo.get(&(p, name)) {
             return r;
         }
@@ -276,6 +281,9 @@ impl ValidatorPatternBuilder {
 
     /// `PatternMemo.startTagOpenRecoverDeriv(Name)`.
     pub fn start_tag_open_recover_deriv(&mut self, p: PatternId, name: Name) -> PatternId {
+        if !self.may_start(p, name) {
+            return NOT_ALLOWED;
+        }
         if let Some(&r) = self.start_tag_open_recover_memo.get(&(p, name)) {
             return r;
         }
@@ -286,6 +294,9 @@ impl ValidatorPatternBuilder {
 
     /// `PatternMemo.startAttributeDeriv(Name)`.
     pub fn start_attribute_deriv(&mut self, p: PatternId, name: Name) -> PatternId {
+        if !self.may_start(p, name) {
+            return NOT_ALLOWED;
+        }
         if let Some(&r) = self.start_attribute_memo.get(&(p, name)) {
             return r;
         }
