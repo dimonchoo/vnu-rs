@@ -65,13 +65,27 @@ impl CharClass {
     }
 }
 
+/// A character of a bracket expression. Non-ASCII characters and ASCII letters and
+/// digits have no special meaning there, and are much faster to parse than an escape.
+fn push_class_char(s: &mut String, c: char) {
+    if !c.is_ascii() || c.is_ascii_alphanumeric() {
+        s.push(c);
+    } else {
+        let _ = write!(s, "\\x{{{:x}}}", c as u32);
+    }
+}
+
 /// A bracket expression of the given character ranges, built once in `cache`: the
 /// name classes are large and many schema patterns use them.
 fn ranges_class(cache: &'static OnceLock<String>, tables: &[&[(char, char)]]) -> CharClass {
     CharClass::Raw(cache.get_or_init(|| {
         let mut s = String::from("[");
-        for (a, b) in tables.iter().flat_map(|t| t.iter()) {
-            let _ = write!(s, "\\x{{{:x}}}-\\x{{{:x}}}", *a as u32, *b as u32);
+        for &(a, b) in tables.iter().flat_map(|t| t.iter()) {
+            push_class_char(&mut s, a);
+            if a != b {
+                s.push('-');
+                push_class_char(&mut s, b);
+            }
         }
         s.push(']');
         s
