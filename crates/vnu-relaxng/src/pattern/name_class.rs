@@ -5,8 +5,8 @@
 //! Name classes are interned in a [`NameClasses`] table, so structural equality
 //! (Java's `equals`) is id equality.
 
+use crate::fx_hash::FxHashMap;
 use crate::name::{Name, NameTable, Namespace};
-use std::collections::HashMap;
 
 pub const SPECIFICITY_NONE: i32 = -1;
 pub const SPECIFICITY_ANY_NAME: i32 = 0;
@@ -45,7 +45,7 @@ pub trait NameClassVisitor {
 #[derive(Debug, Clone, Default)]
 pub struct NameClasses {
     classes: Vec<NameClass>,
-    interner: HashMap<NameClass, NameClassId>,
+    interner: FxHashMap<NameClass, NameClassId>,
 }
 
 impl NameClasses {

@@ -12,6 +12,7 @@ mod regex;
 use super::datatype::{Datatype, DatatypeException, normalize_whitespace};
 use naming_tables::{NAME_ONLY, NAME_START};
 use std::cmp::Ordering;
+use std::sync::OnceLock;
 
 fn in_table(table: &[(char, char)], c: char) -> bool {
     table.iter().any(|&(a, b)| a <= c && c <= b)
@@ -362,8 +363,36 @@ enum Bound {
     MaxExclusive,
 }
 
+/// A `pattern` facet. The regex is compiled on first use: compiling every pattern of
+/// the schema took most of the time to set up a validator, and a document uses few.
+struct PatternFacet {
+    source: String,
+    /// The translation is compact: the input goes through `regex::compact_input`.
+    compact: bool,
+    regex: OnceLock<Option<::regex::Regex>>,
+}
+
+impl PatternFacet {
+    /// `None` when the regex does not compile.
+    fn regex(&self) -> Option<&::regex::Regex> {
+        self.regex
+            .get_or_init(|| ::regex::Regex::new(&self.source).ok())
+            .as_ref()
+    }
+
+    /// `None` when the regex does not compile.
+    fn is_match(&self, s: &str) -> Option<bool> {
+        let re = self.regex()?;
+        Some(if self.compact {
+            re.is_match(&regex::compact_input(s))
+        } else {
+            re.is_match(s)
+        })
+    }
+}
+
 enum Facet {
-    Pattern(::regex::Regex),
+    Pattern(PatternFacet),
     Bound(Bound, Value),
     Length(usize),
     MinLength(usize),
@@ -375,6 +404,8 @@ enum Facet {
 pub(crate) struct XsdDatatype {
     base: Base,
     facets: Vec<Facet>,
+    /// How many of `facets` come with the type itself rather than from the params.
+    type_facets: usize,
 }
 
 impl XsdDatatype {
@@ -384,6 +415,7 @@ impl XsdDatatype {
         let mut dt = XsdDatatype {
             base,
             facets: Vec::new(),
+            type_facets: 0,
         };
         let bound = |kind, literal: &str| {
             let value = base.value(&base.normalize(literal))?;
@@ -398,10 +430,18 @@ impl XsdDatatype {
         if base == Base::Nmtokens {
             dt.facets.push(Facet::MinLength(1));
         }
+        dt.type_facets = dt.facets.len();
         for (param, literal) in params {
             let number = || literal.trim().parse::<usize>().ok();
             let facet = match param.as_str() {
-                "pattern" => Facet::Pattern(regex::translate(literal)?),
+                "pattern" => {
+                    let (source, compact) = regex::translate(literal)?;
+                    Facet::Pattern(PatternFacet {
+                        source,
+                        compact,
+                        regex: OnceLock::new(),
+                    })
+                }
                 "minInclusive" => bound(Bound::MinInclusive, literal)?,
                 "maxInclusive" => bound(Bound::MaxInclusive, literal)?,
                 "minExclusive" => bound(Bound::MinExclusive, literal)?,
@@ -418,14 +458,29 @@ impl XsdDatatype {
         Some(dt)
     }
 
+    /// The facets in force: a pattern that does not compile drops the params, as
+    /// `BuiltinDatatypeLibraryFactory` does with a facet it cannot build.
+    fn facets(&self) -> &[Facet] {
+        let compiles = self.facets.iter().all(|f| match f {
+            Facet::Pattern(p) => p.regex().is_some(),
+            _ => true,
+        });
+        if compiles {
+            &self.facets
+        } else {
+            &self.facets[..self.type_facets]
+        }
+    }
+
     fn value(&self, s: &str) -> Option<Value> {
         let s = self.base.normalize(s);
-        let lexical = self.facets.iter().all(|f| match f {
-            Facet::Pattern(re) => re.is_match(&s),
+        let facets = self.facets();
+        let lexical = facets.iter().all(|f| match f {
+            Facet::Pattern(p) => p.is_match(&s) == Some(true),
             _ => true,
         });
         let value = self.base.value(&s).filter(|_| lexical)?;
-        let allowed = self.facets.iter().all(|f| match (f, &value) {
+        let allowed = facets.iter().all(|f| match (f, &value) {
             (Facet::Bound(kind, limit), _) => {
                 let ord = limit.partial_cmp(&value);
                 match kind {

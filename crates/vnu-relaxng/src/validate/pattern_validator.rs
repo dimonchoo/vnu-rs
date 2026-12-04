@@ -4,13 +4,14 @@
 use crate::data_deriv::DatatypeErrors;
 use crate::datatype::DatatypeLibraryFactory;
 use crate::derivs::After;
+use crate::fx_hash::FxHashMap;
 use crate::name::Name;
 use crate::name_class::{NameClassId, NameClassVisitor, NameClasses};
 use crate::pattern::*;
 use crate::pattern_builder::*;
 use crate::schema::Schema;
 use crate::validator_pattern_builder::ValidatorPatternBuilder;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 
 /// The exceptions `PatternValidator` reports. `current` is the element the error is
 /// about and `parent` its parent (`peek()`), as in `AbstractValidationException`.
@@ -98,7 +99,7 @@ const MAX_NEW_NAMES: usize = 1 << 16;
 pub struct PatternValidator {
     builder: ValidatorPatternBuilder,
     start: PatternId,
-    recover_pattern_table: HashMap<Name, PatternId>,
+    recover_pattern_table: FxHashMap<Name, PatternId>,
     memo: PatternId,
     had_error: bool,
     collecting_characters: bool,
@@ -126,7 +127,7 @@ impl PatternValidator {
         let mut v = Self {
             builder,
             start: schema.start,
-            recover_pattern_table: HashMap::new(),
+            recover_pattern_table: FxHashMap::default(),
             memo: schema.start,
             had_error: false,
             collecting_characters: false,

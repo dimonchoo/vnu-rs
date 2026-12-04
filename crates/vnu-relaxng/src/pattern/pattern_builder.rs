@@ -2,10 +2,10 @@
 //! normalizing constructors shared by the schema builder and the validator.
 
 use crate::datatype::{DatatypeId, DatatypeRef, ValueId};
+use crate::fx_hash::FxHashMap;
 use crate::name::NameTable;
 use crate::name_class::NameClasses;
 use crate::pattern::*;
-use std::collections::HashMap;
 
 pub const EMPTY: PatternId = PatternId(0);
 pub const NOT_ALLOWED: PatternId = PatternId(1);
@@ -18,26 +18,26 @@ pub struct PatternBuilder {
     pub(crate) nodes: Vec<PatternNode>,
     /// `PatternInterner` for the patterns this builder makes (choice, group,
     /// interleave, oneOrMore, after).
-    interner: HashMap<Pattern, PatternId>,
+    interner: FxHashMap<Pattern, PatternId>,
     pub names: NameTable,
     pub name_classes: NameClasses,
     pub(crate) datatypes: Vec<DatatypeRef>,
-    datatype_ids: HashMap<DatatypeRef, DatatypeId>,
+    datatype_ids: FxHashMap<DatatypeRef, DatatypeId>,
     pub(crate) values: Vec<(DatatypeId, String)>,
-    value_ids: HashMap<(DatatypeId, String), ValueId>,
+    value_ids: FxHashMap<(DatatypeId, String), ValueId>,
 }
 
 impl Default for PatternBuilder {
     fn default() -> Self {
         let mut b = Self {
             nodes: Vec::new(),
-            interner: HashMap::new(),
+            interner: FxHashMap::default(),
             names: NameTable::default(),
             name_classes: NameClasses::default(),
             datatypes: Vec::new(),
-            datatype_ids: HashMap::new(),
+            datatype_ids: FxHashMap::default(),
             values: Vec::new(),
-            value_ids: HashMap::new(),
+            value_ids: FxHashMap::default(),
         };
         for p in [
             Pattern::Empty,
@@ -85,9 +85,30 @@ impl PatternBuilder {
 
     /// `Pattern.containsChoice(p)`.
     pub fn contains_choice(&self, this: PatternId, p: PatternId) -> bool {
-        match self.pattern(this) {
+        let node = self.node(this);
+        let (w, b) = filter_bit(p.0);
+        if node.choice_members[w] & b == 0 {
+            return false;
+        }
+        match node.pattern {
             Pattern::Choice(p1, p2) => self.contains_choice(p1, p) || self.contains_choice(p2, p),
             _ => this == p,
+        }
+    }
+
+    /// The `choice_members` of `pattern` at `id`. A member that is not loaded yet
+    /// counts as having every bit.
+    pub(crate) fn choice_members(&self, id: PatternId, pattern: Pattern) -> [u64; 4] {
+        match pattern {
+            Pattern::Choice(p1, p2) => {
+                let members = |p: PatternId| {
+                    self.nodes
+                        .get(p.0 as usize)
+                        .map_or([u64::MAX; 4], |n| n.choice_members)
+                };
+                filter_union(members(p1), members(p2))
+            }
+            _ => filter_of(id.0),
         }
     }
 
@@ -102,10 +123,12 @@ impl PatternBuilder {
     pub(crate) fn alloc(&mut self, pattern: Pattern) -> PatternId {
         let (nullable, content_type) = self.properties(pattern);
         let id = PatternId(self.nodes.len() as u32);
+        let choice_members = self.choice_members(id, pattern);
         self.nodes.push(PatternNode {
             pattern,
             nullable,
             content_type,
+            choice_members,
         });
         id
     }
@@ -168,7 +191,10 @@ impl PatternBuilder {
 
     /// Mutates an element pattern when the schema is expanded (`ElementPattern.expand`).
     pub(crate) fn set_pattern(&mut self, id: PatternId, pattern: Pattern) {
-        self.nodes[id.0 as usize].pattern = pattern;
+        let choice_members = self.choice_members(id, pattern);
+        let node = &mut self.nodes[id.0 as usize];
+        node.pattern = pattern;
+        node.choice_members = choice_members;
     }
 
     pub fn datatype(&mut self, dt: DatatypeRef) -> DatatypeId {
@@ -277,4 +303,23 @@ impl PatternBuilder {
             Pattern::After(..) | Pattern::Ref(_) => {}
         }
     }
+}
+
+/// The word and bit of `id` in a 256-bit Bloom filter of ids.
+#[inline]
+pub(crate) fn filter_bit(id: u32) -> (usize, u64) {
+    let h = id.wrapping_mul(0x9E37_79B9) >> 24;
+    ((h >> 6) as usize, 1 << (h & 63))
+}
+
+/// The Bloom filter of the single `id`.
+pub(crate) fn filter_of(id: u32) -> [u64; 4] {
+    let (w, b) = filter_bit(id);
+    let mut f = [0; 4];
+    f[w] = b;
+    f
+}
+
+pub(crate) fn filter_union(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
+    [a[0] | b[0], a[1] | b[1], a[2] | b[2], a[3] | b[3]]
 }

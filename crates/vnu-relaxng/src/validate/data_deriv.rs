@@ -3,10 +3,10 @@
 //! `InconsistentDataDerivType`; `DataDerivTypeFunction`; `DataDerivFunction`.
 
 use crate::datatype::{DatatypeException, DatatypeId};
+use crate::fx_hash::FxHashMap;
 use crate::pattern::*;
 use crate::pattern_builder::*;
 use crate::validator_pattern_builder::ValidatorPatternBuilder;
-use std::collections::HashMap;
 
 /// Datatype errors collected while deriving (`PatternValidator.datatypeErrors`),
 /// keyed by message like the Java map.
@@ -31,7 +31,7 @@ pub(crate) struct DataDerivType {
     /// Blank: for non-blank strings. Data: for invalid strings.
     second: Option<PatternId>,
     /// Value: by value.
-    value_table: Option<HashMap<String, PatternId>>,
+    value_table: Option<FxHashMap<String, PatternId>>,
 }
 
 impl DataDerivType {
@@ -218,7 +218,7 @@ impl ValidatorPatternBuilder {
                     }
                     self.ddt(p)
                         .value_table
-                        .get_or_insert_with(HashMap::new)
+                        .get_or_insert_with(FxHashMap::default)
                         .insert(value, r);
                     r
                 }

@@ -9,6 +9,7 @@
 //! as each subclass's `apply(PatternMemo)` does.
 
 use crate::name::Name;
+use crate::name_class::{NameClass, NameClassId};
 use crate::pattern::*;
 use crate::pattern_builder::*;
 use crate::validator_pattern_builder::ValidatorPatternBuilder;
@@ -103,7 +104,57 @@ impl ValidatorPatternBuilder {
         self.start_function(StartKind::StartAttribute, p, name)
     }
 
+    /// False when no element or attribute of `p` that a start derivative reaches can
+    /// be named `name`: the derivative is then `notAllowed`, and computing it would
+    /// make no pattern. Checked with a Bloom filter of their names.
+    pub(crate) fn may_start(&mut self, p: PatternId, name: Name) -> bool {
+        let (w, b) = filter_bit(name.0);
+        self.name_filter(p)[w] & b != 0
+    }
+
+    fn name_filter(&mut self, p: PatternId) -> [u64; 4] {
+        if let Some(f) = self.memo(p).name_filter {
+            return f;
+        }
+        let f = match self.pb.pattern(p) {
+            Pattern::Choice(p1, p2)
+            | Pattern::Group(p1, p2)
+            | Pattern::Interleave(p1, p2)
+            | Pattern::After(p1, p2) => {
+                let f1 = self.name_filter(p1);
+                filter_union(f1, self.name_filter(p2))
+            }
+            Pattern::OneOrMore(p1) => self.name_filter(p1),
+            Pattern::Element(nc, _) | Pattern::Attribute(nc, _) => self.name_class_filter(nc),
+            _ => [0; 4],
+        };
+        self.memo(p).name_filter = Some(f);
+        f
+    }
+
+    fn name_class_filter(&self, nc: NameClassId) -> [u64; 4] {
+        match self.pb.name_classes.get(nc) {
+            NameClass::Simple(n) => filter_of(n.0),
+            NameClass::Choice(nc1, nc2) => {
+                filter_union(self.name_class_filter(nc1), self.name_class_filter(nc2))
+            }
+            NameClass::Null => [0; 4],
+            _ => [u64::MAX; 4],
+        }
+    }
+
     fn start_memo_apply(&mut self, kind: StartKind, p: PatternId, name: Name) -> PatternId {
+        // A pattern without operands is derived again sooner than its memo is looked up.
+        if !matches!(
+            self.pb.pattern(p),
+            Pattern::Choice(..)
+                | Pattern::Group(..)
+                | Pattern::Interleave(..)
+                | Pattern::After(..)
+                | Pattern::OneOrMore(_)
+        ) {
+            return self.start_function(kind, p, name);
+        }
         match kind {
             StartKind::StartTagOpen => self.start_tag_open_deriv(p, name),
             StartKind::StartTagOpenRecover => self.start_tag_open_recover_deriv(p, name),

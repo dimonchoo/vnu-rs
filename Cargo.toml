@@ -22,7 +22,10 @@ memchr = "2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
-reqwest = { version = "0.12", features = ["json", "blocking"] }
+# No default features: they add native-tls and the system proxy lookup, which the
+# workspace build would also link into the `vnu` binary (Security and
+# SystemConfiguration frameworks, ~1.7 ms more per process start).
+reqwest = { version = "0.12", default-features = false, features = ["json", "blocking", "rustls-tls"] }
 regex = "1.11"
 html5ever = "0.29"
 tendril = "0.4"

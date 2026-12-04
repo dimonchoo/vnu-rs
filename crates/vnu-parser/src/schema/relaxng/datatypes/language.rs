@@ -6,101 +6,44 @@
 //! varies between Java runs; here it is the registry order.
 
 use super::{Html5Datatype, bad, bad_literal, warning};
-use std::collections::{BTreeSet, HashMap};
-use std::sync::LazyLock;
 use vnu_relaxng::DatatypeException;
 
 const NAME: &str = "language tag";
 
-#[derive(Default)]
-struct LanguageData {
-    languages: BTreeSet<&'static str>,
-    extlangs: BTreeSet<&'static str>,
-    scripts: BTreeSet<&'static str>,
-    regions: BTreeSet<&'static str>,
-    variants: BTreeSet<&'static str>,
-    grandfathered: BTreeSet<&'static str>,
-    redundant: BTreeSet<&'static str>,
-    deprecated_lang: BTreeSet<&'static str>,
-    deprecated: BTreeSet<&'static str>,
-    suppressed_script_by_language: HashMap<&'static str, &'static str>,
-    prefix_by_extlang: HashMap<&'static str, &'static str>,
-    preferred_value: HashMap<&'static str, &'static str>,
-    prefixes_by_variant: HashMap<&'static str, Vec<Vec<&'static str>>>,
+/// A table sorted by key, searched by binary search.
+struct Sorted<T: 'static>(&'static [T]);
+
+impl Sorted<&'static str> {
+    fn contains(&self, key: &str) -> bool {
+        self.0.binary_search(&key).is_ok()
+    }
 }
 
-static DATA: LazyLock<LanguageData> = LazyLock::new(|| {
-    let registry: &'static str = include_str!(concat!(env!("OUT_DIR"), "/subtag-registry"));
-    let mut data = LanguageData::default();
-    let mut lines = registry.lines().peekable();
-    // `consumeRecord`.
-    while lines.peek().is_some() {
-        let (mut kind, mut subtag, mut suppress) = ("", None, None);
-        let mut prefixes: Vec<Vec<&str>> = Vec::new();
-        let mut deprecated = false;
-        for line in lines.by_ref() {
-            if line == "%%" {
-                break;
-            }
-            let field = |prefix: &str| line.strip_prefix(prefix).map(str::trim);
-            if let Some(v) = field("type: ") {
-                kind = v;
-            } else if let Some(v) = field("subtag: ").or_else(|| field("tag: ")) {
-                subtag = Some(v);
-            } else if let Some(v) = field("suppress-script: ") {
-                suppress = Some(v);
-            } else if let Some(v) = field("prefix: ") {
-                prefixes.push(v.split('-').collect());
-            } else if line.starts_with("deprecated: ") {
-                deprecated = true;
-            } else if let Some(v) = field("preferred-value: ") {
-                if let Some(subtag) = subtag {
-                    data.preferred_value.insert(subtag, v);
-                }
-            }
-        }
-        let Some(subtag) = subtag else { continue };
-        if deprecated {
-            if kind == "language" {
-                data.deprecated_lang.insert(subtag);
-            } else {
-                data.deprecated.insert(subtag);
-            }
-        }
-        match kind {
-            "language" => {
-                data.languages.insert(subtag);
-                if let Some(script) = suppress {
-                    data.suppressed_script_by_language.insert(subtag, script);
-                }
-            }
-            "extlang" => {
-                data.extlangs.insert(subtag);
-                if let Some(prefix) = prefixes.last().map(|p| p[0]) {
-                    data.prefix_by_extlang.insert(subtag, prefix);
-                }
-            }
-            "region" => {
-                data.regions.insert(subtag);
-            }
-            "script" => {
-                data.scripts.insert(subtag);
-            }
-            "variant" => {
-                data.variants.insert(subtag);
-                data.prefixes_by_variant.insert(subtag, prefixes);
-            }
-            "grandfathered" => {
-                data.grandfathered.insert(subtag);
-            }
-            "redundant" => {
-                data.redundant.insert(subtag);
-            }
-            _ => {}
-        }
+impl<V> Sorted<(&'static str, V)> {
+    fn get(&self, key: &str) -> Option<&V> {
+        let i = self.0.binary_search_by(|(k, _)| (*k).cmp(key)).ok()?;
+        Some(&self.0[i].1)
     }
-    data
-});
+}
+
+/// Read from the registry by `build.rs`.
+struct LanguageData {
+    languages: Sorted<&'static str>,
+    extlangs: Sorted<&'static str>,
+    scripts: Sorted<&'static str>,
+    regions: Sorted<&'static str>,
+    variants: Sorted<&'static str>,
+    grandfathered: Sorted<&'static str>,
+    redundant: Sorted<&'static str>,
+    deprecated_lang: Sorted<&'static str>,
+    deprecated: Sorted<&'static str>,
+    suppressed_script_by_language: Sorted<(&'static str, &'static str)>,
+    prefix_by_extlang: Sorted<(&'static str, &'static str)>,
+    preferred_value: Sorted<(&'static str, &'static str)>,
+    prefixes_by_variant: Sorted<(&'static str, &'static [&'static [&'static str]])>,
+}
+
+static DATA: LanguageData = include!(concat!(env!("OUT_DIR"), "/language-data.rs"));
 
 fn is_lower_alpha(s: &str) -> bool {
     s.bytes().all(|b| b.is_ascii_lowercase())
@@ -137,7 +80,7 @@ impl Html5Datatype for Language {
         if original.is_empty() {
             return Err(bad(NAME, "The empty string is not a valid language tag."));
         }
-        let d = &*DATA;
+        let d = &DATA;
         let literal = original.to_ascii_lowercase();
         if d.grandfathered.contains(literal.as_str()) {
             if d.deprecated.contains(literal.as_str()) {
@@ -363,8 +306,8 @@ fn check_for_valid_prefix(
     };
     let before = &subtags[..i];
     let mut recommended = Vec::new();
-    for prefix in prefixes {
-        for component in prefix {
+    for prefix in prefixes.iter() {
+        for component in prefix.iter() {
             if !before.contains(component) {
                 recommended.push(*component);
             }

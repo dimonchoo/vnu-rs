@@ -220,6 +220,7 @@ impl Schema {
                 pattern,
                 nullable,
                 content_type,
+                choice_members: [0; 4],
             });
         }
         pb.load_nodes(nodes);
@@ -232,8 +233,9 @@ impl PatternBuilder {
     /// Appends deserialized nodes; the patterns Java keeps in the builder's
     /// `PatternInterner` are interned again.
     fn load_nodes(&mut self, nodes: Vec<PatternNode>) {
-        for node in nodes {
+        for mut node in nodes {
             let id = PatternId(self.nodes.len() as u32);
+            node.choice_members = self.choice_members(id, node.pattern);
             self.nodes.push(node);
             if matches!(
                 node.pattern,
