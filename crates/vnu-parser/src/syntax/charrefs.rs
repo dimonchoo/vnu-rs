@@ -14,15 +14,31 @@ pub fn is_private_use(c: char) -> bool {
 /// lead bytes of U+E000..U+FFFF and U+C0000..U+10FFFF can start one, so other
 /// bytes are skipped without decoding.
 pub fn find_private_use(s: &str) -> Option<usize> {
-    s.bytes()
+    positions_where(s.as_bytes(), |b| matches!(b, 0xEE | 0xEF | 0xF3 | 0xF4)).find(|&i| {
+        s.get(i..)
+            .and_then(|rest| rest.chars().next())
+            .is_some_and(is_private_use)
+    })
+}
+
+/// Offsets of the bytes of `bytes` that `hit` accepts, in order. Chunks without
+/// one are skipped by a branch-free test the compiler vectorizes.
+pub(crate) fn positions_where<'a>(
+    bytes: &'a [u8],
+    hit: impl Fn(u8) -> bool + Copy + 'a,
+) -> impl Iterator<Item = usize> + 'a {
+    const CHUNK: usize = 32;
+    bytes
+        .chunks(CHUNK)
         .enumerate()
-        .filter(|&(_, b)| matches!(b, 0xEE | 0xEF | 0xF3 | 0xF4))
-        .find(|&(i, _)| {
-            s.get(i..)
-                .and_then(|rest| rest.chars().next())
-                .is_some_and(is_private_use)
+        .filter(move |(_, chunk)| chunk.iter().fold(false, |any, &b| any | hit(b)))
+        .flat_map(move |(k, chunk)| {
+            chunk
+                .iter()
+                .enumerate()
+                .filter(move |&(_, &b)| hit(b))
+                .map(move |(j, _)| k * CHUNK + j)
         })
-        .map(|(i, _)| i)
 }
 
 /// Where a character reference is read: Java's tokenizer treats a named reference

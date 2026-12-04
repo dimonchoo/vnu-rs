@@ -126,9 +126,16 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
 
         // Nothing else starts a construct: skip to the next byte that can.
         i += 1;
-        while i < len && !matches!(bytes[i], 0 | b'&' | b'<' | 0xF0..=0xFF) {
-            i += 1;
-        }
+        let stop = memchr::memchr3(0, b'&', b'<', &bytes[i..]).map_or(len, |k| i + k);
+        let skipped = &bytes[i..stop];
+        i = if skipped.is_ascii() {
+            stop
+        } else {
+            skipped
+                .iter()
+                .position(|&b| b >= 0xF0)
+                .map_or(stop, |k| i + k)
+        };
     }
 
     stamp(msgs, &mut stamped, line_index, start);
@@ -171,15 +178,13 @@ pub fn has_checked_char(src: &str) -> bool {
 /// U+F000..U+FFFF can start a reported character, so other bytes are skipped
 /// without decoding.
 fn checked_chars(src: &str) -> impl Iterator<Item = (usize, VNuMessage)> + '_ {
-    src.bytes()
-        .enumerate()
-        .filter(|&(_, b)| {
-            (b < 0x20 && !matches!(b, 0 | b'\t' | b'\n' | b'\r')) || matches!(b, 0x7f | 0xC2 | 0xEF)
-        })
-        .filter_map(move |(offset, _)| {
-            let c = src.get(offset..)?.chars().next()?;
-            check_char(c).map(|m| (offset, m))
-        })
+    charrefs::positions_where(src.as_bytes(), |b| {
+        (b < 0x20 && !matches!(b, 0 | b'\t' | b'\n' | b'\r')) | matches!(b, 0x7f | 0xC2 | 0xEF)
+    })
+    .filter_map(move |offset| {
+        let c = src.get(offset..)?.chars().next()?;
+        check_char(c).map(|m| (offset, m))
+    })
 }
 
 /// Merges `incoming`, in document order, into `msgs[from..]`, also in document
