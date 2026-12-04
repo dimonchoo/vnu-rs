@@ -22,10 +22,11 @@ pub fn handle_declaration(
     expression: &mut CssExpression,
 ) -> Result<(), InvalidParam> {
     // `CssCustomProperty` accepts any value; it is registered early in the
-    // style sheet, so the `var()`s after it resolve.
+    // style sheet, so the `var()`s after it resolve. It takes the
+    // expression: nothing reads it after a valid declaration.
     if property.starts_with("--") {
         ac.custom_properties
-            .insert(property.to_string(), expression.clone());
+            .insert(property.to_string(), std::mem::take(expression));
         return Ok(());
     }
     if expression
