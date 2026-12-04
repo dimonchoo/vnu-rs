@@ -234,6 +234,7 @@ pub fn ensure_in_body_for_tag(
             col,
             byte_offset: 0,
             content_offset: None,
+            ns: None,
         };
         ctx.open_elements.push(body_elem);
     }

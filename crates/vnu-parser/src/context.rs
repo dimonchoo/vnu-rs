@@ -1,5 +1,7 @@
 use std::rc::Rc;
 
+use crate::treebuilder::Ns;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SourceLocation {
     pub line: usize,
@@ -107,6 +109,9 @@ pub struct ElementContext {
     /// Byte offset in the source just past the start tag's `>`, when the tag was
     /// located there (implied elements have none).
     pub content_offset: Option<usize>,
+    /// The namespace the HTML tree builder put the element in; `None` where no
+    /// tree builder ran (XHTML and SVG documents).
+    pub ns: Option<Ns>,
 }
 
 impl ElementContext {
@@ -192,9 +197,10 @@ impl<'a> ValidationContext<'a> {
     /// the push) is outside. Its end tag counts as inside, unlike Java, but no
     /// check acts on the end of a `template`.
     pub fn in_template_contents(&self) -> bool {
-        self.open_elements
-            .iter()
-            .any(|e| e.name.eq_ignore_ascii_case("template"))
+        // Java counts an HTML `template` only, not an SVG or MathML one.
+        self.open_elements.iter().any(|e| {
+            e.name.eq_ignore_ascii_case("template") && e.ns.map_or(true, |ns| ns == Ns::Html)
+        })
     }
 
     pub fn is_descendant_of(&self, tag_name: &str) -> bool {

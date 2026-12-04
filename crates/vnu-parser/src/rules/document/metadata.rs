@@ -1,5 +1,6 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::rules::aria::implicit_role::is_html_element;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -41,13 +42,15 @@ impl Rule for MetadataRule {
                 ));
             } else {
                 self.base_seen = true;
-                if self.link_or_script_seen {
-                    msgs.push(VNuMessage::error(
-                        "The “base” element must come before any “link” or “script” elements in the document.",
-                        tag.line,
-                        tag.col,
-                    ));
-                }
+            }
+
+            // Java `Assertions`: an HTML `base` with `href` after an HTML `link` or `script`.
+            if self.link_or_script_seen && tag.has_attr("href") && is_html_element(ctx, tag) {
+                msgs.push(VNuMessage::error(
+                    "The “base” element must come before any “link” or “script” elements in the document.",
+                    tag.line,
+                    tag.col,
+                ));
             }
 
             if !tag.has_attr("href") && !tag.has_attr("target") {
@@ -63,7 +66,7 @@ impl Rule for MetadataRule {
                 tag.line,
                 tag.col,
             ));
-        } else if name_lower == "link" || name_lower == "script" {
+        } else if (name_lower == "link" || name_lower == "script") && is_html_element(ctx, tag) {
             self.link_or_script_seen = true;
         }
 

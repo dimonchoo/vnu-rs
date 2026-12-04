@@ -4,6 +4,7 @@ pub mod values;
 use super::types::VALID_INPUT_TYPES;
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::rules::aria::implicit_role::is_html_element;
 use allowed::*;
 use values::{validate_autocomplete, validate_input_values};
 use vnu_core::VNuMessage;
@@ -29,6 +30,23 @@ impl Rule for InputRule {
     }
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
+        // Java `formElementReferences`: the `form` attribute of these HTML
+        // elements, except an `input` whose type is `hidden`.
+        let hidden = tag
+            .get_attr("type")
+            .is_some_and(|t| t.eq_ignore_ascii_case("hidden"));
+        let form_associated = match tag.name.as_str() {
+            "input" => !hidden,
+            "button" | "fieldset" | "object" | "output" | "select" | "textarea" => true,
+            _ => false,
+        };
+        if let Some(form_id) = tag
+            .get_attr("form")
+            .filter(|_| form_associated && is_html_element(ctx, tag))
+        {
+            self.pending_forms
+                .push((form_id.to_string(), tag.line, tag.col));
+        }
         if !tag.name.eq_ignore_ascii_case("input") {
             return Vec::new();
         }
@@ -93,6 +111,11 @@ impl Rule for InputRule {
         }
 
         // 2. Attribute-level restrictions
+        // Java `inputTypeVal`: the lowercased `type` value, not trimmed nor
+        // checked, else "text" (`type` is pulled up before the other attributes).
+        let type_val = tag
+            .get_attr("type")
+            .map_or_else(|| "text".to_string(), str::to_lowercase);
         for (attr, _) in tag.attrs.iter() {
             let attr_lower = attr.to_ascii_lowercase();
 
@@ -133,7 +156,7 @@ impl Rule for InputRule {
 
             // Schematron INPUT_ATTRIBUTES
             if let Some(allowed) = get_input_attribute_allowed(&attr_lower) {
-                if !allowed.contains(&effective_type) {
+                if !allowed.contains(&type_val.as_str()) {
                     msgs.push(VNuMessage::error(
                         format!(
                             "Attribute “{}” is only allowed when the input type is {}.",
@@ -202,29 +225,26 @@ impl Rule for InputRule {
                     .push((list_id.to_string(), tag.line, tag.col));
             }
         }
-        if let Some(form_id) = tag.get_attr("form") {
-            self.pending_forms
-                .push((form_id.to_string(), tag.line, tag.col));
-        }
 
         msgs
     }
 
     fn on_finish(&mut self, ctx: &ValidationContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
-        for (list_id, line, col) in &self.pending_lists {
-            if ctx.assertion_ids.get(list_id).map(|s| s.as_str()) != Some("datalist") {
+        // Java checks the form references before the list references.
+        for (form_id, line, col) in &self.pending_forms {
+            if ctx.assertion_ids.get(form_id).map(|s| s.as_str()) != Some("form") {
                 msgs.push(VNuMessage::error(
-                    "The “list” attribute of the “input” element must refer to a “datalist” element.".to_string(),
+                    "The “form” attribute must refer to a form element.".to_string(),
                     *line,
                     *col,
                 ));
             }
         }
-        for (form_id, line, col) in &self.pending_forms {
-            if ctx.assertion_ids.get(form_id).map(|s| s.as_str()) != Some("form") {
+        for (list_id, line, col) in &self.pending_lists {
+            if ctx.assertion_ids.get(list_id).map(|s| s.as_str()) != Some("datalist") {
                 msgs.push(VNuMessage::error(
-                    "The “form” attribute must refer to a form element.".to_string(),
+                    "The “list” attribute of the “input” element must refer to a “datalist” element.".to_string(),
                     *line,
                     *col,
                 ));

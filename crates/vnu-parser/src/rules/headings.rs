@@ -6,7 +6,12 @@ use vnu_core::VNuMessage;
 pub struct HeadingsRule {
     /// Java `sectioningElementPtrs`: (tag_name, has_heading, start tag line, column).
     section_stack: Vec<(String, bool, usize, usize)>,
-    current_heading: Option<HeadingCapture>,
+    /// The open headings, outermost first.
+    open_headings: Vec<HeadingCapture>,
+    /// Java `currentHeadingPtr` still points at an open heading: the last one
+    /// started, which is `open_headings.last()`. Text and images count for that
+    /// heading only; once it ends, nothing counts until the next heading starts.
+    current_heading_open: bool,
     has_level_1: bool,
     /// Java reports the missing level 1 at the first heading.
     first_heading: Option<(usize, usize)>,
@@ -23,6 +28,20 @@ pub struct HeadingsRule {
 
 const H1_WARNING: &str = "Consider using the “h1” element as a top-level heading only — or else use the “headingoffset” attribute (otherwise, all “h1” elements are treated as top-level headings by many screen readers and other tools).";
 
+impl HeadingsRule {
+    /// Java `stack[currentHeadingPtr].setTextNodeFound()` / `setImgFound()`,
+    /// done inside a heading only.
+    fn mark_current_heading(&mut self) {
+        if let Some(capture) = self
+            .open_headings
+            .last_mut()
+            .filter(|_| self.current_heading_open)
+        {
+            capture.has_content = true;
+        }
+    }
+}
+
 struct HeadingCapture {
     line: usize,
     col: usize,
@@ -36,7 +55,8 @@ impl Rule for HeadingsRule {
 
     fn reset(&mut self) {
         self.section_stack.clear();
-        self.current_heading = None;
+        self.open_headings.clear();
+        self.current_heading_open = false;
         self.has_level_1 = false;
         self.first_heading = None;
         self.last_heading = None;
@@ -55,7 +75,7 @@ impl Rule for HeadingsRule {
             || n.eq_ignore_ascii_case("section")
             || n.eq_ignore_ascii_case("aside")
             || n.eq_ignore_ascii_case("nav")
-            || (self.current_heading.is_some() && n.eq_ignore_ascii_case("img"))
+            || (!self.open_headings.is_empty() && n.eq_ignore_ascii_case("img"))
             || tag.has_attr("headingoffset")
     }
 
@@ -123,17 +143,19 @@ impl Rule for HeadingsRule {
                 *has_heading = true;
             }
             if !in_template {
-                self.current_heading = Some(HeadingCapture {
+                self.open_headings.push(HeadingCapture {
                     line: tag.line,
                     col: tag.col,
                     has_content: false,
                 });
+                self.current_heading_open = true;
             }
-        } else if let Some(capture) = self.current_heading.as_mut().filter(|_| !in_template) {
+        } else if !in_template
+            && name_lower == "img"
+            && tag.get_attr("alt").is_some_and(|alt| !alt.is_empty())
+        {
             // Only an `img` with a non-empty `alt` gives a heading content.
-            if name_lower == "img" && tag.get_attr("alt").is_some_and(|alt| !alt.is_empty()) {
-                capture.has_content = true;
-            }
+            self.mark_current_heading();
         }
 
         msgs
@@ -153,7 +175,8 @@ impl Rule for HeadingsRule {
         }
 
         if matches!(name_lower.as_str(), "h1" | "h2" | "h3" | "h4" | "h5" | "h6") {
-            if let Some(capture) = self.current_heading.take() {
+            self.current_heading_open = false;
+            if let Some(capture) = self.open_headings.pop() {
                 if !capture.has_content {
                     msgs.push(VNuMessage::warning(
                         "Empty heading.",
@@ -188,7 +211,7 @@ impl Rule for HeadingsRule {
     }
 
     fn interested_in_characters(&self, _ctx: &ValidationContext) -> bool {
-        self.current_heading.is_some()
+        !self.open_headings.is_empty()
     }
 
     fn on_characters(
@@ -198,10 +221,9 @@ impl Rule for HeadingsRule {
         _line: usize,
         _col: usize,
     ) -> Vec<VNuMessage> {
-        if let Some(ref mut capture) = self.current_heading {
-            if text.chars().any(|c| !c.is_ascii_whitespace()) {
-                capture.has_content = true;
-            }
+        // Java `characters` skips these four only (not form feed).
+        if text.chars().any(|c| !matches!(c, ' ' | '\t' | '\r' | '\n')) {
+            self.mark_current_heading();
         }
         vec![]
     }

@@ -1,5 +1,7 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::schema::elements::{MATHML_ELEMENTS, SVG_ELEMENTS};
+use crate::treebuilder::Ns;
 use vnu_core::VNuMessage;
 
 /// Java's Assertions.OBSOLETE_ELEMENTS: an obsolete element and its suggestion.
@@ -194,6 +196,23 @@ impl Rule for ObsoleteRule {
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
+        let foreign = match tag.ns {
+            Some(Ns::Svg) => Some(("SVG", SVG_ELEMENTS)),
+            Some(Ns::MathMl) => Some(("MathML", MATHML_ELEMENTS)),
+            _ => None,
+        };
+        if let Some((language, known)) = foreign {
+            if known.binary_search(&tag.name.as_str()).is_err() {
+                msgs.push(VNuMessage::error(
+                    format!(
+                        "The “{}” element is a completely-unknown element that is not allowed anywhere in any {language} content.",
+                        tag.name
+                    ),
+                    tag.line,
+                    tag.col,
+                ));
+            }
+        }
         if ctx.is_descendant_of("svg") || ctx.is_descendant_of("math") {
             return msgs;
         }

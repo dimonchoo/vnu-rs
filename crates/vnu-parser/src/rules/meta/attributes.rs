@@ -14,14 +14,6 @@ pub fn check_meta_attributes(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
         if let Some(charset) = tag.get_attr("charset") {
             if !charset.eq_ignore_ascii_case("utf-8") {
                 msgs.push(VNuMessage::error(
-                    format!(
-                        "Internal encoding declaration “{}” disagrees with the actual encoding of the document (“utf-8”).",
-                        charset
-                    ),
-                    tag.line,
-                    tag.col,
-                ));
-                msgs.push(VNuMessage::error(
                     "The only allowed value for the “charset” attribute for the “meta” element is “utf-8”.",
                     tag.line,
                     tag.col,

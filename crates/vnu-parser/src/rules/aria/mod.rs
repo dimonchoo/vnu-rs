@@ -23,7 +23,7 @@ use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use activedescendant::ActiveDescendantState;
 use attributes_validation::{
-    role_tokens, validate_attributes, validate_descendant_constraints,
+    role_tokens, validate_aria_hidden, validate_attributes, validate_descendant_constraints,
     validate_interactive_ancestor_roles, validate_naming_rules,
 };
 use deprecated_attributes::validate_deprecated_attributes;
@@ -92,6 +92,7 @@ impl Rule for AriaRule {
         validate_misc_aria_patterns(ctx, tag, elem_name, &mut self.misc_state, &mut msgs);
         let is_html = is_html_element(ctx, tag);
         if is_html {
+            validate_aria_hidden(tag, &mut msgs);
             validate_deprecated_attributes(ctx, tag, &mut msgs);
             validate_implicit_state(tag, &mut msgs);
             self.tab_state

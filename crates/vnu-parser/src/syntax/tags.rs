@@ -1,3 +1,4 @@
+use super::tag_report::placed;
 use crate::context::LineIndex;
 use vnu_core::VNuMessage;
 
@@ -15,14 +16,17 @@ pub fn handle_tag_open(
     let next = bytes[idx + 1];
 
     if next == b'?' {
-        if !xhtml {
-            msgs.push(VNuMessage::error(
-                "Saw “<?”. Probable cause: Attempt to use an XML processing instruction in HTML. (XML processing instructions are not supported in HTML.)".to_string(),
-                1,
-                1,
-            ));
+        if xhtml {
+            return 2;
         }
-        return 2;
+        let error = VNuMessage::error(
+            "Saw “<?”. Probable cause: Attempt to use an XML processing instruction in HTML. (XML processing instructions are not supported in HTML.)",
+            1,
+            1,
+        );
+        msgs.push(placed(error, line_index, idx + 1));
+        // Java reads the rest as a bogus comment.
+        return report_bogus_comment(bytes, idx + 2, line_index, msgs) - idx;
     }
 
     if next == b'>' {
@@ -36,7 +40,7 @@ pub fn handle_tag_open(
     }
 
     if next == b'/' {
-        return handle_end_tag(bytes, idx, msgs);
+        return handle_end_tag(bytes, idx, line_index, msgs);
     }
 
     // "a < b" is text, not a tag. Scanning until the next ">" invents quote errors.
@@ -45,16 +49,28 @@ pub fn handle_tag_open(
     }
     if next == b'!' {
         // Comments, doctypes and CDATA sections are handled before this point.
-        msgs.push(VNuMessage::error("Bogus comment.", 1, 1));
-        return skip_markup_declaration(bytes, idx);
+        // `<!-` then another character: Java reconsumes that character.
+        let body = if bytes.get(idx + 2) == Some(&b'-') {
+            idx + 3
+        } else {
+            idx + 2
+        };
+        let error = VNuMessage::error("Bogus comment.", 1, 1);
+        msgs.push(placed(error, line_index, body.min(bytes.len() - 1)));
+        return report_bogus_comment(bytes, body, line_index, msgs) - idx;
     }
     if !next.is_ascii_alphabetic() {
-        msgs.push(VNuMessage::error(
-            format!("Bad character “{}” after “<”. Probable cause: Unescaped “<”. Try escaping it as “&lt;”.", next as char),
+        let error = VNuMessage::error(
+            format!(
+                "Bad character “{}” after “<”. Probable cause: Unescaped “<”. Try escaping it as “&lt;”.",
+                next as char
+            ),
             1,
             1,
-        ));
-        return 2;
+        );
+        msgs.push(placed(error, line_index, idx + 1));
+        // Java reconsumes the character in the data state: it can open a tag itself.
+        return 1;
     }
 
     let tag = scan_start_tag(bytes, idx);
@@ -123,7 +139,12 @@ pub fn has_char_in_unquoted_value(bytes: &[u8], idx: usize) -> bool {
         .any(|issue| matches!(issue, TagIssue::InUnquotedValue { .. }))
 }
 
-fn handle_end_tag(bytes: &[u8], idx: usize, msgs: &mut Vec<VNuMessage>) -> usize {
+fn handle_end_tag(
+    bytes: &[u8],
+    idx: usize,
+    line_index: &LineIndex,
+    msgs: &mut Vec<VNuMessage>,
+) -> usize {
     if idx + 2 >= bytes.len() {
         return 2;
     }
@@ -138,8 +159,11 @@ fn handle_end_tag(bytes: &[u8], idx: usize, msgs: &mut Vec<VNuMessage>) -> usize
         return 3;
     }
 
-    if bytes[idx + 2] == b' ' || bytes[idx + 2] == b'\t' || bytes[idx + 2] == b'\n' {
-        msgs.push(VNuMessage::error("Garbage after “</”.".to_string(), 1, 1));
+    // Java: any character but an ASCII letter starts a bogus comment after it.
+    if !bytes[idx + 2].is_ascii_alphabetic() {
+        let error = VNuMessage::error("Garbage after “</”.", 1, 1);
+        msgs.push(placed(error, line_index, idx + 2));
+        return report_bogus_comment(bytes, idx + 3, line_index, msgs) - idx;
     }
 
     let end_tag_close = bytes[idx + 2..].iter().position(|&b| b == b'>');
@@ -400,10 +424,61 @@ fn quote_or_lt_in_attribute_name(c: u8, offset: usize) -> TagIssue {
     }
 }
 
-/// `<!` that is not a comment, doctype or CDATA section: a bogus comment up to `>`.
-fn skip_markup_declaration(bytes: &[u8], idx: usize) -> usize {
-    bytes[idx..]
-        .iter()
-        .position(|&b| b == b'>')
-        .map_or(bytes.len() - idx, |p| p + 1)
+const CONSECUTIVE_HYPHENS: &str =
+    "The document is not mappable to XML 1.0 due to two consecutive hyphens in a comment.";
+const TRAILING_HYPHEN: &str =
+    "The document is not mappable to XML 1.0 due to a trailing hyphen in a comment.";
+
+/// Reports the hyphen warnings of the bogus comment whose body starts at `body`
+/// and returns the offset just past it.
+fn report_bogus_comment(
+    bytes: &[u8],
+    body: usize,
+    line_index: &LineIndex,
+    msgs: &mut Vec<VNuMessage>,
+) -> usize {
+    let comment = scan_bogus_comment(bytes, body);
+    for (offset, text) in comment.hyphens {
+        msgs.push(placed(VNuMessage::warning(text, 1, 1), line_index, offset));
+    }
+    comment.end
+}
+
+/// A bogus comment: where it ends and Java's hyphen warnings in it.
+struct BogusComment {
+    /// Offset just past the closing `>`, or the input length.
+    end: usize,
+    /// Offset of the character each warning is reported at, and its text.
+    hyphens: Vec<(usize, &'static str)>,
+}
+
+/// Java's `BOGUS_COMMENT` and `BOGUS_COMMENT_HYPHEN` states from the body
+/// starting at `start` up to the first `>`. After a `-`, another `-` warns
+/// every time and `>` or the end of the input warns of a trailing hyphen.
+fn scan_bogus_comment(bytes: &[u8], start: usize) -> BogusComment {
+    let mut hyphens = Vec::new();
+    let mut after_hyphen = false;
+    for (i, &b) in bytes.iter().enumerate().skip(start) {
+        match b {
+            b'>' => {
+                if after_hyphen {
+                    hyphens.push((i, TRAILING_HYPHEN));
+                }
+                return BogusComment {
+                    end: i + 1,
+                    hyphens,
+                };
+            }
+            b'-' if after_hyphen => hyphens.push((i, CONSECUTIVE_HYPHENS)),
+            _ => after_hyphen = b == b'-',
+        }
+    }
+    // Java reports the end of the input at the last character.
+    if after_hyphen {
+        hyphens.push((bytes.len() - 1, TRAILING_HYPHEN));
+    }
+    BogusComment {
+        end: bytes.len(),
+        hyphens,
+    }
 }

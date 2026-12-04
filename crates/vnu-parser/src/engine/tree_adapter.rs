@@ -7,12 +7,15 @@ use vnu_core::VNuMessage;
 /// XHTML and SVG with an XML parser), its messages, and where a fatal error stopped it.
 ///
 /// The first start tag decides whether the document is HTML. Messages from before it
-/// (doctype, leading text) wait in the builder until then.
+/// (doctype, leading text) wait until then.
 #[derive(Debug)]
 pub struct TreeAdapter {
     tree: TreeBuilder,
     active: bool,
     decided: bool,
+    /// The messages from before the first start tag, which decides whether they count,
+    /// each with its place in the message stream.
+    waiting: Vec<(usize, VNuMessage)>,
     halted_at: Option<(usize, usize)>,
 }
 
@@ -24,6 +27,7 @@ impl Default for TreeAdapter {
             tree,
             active: true,
             decided: false,
+            waiting: Vec::new(),
             halted_at: None,
         }
     }
@@ -71,7 +75,12 @@ impl TreeAdapter {
         }
         self.decided = true;
         self.active = !xml_document;
+        let waiting = std::mem::take(&mut self.waiting);
         if self.active {
+            // Java reports them in turn with the messages that came after them.
+            for (shift, (at, msg)) in waiting.into_iter().enumerate() {
+                out.insert(at + shift, msg);
+            }
             self.tree.take_messages(out);
         } else {
             self.tree.take_messages(&mut Vec::new());
@@ -133,12 +142,30 @@ impl TreeAdapter {
         self.drain(line, col, out);
     }
 
-    pub fn characters(&mut self, text: &str, line: usize, out: &mut Vec<VNuMessage>) {
+    /// `locate` gives the messages the text caused their position, also those that
+    /// wait for the first start tag.
+    pub fn characters(
+        &mut self,
+        text: &str,
+        line: usize,
+        out: &mut Vec<VNuMessage>,
+        locate: impl FnOnce(&mut [VNuMessage]),
+    ) {
         if !self.live() {
             return;
         }
         self.tree.characters(text, line, 1);
-        self.drain(line, 1, out);
+        if self.decided {
+            let from = out.len();
+            self.drain(line, 1, out);
+            locate(&mut out[from..]);
+            return;
+        }
+        let mut caused = Vec::new();
+        self.tree.take_messages(&mut caused);
+        locate(&mut caused);
+        self.waiting
+            .extend(caused.into_iter().map(|msg| (out.len(), msg)));
     }
 
     pub fn comment(&mut self) {

@@ -124,7 +124,7 @@ fn at(line_index: &LineIndex, offset: usize, text: impl Into<String>) -> VNuMess
 }
 
 /// Puts `msg` at the character at `offset`, with no first position.
-fn placed(mut msg: VNuMessage, line_index: &LineIndex, offset: usize) -> VNuMessage {
+pub(super) fn placed(mut msg: VNuMessage, line_index: &LineIndex, offset: usize) -> VNuMessage {
     let loc = line_index.location(offset);
     msg.last_line = Some(loc.line);
     msg.last_column = Some(loc.col);

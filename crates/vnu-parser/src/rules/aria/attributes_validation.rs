@@ -174,6 +174,38 @@ pub fn validate_naming_rules(tag: &ElementContext, elem_name: &str, msgs: &mut V
     }
 }
 
+/// Java `Assertions.ARIA_HIDDEN_NOT_ALLOWED_ELEMENTS`, sorted.
+const ARIA_HIDDEN_NOT_ALLOWED_ELEMENTS: &[&str] = &[
+    "base", "col", "colgroup", "head", "html", "link", "map", "meta", "noscript", "param",
+    "script", "slot", "source", "style", "template", "title", "track",
+];
+
+/// Java `Assertions` on a non-empty `aria-hidden` of an HTML element.
+pub fn validate_aria_hidden(tag: &ElementContext, msgs: &mut Vec<VNuMessage>) {
+    if !tag.get_attr("aria-hidden").is_some_and(|v| !v.is_empty()) {
+        return;
+    }
+    if ARIA_HIDDEN_NOT_ALLOWED_ELEMENTS
+        .binary_search(&tag.name.as_str())
+        .is_ok()
+    {
+        msgs.push(VNuMessage::error(
+            format!(
+                "The “aria-hidden” attribute must not be specified on the “{}” element.",
+                tag.name
+            ),
+            tag.line,
+            tag.col,
+        ));
+    } else if tag.name == "input" && tag.get_attr("type") == Some("hidden") {
+        msgs.push(VNuMessage::error(
+            "The “aria-hidden” attribute must not be specified on an “input” element whose “type” attribute has the value “hidden”.",
+            tag.line,
+            tag.col,
+        ));
+    }
+}
+
 pub fn validate_attributes(tag: &ElementContext, elem_name: &str, msgs: &mut Vec<VNuMessage>) {
     if elem_name.eq_ignore_ascii_case("input") {
         let input_type = tag.get_attr("type").unwrap_or("text");
@@ -185,13 +217,6 @@ pub fn validate_attributes(tag: &ElementContext, elem_name: &str, msgs: &mut Vec
                     "The “aria-checked” attribute must not be used on an “input” element which has a “type” attribute whose value is “{}”.",
                     input_type
                 ),
-                tag.line,
-                tag.col,
-            ));
-        }
-        if input_type.eq_ignore_ascii_case("hidden") && tag.has_attr("aria-hidden") {
-            msgs.push(VNuMessage::error(
-                "The “aria-hidden” attribute must not be specified on an “input” element whose “type” attribute has the value “hidden”.",
                 tag.line,
                 tag.col,
             ));

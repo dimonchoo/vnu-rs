@@ -2,6 +2,7 @@ use super::charrefs;
 use super::comments;
 use super::doctypes;
 use super::eof;
+use super::tag_report::placed;
 use super::tags;
 use crate::context::LineIndex;
 use vnu_core::VNuMessage;
@@ -51,14 +52,6 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
             if !is_escaped && !has_escaped_bogus {
                 msgs.push(VNuMessage::error("Saw U+0000 in stream.".to_string(), 1, 1));
             }
-            i += 1;
-            continue;
-        } else if b == 0x0b {
-            msgs.push(VNuMessage::error(
-                "Forbidden code point U+000b.".to_string(),
-                1,
-                1,
-            ));
             i += 1;
             continue;
         } else if b >= 0xF0 && i + 4 <= len {
@@ -137,6 +130,56 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
     eof::check_eof(src, open_comments, close_comments, msgs);
     stamp(msgs, &mut stamped, line_index, len);
     keep_first_private_use_warning(src, line_index, msgs, from);
+    if !xhtml {
+        let checked = src
+            .char_indices()
+            .filter_map(|(offset, c)| check_char(c).map(|m| placed(m, line_index, offset)))
+            .collect();
+        merge_by_position(msgs, from, checked);
+    }
+}
+
+const NOT_XML_FORM_FEED: &str = "This document is not mappable to XML 1.0 without data loss due to U+000c which is not a legal XML 1.0 character.";
+
+/// Java `ErrorReportingTokenizer.checkChar`, which sees every character of an
+/// HTML stream, character references not expanded. U+0000, the astral
+/// non-characters and the Private Use Area are reported elsewhere.
+fn check_char(c: char) -> Option<VNuMessage> {
+    let cp = c as u32;
+    if c == '\u{c}' {
+        return Some(VNuMessage::warning(NOT_XML_FORM_FEED, 1, 1));
+    }
+    let forbidden = (cp < 0x20 && !matches!(c, '\0' | '\t' | '\n' | '\r'))
+        || (cp <= 0xffff && cp & 0xfffe == 0xfffe)
+        || (0x7f..=0x9f).contains(&cp)
+        || (0xfdd0..=0xfdef).contains(&cp);
+    forbidden.then(|| VNuMessage::error(format!("Forbidden code point U+{cp:04x}."), 1, 1))
+}
+
+/// Whether `src` has a character `checkChar` reports, so the scan must run.
+pub fn has_checked_char(src: &str) -> bool {
+    src.chars().any(|c| check_char(c).is_some())
+}
+
+/// Merges `incoming`, in document order, into `msgs[from..]`, also in document
+/// order: each one goes before every message at the same or a later position.
+pub fn merge_by_position(msgs: &mut Vec<VNuMessage>, from: usize, incoming: Vec<VNuMessage>) {
+    if incoming.is_empty() {
+        return;
+    }
+    let position = |m: &VNuMessage| Some((m.last_line?, m.last_column?));
+    let stream = msgs.split_off(from);
+    msgs.reserve(stream.len() + incoming.len());
+    let mut incoming = incoming.into_iter().peekable();
+    for msg in stream {
+        if let Some(at) = position(&msg) {
+            while let Some(next) = incoming.next_if(|m| position(m).is_some_and(|p| p <= at)) {
+                msgs.push(next);
+            }
+        }
+        msgs.push(msg);
+    }
+    msgs.extend(incoming);
 }
 
 /// Java warns about the Private Use Area once, at the first PUA character its

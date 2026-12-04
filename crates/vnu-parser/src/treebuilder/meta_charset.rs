@@ -1,7 +1,6 @@
-//! `TreeBuilder.checkMetaCharset` and `extractCharsetFromContent`, with the part of
-//! `Driver.internalEncodingDeclaration` that reports errors without knowing the
-//! document's actual encoding (non-ASCII-superset UTF-16 labels, unknown labels).
-//! The disagreement with the actual encoding is still a hand-written rule.
+//! `TreeBuilder.checkMetaCharset` and `extractCharsetFromContent`, with
+//! `Driver.internalEncodingDeclaration` for a document whose encoding is certain to
+//! be UTF-8 (Java's checker gets its input with a UTF-8 charset).
 
 use super::{TreeBuilder, attr, equals_ci};
 use crate::schema::relaxng::datatypes::is_encoding_label;
@@ -28,6 +27,11 @@ impl TreeBuilder {
         } else if !is_encoding_label(&label) {
             self.err(format!(
                 "Internal encoding declaration named an unsupported chararacter encoding “{label}”."
+            ));
+        } else if !matches!(label.as_str(), "utf-8" | "utf8" | "unicode-1-1-utf-8") {
+            // Labels that Java's `Encoding.forName` resolves to anything but UTF-8.
+            self.err(format!(
+                "Internal encoding declaration “{label}” disagrees with the actual encoding of the document (“utf-8”)."
             ));
         }
     }

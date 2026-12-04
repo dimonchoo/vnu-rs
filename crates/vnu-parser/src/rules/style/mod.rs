@@ -62,10 +62,11 @@ impl Rule for StyleRule {
         }
 
         if name_lower == "style" {
-            // 1. type attribute
-            if !ctx.is_descendant_of("svg") {
+            // 1. type attribute: Java `Assertions` checks an HTML `style` outside
+            // `template` contents, lowercasing the value but not trimming it.
+            if is_html_element(ctx, tag) && !ctx.in_template_contents() {
                 if let Some(t) = tag.get_attr("type") {
-                    if t.trim().eq_ignore_ascii_case("text/css") {
+                    if t.to_lowercase() == "text/css" {
                         msgs.push(VNuMessage::warning(
                             "The “type” attribute for the “style” element is not needed and should be omitted.",
                             tag.line,

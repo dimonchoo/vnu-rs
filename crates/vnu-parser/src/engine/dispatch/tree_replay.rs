@@ -50,6 +50,7 @@ impl StreamingValidator<'_> {
                         col: start_col,
                         byte_offset: self.line_index.line_offset(start_line),
                         content_offset: self.tags.content_offset(start_line, start_col),
+                        ns: Some(ns),
                     };
                     match elem.name.as_str() {
                         "head" => self.ctx.head_seen = true,

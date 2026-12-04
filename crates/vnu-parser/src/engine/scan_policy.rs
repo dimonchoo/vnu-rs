@@ -37,21 +37,6 @@ impl ScanPolicy {
                 msg.last_column = Some(column);
             }
         }
-        let stream = std::mem::take(messages);
-        messages.reserve(stream.len() + scanned.len());
-        let mut scanned = scanned.into_iter().peekable();
-        for msg in stream {
-            if let Some(at) = position(&msg) {
-                while let Some(next) = scanned.next_if(|s| position(s).is_some_and(|p| p <= at)) {
-                    messages.push(next);
-                }
-            }
-            messages.push(msg);
-        }
-        messages.extend(scanned);
+        crate::syntax::scanner::merge_by_position(messages, 0, scanned);
     }
-}
-
-fn position(msg: &VNuMessage) -> Option<(usize, usize)> {
-    Some((msg.last_line?, msg.last_column?))
 }

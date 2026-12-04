@@ -238,7 +238,7 @@ pub enum UrlValidationResult {
 }
 
 /// Forbidden code points are reported with the tokenizer errors
-/// (`engine/dispatch.rs`).
+/// (`syntax/scanner.rs`).
 pub fn validate_url_syntax(val: &str) -> UrlValidationResult {
     let trimmed = val.trim_matches(|c: char| " \t\r\n\x0c".contains(c));
     if trimmed.is_empty() {

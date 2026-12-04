@@ -6,10 +6,10 @@ use crate::engine::tag_locator::{TagLocator, TextChunk};
 use crate::engine::tree_adapter::TreeAdapter;
 use crate::rule::Rule;
 use crate::schema::relaxng::SchemaValidator;
+use crate::syntax::SyntaxTracker;
 use crate::treebuilder::{TokenizerState, TreeEvent};
 use html5ever::tokenizer::Doctype;
 use std::borrow::Cow;
-use std::collections::BTreeSet;
 use std::rc::Rc;
 use vnu_core::{MessageSubType, MessageType, VNuMessage};
 
@@ -42,9 +42,6 @@ pub struct StreamingValidator<'a> {
     tree_events: Vec<TreeEvent>,
     /// RELAX NG validation of the tree the builder emits, like Jing behind v.Nu.
     pub schema: SchemaValidator,
-    /// The forbidden code points that occur literally in the source (at most a few
-    /// hundred distinct ones): characters from character references do not count.
-    forbidden_chars: BTreeSet<char>,
 }
 
 impl<'a> StreamingValidator<'a> {
@@ -72,7 +69,10 @@ impl<'a> StreamingValidator<'a> {
             messages: Vec::new(),
             scan_policy: ScanPolicy {
                 xhtml,
-                ..ScanPolicy::default()
+                // Java `checkChar` reports these wherever they are.
+                tracker: SyntaxTracker {
+                    needs_scan: !xhtml && crate::syntax::scanner::has_checked_char(source),
+                },
             },
             in_script_or_style: false,
             first_tag_seen: false,
@@ -85,7 +85,6 @@ impl<'a> StreamingValidator<'a> {
             chunk_start: None,
             chunk_after_buffer_end: false,
             buffer_ends: BufferEnds::new(buffer_ends),
-            forbidden_chars: source.chars().filter(|&c| is_forbidden(c)).collect(),
             tree: TreeAdapter::default(),
             tree_events: Vec::new(),
             schema,
@@ -212,23 +211,6 @@ impl<'a> StreamingValidator<'a> {
         if self.halted() {
             return None;
         }
-        // ErrorReportingTokenizer.checkChar for the attribute values, which the
-        // tokenizer reads before the tree builder and the schema see the tag. It
-        // sees the raw stream, so characters that only come from character
-        // references are skipped (approximated by "not in the source"). U+000B and
-        // the other C0 controls are reported by the syntax scan.
-        for (_, value) in &attrs {
-            for c in value.chars() {
-                let cp = c as u32;
-                if self.forbidden_chars.contains(&c) {
-                    self.messages.push(VNuMessage::error(
-                        format!("Forbidden code point U+{cp:04x}."),
-                        line,
-                        col,
-                    ));
-                }
-            }
-        }
         let from = self.messages.len();
         let state = self.start_tag_events(name_str, attrs, self_closing, line, col);
         self.range_tag_messages(from);
@@ -281,6 +263,7 @@ impl<'a> StreamingValidator<'a> {
             col,
             byte_offset: self.line_index.line_offset(line),
             content_offset: None,
+            ns: None,
         };
 
         if !self.first_tag_seen {
@@ -504,7 +487,12 @@ impl<'a> StreamingValidator<'a> {
     }
 
     fn feed_characters(&mut self, text: &str, line: usize) {
-        self.tree.characters(text, line, &mut self.messages);
+        // Java reports the text's tree errors at the text.
+        let tags = &mut self.tags;
+        self.tree
+            .characters(text, line, &mut self.messages, |caused| {
+                tags.range_text_messages(line, caused)
+            });
         if self.tree.active() {
             let from = self.messages.len();
             self.replay_tree_events(line, 1);
@@ -643,13 +631,4 @@ impl<'a> StreamingValidator<'a> {
             self.schema,
         )
     }
-}
-
-/// The code points `ErrorReportingTokenizer.checkChar` reports as forbidden, except
-/// the C0 controls (reported by the syntax scan).
-fn is_forbidden(c: char) -> bool {
-    let cp = c as u32;
-    (0x7f..=0x9f).contains(&cp)
-        || (0xfdd0..=0xfdef).contains(&cp)
-        || (cp <= 0xffff && cp & 0xfffe == 0xfffe)
 }

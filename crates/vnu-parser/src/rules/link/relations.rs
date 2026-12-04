@@ -14,6 +14,20 @@ const MODULE_PRELOAD_DESTINATIONS: &[&str] = &[
     "worker",
 ];
 
+/// Java `EXTERNAL_RESOURCE_LINK_REL`.
+const EXTERNAL_RESOURCE_LINK_REL: [&str; 10] = [
+    "dns-prefetch",
+    "icon",
+    "manifest",
+    "modulepreload",
+    "pingback",
+    "preconnect",
+    "prefetch",
+    "preload",
+    "prerender",
+    "stylesheet",
+];
+
 pub fn check_link_relations(
     tag: &ElementContext,
     has_rel: bool,
@@ -202,6 +216,18 @@ pub fn check_link_relations(
     {
         msgs.push(VNuMessage::error(
             "A “link” element with a “rel” attribute that contains both the values “alternate” and “stylesheet” must have a “title” attribute with a non-empty value.",
+            tag.line,
+            tag.col,
+        ));
+    }
+
+    if tag.has_attr("fetchpriority")
+        && !EXTERNAL_RESOURCE_LINK_REL
+            .iter()
+            .any(|rel| rel_tokens.contains(rel))
+    {
+        msgs.push(VNuMessage::warning(
+            "A “link” element with “fetchpriority” attribute should have a “rel” attribute containing external resource type.",
             tag.line,
             tag.col,
         ));

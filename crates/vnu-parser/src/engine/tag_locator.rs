@@ -188,18 +188,27 @@ impl<'a> TagLocator<'a> {
     ) {
         let bytes = self.source.as_bytes();
         let start = chunk.start.unwrap_or(self.cursor).min(bytes.len());
-        let stop = match chunk.buffer_end {
-            Some(end) => end.min(bytes.len()),
-            None => match memchr::memchr2(b'<', b'&', &bytes[start..]) {
-                Some(p) => start + p,
-                None => return,
-            },
+        // A `<` that opens no tag: Java's tokenizer hands it over on its own, standing
+        // on the character after it.
+        let lone_lt = chunk.buffer_end.is_none()
+            && bytes.get(start) == Some(&b'<')
+            && start + 1 < bytes.len();
+        let end = if lone_lt {
+            start + 1
+        } else {
+            let stop = match chunk.buffer_end {
+                Some(end) => end.min(bytes.len()),
+                None => match memchr::memchr2(b'<', b'&', &bytes[start..]) {
+                    Some(p) => start + p,
+                    None => return,
+                },
+            };
+            // Start of the token's last character.
+            let Some((end, _)) = self.source[start..stop].char_indices().next_back() else {
+                return;
+            };
+            start + end
         };
-        // Start of the token's last character.
-        let Some((end, _)) = self.source[start..stop].char_indices().next_back() else {
-            return;
-        };
-        let end = start + end;
         // A buffer end gives the exact text, which html5ever's line need not match.
         if chunk.buffer_end.is_none() {
             let (first, last) = (
