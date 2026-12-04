@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::fmt;
 
 use crate::util::ApplContext;
-use crate::values::{fixed_type, java_hash_code, java_lower, types};
+use crate::values::{fixed_type, java_lower_hash_code, types};
 
 /// An identifier. Equality is case-insensitive, through the hash code of
 /// the lowercase text as Java compares it.
@@ -38,7 +38,8 @@ impl CssIdent {
 
     /// `isCssWide(ident)`.
     pub fn is_css_wide(ident: &CssIdent) -> bool {
-        CSS_WIDE.iter().any(|w| CssIdent::get_ident(w) == *ident)
+        let hash = ident.hash_code();
+        CSS_WIDE.iter().any(|w| java_lower_hash_code(w) == hash)
     }
 
     pub fn set(&mut self, s: &str, _ac: &ApplContext) {
@@ -52,7 +53,7 @@ impl CssIdent {
 
     /// `hashCode()`.
     pub fn hash_code(&self) -> i32 {
-        java_hash_code(&java_lower(&self.value))
+        java_lower_hash_code(&self.value)
     }
 
     /// `compareTo`: by hash code, larger hash first.

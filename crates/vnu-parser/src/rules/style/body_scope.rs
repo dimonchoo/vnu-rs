@@ -10,6 +10,8 @@ pub struct StyleSource<'a> {
     pub line_index: &'a LineIndex,
     pub offset: usize,
     pub columns: Utf16Columns,
+    /// CSS byte offsets of the LFs that stand for a CRLF in the source.
+    crlf: Vec<usize>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -299,37 +301,42 @@ impl StyleSource<'_> {
     /// Source offset of the CSS byte `css_offset`. The parser read each CRLF or
     /// CR of the source as one LF.
     fn source_offset(&self, css_offset: usize) -> usize {
-        let bytes = self.source.as_bytes();
-        let (mut at, mut remaining) = (self.offset, css_offset);
-        while let Some(cr) = memchr::memchr(b'\r', &bytes[at.min(bytes.len())..]) {
-            if cr >= remaining {
-                break;
-            }
-            let crlf = bytes.get(at + cr + 1) == Some(&b'\n');
-            at += cr + 1 + usize::from(crlf);
-            remaining -= cr + 1;
-        }
-        at + remaining
+        self.offset + css_offset + self.crlf.partition_point(|&p| p < css_offset)
     }
 
-    /// Whether the source at `offset` reads as `css`, each CRLF or CR as one LF.
-    pub fn reads_as(source: &str, offset: usize, css: &str) -> bool {
+    /// The source from `offset` on, when it reads as `css`, each CRLF or CR as
+    /// one LF.
+    pub fn new<'a>(
+        source: &'a str,
+        line_index: &'a LineIndex,
+        offset: usize,
+        css: &str,
+    ) -> Option<StyleSource<'a>> {
         let mut src = source
             .as_bytes()
             .get(offset..)
             .unwrap_or_default()
             .iter()
             .peekable();
-        for &b in css.as_bytes() {
+        let mut crlf = Vec::new();
+        for (i, &b) in css.as_bytes().iter().enumerate() {
             match src.next() {
                 Some(b'\r') if b == b'\n' => {
-                    src.next_if_eq(&&b'\n');
+                    if src.next_if_eq(&&b'\n').is_some() {
+                        crlf.push(i);
+                    }
                 }
                 Some(&s) if s == b => {}
-                _ => return false,
+                _ => return None,
             }
         }
-        true
+        Some(StyleSource {
+            source,
+            line_index,
+            offset,
+            columns: Utf16Columns::default(),
+            crlf,
+        })
     }
 
     fn position(&mut self, offset: usize) -> (usize, usize) {

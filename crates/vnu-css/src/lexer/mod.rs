@@ -3,16 +3,16 @@
 //! JavaCC picks the longest match over all tokens and, among equally long
 //! matches, the token declared first. Every token is case-insensitive
 //! (`IGNORE_CASE = true`). Each token is written here as a small regular
-//! expression evaluated over sets of end positions, which gives exactly the
-//! longest match without building the DFA.
+//! expression; together they compile into one lazily built DFA that yields
+//! exactly that longest match.
 //!
 //! Positions follow `SimpleCharStream`: lines and columns start at 1, a tab is
 //! one column, and columns count UTF-16 code units.
 
+mod dfa;
 mod re;
 mod tokens;
 
-use std::sync::OnceLock;
 use tokens::tokens;
 
 /// Token kinds, with the ordinals of `CssParserConstants`.
@@ -190,22 +190,6 @@ fn add_escapes(s: &str) -> String {
     out
 }
 
-/// For each ASCII char, the indices into [`tokens`] of the tokens that can
-/// start with it, in declaration order.
-fn ascii_candidates() -> &'static [Vec<usize>] {
-    static TABLE: OnceLock<Vec<Vec<usize>>> = OnceLock::new();
-    TABLE.get_or_init(|| {
-        (0..128u8)
-            .map(|b| {
-                let all = tokens().iter().enumerate();
-                all.filter(|(_, (_, re))| re.can_start(b as char))
-                    .map(|(i, _)| i)
-                    .collect()
-            })
-            .collect()
-    })
-}
-
 #[derive(Debug)]
 pub struct Lexer {
     chars: Vec<char>,
@@ -286,33 +270,8 @@ impl Lexer {
 
     /// Longest match at `start`: `(kind, end)`, or the furthest char any
     /// partial match reached when nothing matches.
-    ///
-    /// Only the tokens that can start with the char at `start` are run (see
-    /// [`re::Re::can_start`]), in declaration order.
     fn longest(&self, start: usize) -> Result<(u16, usize), usize> {
-        let mut best: Option<(u16, usize)> = None;
-        let mut reach = start;
-        let mut try_token = |(k, re): &(u16, re::Re)| {
-            let ends = re.run(&self.chars, &[start], &mut reach);
-            if let Some(&end) = ends.last()
-                && end > start
-                && best.is_none_or(|(_, e)| end > e)
-            {
-                best = Some((*k, end));
-            }
-        };
-        let c = self.chars[start];
-        let all = tokens();
-        if c.is_ascii() {
-            for &i in &ascii_candidates()[c as usize] {
-                try_token(&all[i]);
-            }
-        } else {
-            all.iter()
-                .filter(|(_, re)| re.can_start(c))
-                .for_each(try_token);
-        }
-        best.ok_or(reach)
+        dfa::longest(&self.chars, start).map(|(i, end)| (tokens()[i].0, end))
     }
 
     fn make(&self, kind: u16, start: usize, end: usize) -> Token {
@@ -443,9 +402,30 @@ mod tests {
     }
 
     #[test]
-    fn first_char_filter_keeps_the_longest_match() {
+    fn dfa_matches_every_token_run_alone() {
         let text = "a{b:c}@media x{} url( a ) 1e3px #fff --v:calc(1+2) U+0-7F \
                     /* c */ \"s\" 'u \\41 \u{e9}t\u{fc} \u{1}^ <!-- --> ~= |= !important";
+        assert_same_as_each_token_alone(text);
+        // Pseudo-random strings over the chars the token regexes look at.
+        let alphabet: Vec<char> =
+            "aeEimnprsuxdUl0179fF-_+.#@!*/\\\"'()<>=~|^$:;{}[],%? \t\n\r\u{c}\u{1}\u{e9}"
+                .chars()
+                .collect();
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        for _ in 0..3000 {
+            let len = next(24);
+            let text: String = (0..len).map(|_| alphabet[next(alphabet.len())]).collect();
+            assert_same_as_each_token_alone(&text);
+        }
+    }
+
+    fn assert_same_as_each_token_alone(text: &str) {
         let lx = Lexer::new(text);
         for start in 0..lx.chars.len() {
             let mut best: Option<(u16, usize)> = None;
@@ -459,7 +439,7 @@ mod tests {
                     best = Some((*k, end));
                 }
             }
-            assert_eq!(lx.longest(start), best.ok_or(reach), "at {start}");
+            assert_eq!(lx.longest(start), best.ok_or(reach), "{text:?} at {start}");
         }
     }
 

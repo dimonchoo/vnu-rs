@@ -21,10 +21,10 @@ pub fn convert_string_index(
     mut escape_first: bool,
     _ac: &ApplContext,
 ) -> Result<String, InvalidParam> {
-    let chars: Vec<char> = s.chars().collect();
-    if start == 0 && len == chars.len() && !s.contains('\\') {
+    if start == 0 && !s.contains('\\') && len == s.chars().count() {
         return Ok(s.to_string());
     }
+    let chars: Vec<char> = s.chars().collect();
     let max_count = 6;
     let mut got_white_space = false;
     let mut buf = String::with_capacity(len);
