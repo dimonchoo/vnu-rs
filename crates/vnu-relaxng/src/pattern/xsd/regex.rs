@@ -7,6 +7,7 @@
 
 use super::naming_tables::{NAME_ONLY, NAME_START};
 use std::fmt::Write;
+use std::sync::OnceLock;
 
 enum CharClass {
     Char(char),
@@ -14,7 +15,7 @@ enum CharClass {
     /// `\p{..}` with a general category name.
     Property(String),
     /// A prebuilt bracket expression.
-    Raw(String),
+    Raw(&'static str),
     Union(Vec<CharClass>),
     Complement(Box<CharClass>),
     Subtraction(Box<CharClass>, Box<CharClass>),
@@ -64,15 +65,21 @@ impl CharClass {
     }
 }
 
-/// A bracket expression of the given character ranges.
-fn ranges_class(tables: &[&[(char, char)]]) -> CharClass {
-    let mut s = String::from("[");
-    for (a, b) in tables.iter().flat_map(|t| t.iter()) {
-        let _ = write!(s, "\\x{{{:x}}}-\\x{{{:x}}}", *a as u32, *b as u32);
-    }
-    s.push(']');
-    CharClass::Raw(s)
+/// A bracket expression of the given character ranges, built once in `cache`: the
+/// name classes are large and many schema patterns use them.
+fn ranges_class(cache: &'static OnceLock<String>, tables: &[&[(char, char)]]) -> CharClass {
+    CharClass::Raw(cache.get_or_init(|| {
+        let mut s = String::from("[");
+        for (a, b) in tables.iter().flat_map(|t| t.iter()) {
+            let _ = write!(s, "\\x{{{:x}}}-\\x{{{:x}}}", *a as u32, *b as u32);
+        }
+        s.push(']');
+        s
+    }))
 }
+
+static NAME_START_CLASS: OnceLock<String> = OnceLock::new();
+static NAME_CHAR_CLASS: OnceLock<String> = OnceLock::new();
 
 const CATEGORIES: &[&str] = &[
     "L", "Lu", "Ll", "Lt", "Lm", "Lo", "M", "Mn", "Mc", "Me", "N", "Nd", "Nl", "No", "P", "Pc",
@@ -264,7 +271,7 @@ impl Translator<'_> {
                 CharClass::Char(c)
             }
             's' | 'S' => {
-                let s = CharClass::Raw("[ \\t\\n\\r]".into());
+                let s = CharClass::Raw("[ \\t\\n\\r]");
                 if c == 's' {
                     s
                 } else {
@@ -272,7 +279,7 @@ impl Translator<'_> {
                 }
             }
             'i' | 'I' => {
-                let i = ranges_class(&[NAME_START]);
+                let i = ranges_class(&NAME_START_CLASS, &[NAME_START]);
                 if c == 'i' {
                     i
                 } else {
@@ -280,7 +287,7 @@ impl Translator<'_> {
                 }
             }
             'c' | 'C' => {
-                let n = ranges_class(&[NAME_START, NAME_ONLY]);
+                let n = ranges_class(&NAME_CHAR_CLASS, &[NAME_START, NAME_ONLY]);
                 if c == 'c' {
                     n
                 } else {
@@ -290,7 +297,7 @@ impl Translator<'_> {
             'd' => CharClass::Property("Nd".into()),
             'D' => CharClass::Complement(Box::new(CharClass::Property("Nd".into()))),
             'w' | 'W' => {
-                let w = CharClass::Raw("[\\p{P}\\p{Z}\\p{C}]".into());
+                let w = CharClass::Raw("[\\p{P}\\p{Z}\\p{C}]");
                 if c == 'W' {
                     w
                 } else {
