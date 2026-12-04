@@ -217,8 +217,13 @@ fn equals_ci(literal: &str, s: Option<&str>) -> bool {
     s.is_some_and(|s| s.eq_ignore_ascii_case(literal))
 }
 
+/// Java's `HtmlAttributes.EMPTY_ATTRIBUTES`: one shared empty list, so an element made from
+/// it can be told apart (by pointer) from one made from a start tag without attributes.
 fn no_attrs() -> Attrs {
-    Rc::from(Vec::new())
+    thread_local! {
+        static EMPTY_ATTRIBUTES: Attrs = Rc::from(Vec::new());
+    }
+    EMPTY_ATTRIBUTES.with(Rc::clone)
 }
 
 #[derive(Debug)]
