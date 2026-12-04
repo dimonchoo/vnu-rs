@@ -199,7 +199,7 @@ impl<'a> ValidationContext<'a> {
     pub fn in_template_contents(&self) -> bool {
         // Java counts an HTML `template` only, not an SVG or MathML one.
         self.open_elements.iter().any(|e| {
-            e.name.eq_ignore_ascii_case("template") && e.ns.map_or(true, |ns| ns == Ns::Html)
+            e.name.eq_ignore_ascii_case("template") && e.ns.is_none_or(|ns| ns == Ns::Html)
         })
     }
 
