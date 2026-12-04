@@ -8,20 +8,24 @@
 //! Only the types the schema uses are ported; any other local name accepts every
 //! string.
 
+mod autocomplete;
 mod charset_data;
 pub(crate) mod csp;
 mod datetime;
 mod image_candidates;
 mod language;
+pub mod media_query;
 pub mod mime;
 mod misc;
 mod numbers;
 mod rel_value;
 mod simple;
+mod source_size_list;
 mod url;
 mod xml_name;
 
-pub use image_candidates::check_image_candidate_strings;
+pub use autocomplete::AutocompleteDetails;
+pub use image_candidates::{check_image_candidate_strings, check_image_candidate_strings_width};
 use vnu_core::VNuMessage;
 use vnu_relaxng::{
     AnyStringDatatype, BuiltinDatatypeLibraryFactory, Datatype, DatatypeException,
@@ -212,6 +216,7 @@ impl DatatypeLibraryFactory for Html5DatatypeLibraryFactory {
             "script-type" => Box::new(Html5(mime::ScriptType)),
             "mime-type-list" => Box::new(Html5(mime::MimeTypeList)),
             "xml-name" => Box::new(Html5(xml_name::XmlName)),
+            "source-size-list" => Box::new(Html5(source_size_list::SourceSizeList)),
             _ => Box::new(AnyStringDatatype),
         }
     }

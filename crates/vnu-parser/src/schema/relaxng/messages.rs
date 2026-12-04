@@ -139,6 +139,29 @@ pub fn is_warning(e: &ValidationError) -> bool {
         if errors.iter().any(|(_, ex)| ex.warning))
 }
 
+/// `MessageEmitterAdapter` quotes a bad attribute value only when it is shorter than 200
+/// UTF-16 code units (`getAttributeValue().length() < 200`), in both `rngMessageText` and
+/// `vnuBadAttrValueMessageText`.
+pub fn shows_attribute_value(value: &str) -> bool {
+    value.encode_utf16().count() < 200
+}
+
+/// `vnuBadAttrValueMessageText` (the `VnuBadAttrValueException` raised by `Assertions`):
+/// "Bad value “v” for attribute “a” on element “e”: detail".
+pub fn vnu_bad_attr_value_text(
+    element: &str,
+    attribute: &str,
+    value: &str,
+    detail: &str,
+) -> String {
+    let quoted = if shows_attribute_value(value) {
+        format!("“{value}”")
+    } else {
+        String::new()
+    };
+    format!("Bad value {quoted} for attribute “{attribute}” on element “{element}”: {detail}")
+}
+
 /// `rngMessageText`.
 pub fn message_text(v: &PatternValidator, e: &ValidationError) -> String {
     let mut t = Text {
@@ -158,7 +181,7 @@ pub fn message_text(v: &PatternValidator, e: &ValidationError) -> String {
             } else {
                 t.s("Bad value ", false);
             }
-            if value.chars().count() < 200 {
+            if shows_attribute_value(value) {
                 t.code(value);
             }
             t.s(" for ", false);

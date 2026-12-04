@@ -1,122 +1,14 @@
 use crate::context::ElementContext;
-use crate::schema::relaxng::datatypes::check_image_candidate_strings;
+use crate::schema::relaxng::datatypes::check_image_candidate_strings_width;
+use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 use vnu_core::VNuMessage;
-
-pub fn is_valid_sizes(val: &str) -> bool {
-    let mut s = val.trim();
-    if s.is_empty() {
-        return false;
-    }
-    if s.contains("+/**/") || s.contains("/**/vw") {
-        return false;
-    }
-    while let Some(stripped) = s.strip_prefix("/**/") {
-        s = stripped.trim();
-    }
-    while let Some(stripped) = s.strip_suffix("/**/") {
-        s = stripped.trim();
-    }
-    if s.starts_with(',') || s.ends_with(',') || s.contains(",,") {
-        return false;
-    }
-    if s.contains("/*") || s.contains("*/") {
-        return false;
-    }
-    let lower = s.to_ascii_lowercase();
-    for bad in &[
-        "deg",
-        "grad",
-        "rad",
-        "turn",
-        "hz",
-        "khz",
-        "ms",
-        "s ",
-        "dpi",
-        "dpcm",
-        "dppx",
-        "%",
-        "default",
-        "inherit",
-        "initial",
-        "foo",
-        "bar",
-        "all and",
-        "all ",
-        "(})",
-        "(123)",
-        "e+1.5",
-        "-1e",
-        "(min-width:)",
-    ] {
-        if lower.contains(bad) {
-            return false;
-        }
-    }
-    if lower == "1s" {
-        return false;
-    }
-
-    let mut parts: Vec<&str> = Vec::new();
-    let mut depth = 0i32;
-    let mut start = 0;
-    for (idx, ch) in s.char_indices() {
-        if ch == '(' {
-            depth += 1;
-        } else if ch == ')' {
-            depth -= 1;
-        } else if ch == ',' && depth == 0 {
-            parts.push(s[start..idx].trim());
-            start = idx + 1;
-        }
-    }
-    parts.push(s[start..].trim());
-
-    if parts.is_empty() {
-        return false;
-    }
-
-    for (i, &part) in parts.iter().enumerate() {
-        if part.is_empty() {
-            return false;
-        }
-        if i + 1 < parts.len() && (!part.starts_with('(') || !part.contains(')')) {
-            return false;
-        }
-
-        let tokens: Vec<&str> = part.split_whitespace().collect();
-        if let Some(&last_tok) = tokens.last() {
-            if last_tok.starts_with('-')
-                && last_tok != "-0"
-                && !last_tok.starts_with("-0e")
-                && !last_tok.starts_with("-0E")
-            {
-                return false;
-            }
-            if !last_tok.contains('(') && !last_tok.ends_with(')') {
-                let is_valid_unit = [
-                    "px", "em", "rem", "ex", "ch", "vw", "vh", "vmin", "vmax", "cm", "mm", "in",
-                    "pt", "pc", "q", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax", "vi", "vb",
-                    "auto",
-                ]
-                .iter()
-                .any(|&u| last_tok.to_ascii_lowercase().ends_with(u));
-
-                if !is_valid_unit && last_tok != "0" && last_tok != "-0" {
-                    return false;
-                }
-            }
-        }
-    }
-
-    true
-}
 
 pub fn validate_media_attributes(
     tag: &ElementContext,
     el: &str,
     is_in_picture: bool,
     is_in_video_or_audio: bool,
+    sibling_sources: &mut Vec<SiblingSource>,
     msgs: &mut Vec<VNuMessage>,
 ) {
     // 1. Disallowed srcset on elements where not allowed
@@ -165,73 +57,155 @@ pub fn validate_media_attributes(
         }
     }
 
-    // 4. Srcset validation on img and source
-    if matches!(el, "img" | "source") && !(el == "source" && is_in_video_or_audio) {
-        let has_sizes = tag.has_attr("sizes");
-        let mut has_w = false;
+    // 4. Assertions: srcset and sizes on img and source (link is in link::relations)
+    if matches!(el, "img" | "source") {
+        check_srcset_and_sizes(tag, el, is_in_picture, sibling_sources, msgs);
+    }
+}
 
-        if let Some(ss) = tag.get_attr("srcset") {
-            match check_image_candidate_strings(ss, has_sizes) {
-                Ok(parsed_w) => has_w = parsed_w,
-                Err(detail) => msgs.push(VNuMessage::error(
-                    format!(
-                        "Bad value “{}” for attribute “srcset” on element “{}”: {}",
-                        ss, el, detail
-                    ),
-                    tag.line,
-                    tag.col,
-                )),
-            }
+/// A `source` child of `picture`, as `Assertions.siblingSources` records its
+/// attributes until the `picture` end tag.
+pub struct SiblingSource {
+    media: Option<String>,
+    has_type: bool,
+    sizes: Option<String>,
+    srcset: Option<String>,
+    line: usize,
+    col: usize,
+}
+
+impl SiblingSource {
+    pub fn new(tag: &ElementContext) -> Self {
+        Self {
+            media: tag.get_attr("media").map(str::to_string),
+            has_type: tag.has_attr("type"),
+            sizes: tag.get_attr("sizes").map(str::to_string),
+            srcset: tag.get_attr("srcset").map(str::to_string),
+            line: tag.line,
+            col: tag.col,
         }
+    }
+}
 
-        if el == "img" {
-            // `sizes="auto"` without `srcset` is reported below unless the image is lazy.
-            let sizes_auto = tag
-                .get_attr("sizes")
-                .is_some_and(|s| s.eq_ignore_ascii_case("auto"));
-            if has_sizes && !tag.has_attr("srcset") && !sizes_auto {
-                msgs.push(VNuMessage::error(
-                    "The “sizes” attribute must only be specified if the “srcset” attribute is also specified.",
-                    tag.line,
-                    tag.col,
+/// The `img` / `source` part of the Assertions srcset and sizes checks.
+/// `has_width` is the `imageCandidateString.hasWidth` property: reset for
+/// every element, set by any srcset check that sees a width descriptor.
+fn check_srcset_and_sizes(
+    tag: &ElementContext,
+    el: &str,
+    parent_is_picture: bool,
+    sibling_sources: &mut Vec<SiblingSource>,
+    msgs: &mut Vec<VNuMessage>,
+) {
+    let sizes = tag.get_attr("sizes");
+    let lazy = is_lazy_loading(tag.get_attr("loading"));
+    let sizes_auto = sizes_starts_with_auto(sizes);
+    let mut has_width = false;
+    let error = |text: &str| VNuMessage::error(text, tag.line, tag.col);
+    if let Some(srcset) = tag.get_attr("srcset") {
+        let (seen, result) = check_image_candidate_strings_width(srcset, sizes.is_some());
+        has_width = seen;
+        match result {
+            Ok(()) if has_width && sizes.is_none() && el != "source" => msgs.push(error(
+                "When the “srcset” attribute has any image candidate string with a width descriptor, the “sizes” attribute must also be specified.",
+            )),
+            Ok(()) => {}
+            Err(detail) => msgs.push(error(&vnu_bad_attr_value_text(
+                el, "srcset", srcset, &detail,
+            ))),
+        }
+        if parent_is_picture {
+            check_sibling_media(sibling_sources, msgs);
+        }
+    } else if sizes.is_some_and(|s| !(el == "img" && s.eq_ignore_ascii_case("auto"))) {
+        msgs.push(error(
+            "The “sizes” attribute must only be specified if the “srcset” attribute is also specified.",
+        ));
+    }
+    if el == "img" && sizes_auto && !lazy {
+        msgs.push(error(
+            "The “sizes” attribute value starting with “auto” is only valid for lazy-loaded images. Add “loading=\"lazy\"” to this element.",
+        ));
+    }
+    // What the sources need depends on whether the img allows auto-sizes.
+    if el == "img" && parent_is_picture && !(lazy && sizes_auto) {
+        check_sibling_sizes(sibling_sources, has_width, msgs);
+    }
+}
+
+/// The checks on the earlier `source` siblings of an `img` or `source` with
+/// `srcset`; a source without `media` and `type` is reported once and dropped.
+fn check_sibling_media(sibling_sources: &mut Vec<SiblingSource>, msgs: &mut Vec<VNuMessage>) {
+    sibling_sources.retain(|source| {
+        let error = |text: &str| VNuMessage::error(text, source.line, source.col);
+        match source.media.as_deref().map(trim_spaces) {
+            None if !source.has_type => {
+                msgs.push(error(
+                    "A “source” element that has a following sibling “source” element or “img” element with a “srcset” attribute must have a “media” attribute and/or “type” attribute.",
                 ));
+                return false;
             }
-            if has_w && !has_sizes {
-                msgs.push(VNuMessage::error(
-                    "When the “srcset” attribute has any image candidate string with a width descriptor, the “sizes” attribute must also be specified.",
-                    tag.line,
-                    tag.col,
-                ));
+            Some("") => msgs.push(error("Value of “media” attribute here must not be empty.")),
+            Some(media) if media.eq_ignore_ascii_case("all") => {
+                msgs.push(error("Value of “media” attribute here must not be “all”."))
             }
-        } else if el == "source" && !is_in_picture && has_w && !has_sizes {
-            msgs.push(VNuMessage::error(
-                "When the “srcset” attribute has any image candidate string with a width descriptor, the “sizes” attribute must also be specified — unless the following “img” element has a “loading” attribute set to “lazy” and a “sizes” attribute value starting with “auto”.",
-                tag.line,
-                tag.col,
+            _ => {}
+        }
+        true
+    });
+}
+
+/// The sizes of the `source` siblings, checked at an `img` that does not
+/// allow auto-sizes. `has_width` stays set from one check to the next.
+fn check_sibling_sizes(
+    sibling_sources: &[SiblingSource],
+    mut has_width: bool,
+    msgs: &mut Vec<VNuMessage>,
+) {
+    for source in sibling_sources {
+        let error = |text: &str| VNuMessage::error(text, source.line, source.col);
+        if sizes_starts_with_auto(source.sizes.as_deref()) {
+            msgs.push(error(
+                "A “sizes” attribute value starting with “auto” on a “source” element requires the following “img” element to have a “loading” attribute set to “lazy” and a “sizes” attribute value starting with “auto”.",
             ));
-        }
-
-        // Sizes attribute validity
-        if let Some(sizes_val) = tag.get_attr("sizes") {
-            let trimmed = sizes_val.trim();
-            if trimmed.to_ascii_lowercase().starts_with("auto") {
-                if el == "img" && !tag.has_attr_val("loading", "lazy") {
-                    msgs.push(VNuMessage::error(
-                        "The “sizes” attribute value starting with “auto” is only valid for lazy-loaded images. Add “loading=\"lazy\"” to this element.",
-                        tag.line,
-                        tag.col,
-                    ));
-                }
-            } else if !is_valid_sizes(sizes_val) {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "Bad value “{}” for attribute “sizes” on element “{}”.",
-                        sizes_val, el
-                    ),
-                    tag.line,
-                    tag.col,
+        } else if let (Some(srcset), None) = (&source.srcset, &source.sizes) {
+            let (seen, result) = check_image_candidate_strings_width(srcset, false);
+            has_width |= seen;
+            // An invalid srcset was reported at the source itself.
+            if result.is_ok() && has_width {
+                msgs.push(error(
+                    "When the “srcset” attribute has any image candidate string with a width descriptor, the “sizes” attribute must also be specified — unless the following “img” element has a “loading” attribute set to “lazy” and a “sizes” attribute value starting with “auto”.",
                 ));
             }
         }
+    }
+}
+
+/// `Assertions.isSpace`: the characters `trimSpaces` removes.
+fn is_space(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n' | '\u{c}' | '\r')
+}
+
+fn trim_spaces(s: &str) -> &str {
+    s.trim_matches(is_space)
+}
+
+/// `isLazyLoading`.
+fn is_lazy_loading(loading: Option<&str>) -> bool {
+    loading.is_some_and(|l| l.eq_ignore_ascii_case("lazy"))
+}
+
+/// `sizesStartsWithAuto`: "auto", alone or before a comma.
+fn sizes_starts_with_auto(sizes: Option<&str>) -> bool {
+    let Some(sizes) = sizes else {
+        return false;
+    };
+    let trimmed = sizes.trim_start_matches(is_space);
+    match trimmed.get(..4) {
+        Some(head) if head.eq_ignore_ascii_case("auto") => {
+            let rest = trimmed[4..].trim_start_matches(is_space);
+            rest.is_empty() || rest.starts_with(',')
+        }
+        _ => false,
     }
 }
