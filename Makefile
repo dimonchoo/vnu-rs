@@ -23,7 +23,7 @@ help:
 	@echo "  make docker-build   - Build minimal Debian release Docker image"
 	@echo "  make docker-run     - Run vnu-rs daemon in Docker (:$(DOCKER_PORT)->8888, DOCKER_PROFILE=$(DOCKER_PROFILE))"
 	@echo "  make docker-stop    - Stop and remove vnu-rs Docker container"
-	@echo "  make profile-smoke  - Answers and RSS of server settings in temp containers (SMOKE_ARGS=...)"
+	@echo "  make profile-smoke  - Answers and RSS of server settings in temp containers (eco, balanced, max)"
 	@echo "  make oracle         - Diff vnu-rs vs Java vnu on the corpus (make oracle-up first; :8899)"
 	@echo "  make audit-site     - Crawl and compare production pages against Java & Rust"
 	@echo "  make real-diff      - Validate stored real pages with Java & Rust, store diff in Postgres, write report"
@@ -73,9 +73,14 @@ docker-run:
 docker-stop:
 	docker rm -f vnu-rs 2>/dev/null || true
 
-# e.g. SMOKE_ARGS='--pages DIR --setting "VNU_PROFILE=eco idle<=30"' make profile-smoke
+# The three profiles with RSS limits (MB) about 20% over the PGO image on 8 CPUs.
+# Other settings replace them: SMOKE_SETTINGS='--setting "VNU_PROFILE=eco idle<=30"'.
+SMOKE_SETTINGS ?= --setting "VNU_PROFILE=eco idle<=30 loaded<=65 peak<=115" \
+	--setting "VNU_PROFILE=balanced idle<=52 loaded<=155 peak<=230" \
+	--setting "VNU_PROFILE=max idle<=200 loaded<=200 peak<=295"
+# e.g. SMOKE_ARGS='--pages DIR --count 50' make profile-smoke
 profile-smoke:
-	python3 ./scripts/profile_smoke.py --image $(DOCKER_IMAGE) $(SMOKE_ARGS)
+	python3 ./scripts/profile_smoke.py --image $(DOCKER_IMAGE) $(SMOKE_SETTINGS) $(SMOKE_ARGS)
 
 oracle-up:
 	docker run -d --rm --name vnu-java-oracle -p 127.0.0.1:8899:8888 -e JAVA_TOOL_OPTIONS="-Dnu.validator.datatype.warn=true -XX:-OmitStackTraceInFastThrow" ghcr.io/validator/validator:latest
