@@ -261,6 +261,8 @@ impl ValidatorPatternBuilder {
     /// documents, so they would grow without bound across documents.
     pub(crate) fn clear_value_tables(&mut self) {
         self.value_tables.clear();
+        // One document's values may have grown it large.
+        self.value_tables.shrink_to_fit();
     }
 
     /// The memo's derivative type; [`Self::data_deriv_kind`] has set its kind already.
