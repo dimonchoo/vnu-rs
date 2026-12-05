@@ -220,7 +220,7 @@ impl Schema {
                 pattern,
                 nullable,
                 content_type,
-                choice_members: [0; 4],
+                choice_filter: 0,
             });
         }
         pb.load_nodes(nodes);
@@ -235,7 +235,7 @@ impl PatternBuilder {
     fn load_nodes(&mut self, nodes: Vec<PatternNode>) {
         for mut node in nodes {
             let id = PatternId(self.nodes.len() as u32);
-            node.choice_members = self.choice_members(id, node.pattern);
+            node.choice_filter = self.new_choice_filter(node.pattern);
             self.nodes.push(node);
             if matches!(
                 node.pattern,
