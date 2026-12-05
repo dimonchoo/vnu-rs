@@ -98,8 +98,11 @@ pub struct Attribute<'a> {
 /// [`PATTERN_BYTES`]; on the 994-page corpus this cap saves as much time as 1M
 /// patterns did. [`set_max_patterns`] changes it.
 pub const DEFAULT_MAX_PATTERNS: usize = 300_000;
-/// About what a pattern with its memo costs: turns a memory budget into a cap.
-pub const PATTERN_BYTES: usize = 330;
+/// About the RSS a cached pattern with its memo costs, allocator slack included:
+/// turns a memory budget into a cap. Measured in the Docker image (mimalloc), one
+/// worker on the 994-page corpus: the server's RSS without a cap less its RSS with
+/// a cap of 0 grows by 70 to 79 bytes per pattern.
+pub const PATTERN_BYTES: usize = 80;
 const MAX_NEW_NAMES: usize = 1 << 16;
 
 static MAX_PATTERNS: AtomicUsize = AtomicUsize::new(DEFAULT_MAX_PATTERNS);

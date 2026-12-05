@@ -166,11 +166,11 @@ curl -s "http://127.0.0.1:8889/?out=json" -H "Content-Type: text/html" --data "<
 
 | Profile | Workers | `VNU_CACHE_MB` | Idle reset | Use it for |
 | :--- | :--- | :--- | :--- | :--- |
-| `eco` | CPUs, at most 2 | 50 | 10 s | A shared box, CI sidecar, light or bursty load |
-| `balanced` | CPUs, at most 8 | 100 | 30 s | The default: most of the speed at a small RSS |
-| `max` | CPUs, at most 32 | 1000 | off | A dedicated checker under constant heavy load |
+| `eco` | CPUs, at most 2 | 12 | 10 s | A shared box, CI sidecar, light or bursty load |
+| `balanced` | CPUs, at most 8 | 25 | 30 s | The default: most of the speed at a small RSS |
+| `max` | CPUs, at most 32 | 250 | off | A dedicated checker under constant heavy load |
 
-`VNU_CACHE_MB` is one budget that all workers share. It counts 330 bytes per cached pattern; real patterns take about a third of that, so the cache really uses about a third of the number.
+`VNU_CACHE_MB` is one budget that all workers share, in real MB: the RSS the RELAX NG caches may take, at about 80 bytes per cached pattern. The rest of the RSS (the workers' parsers, page buffers, allocator arenas) comes on top, so the server's RSS under load is a base that grows with the worker count plus up to `VNU_CACHE_MB`.
 
 Measured on 200 random pages from a real-site corpus (Docker on an 8-CPU Linux VM, warm server). Throughput in documents/s at 1, 4 and 8 concurrent clients; RSS in MB. Expect ±15% noise.
 

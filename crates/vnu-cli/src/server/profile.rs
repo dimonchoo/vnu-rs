@@ -44,12 +44,12 @@ impl Profile {
         }
     }
 
-    /// The budget of all the workers' RELAX NG memo caches, in MB.
+    /// The budget of all the workers' RELAX NG memo caches, in MB of RSS.
     fn cache_mb(self) -> usize {
         match self {
-            Self::Eco => 50,
-            Self::Balanced => 100,
-            Self::Max => 1000,
+            Self::Eco => 12,
+            Self::Balanced => 25,
+            Self::Max => 250,
         }
     }
 
@@ -129,7 +129,7 @@ mod tests {
     fn balanced_is_the_default() {
         let s = resolve(&[], 4);
         assert_eq!(s.profile, Profile::Balanced);
-        assert_eq!((s.workers, s.cache_mb), (4, 100));
+        assert_eq!((s.workers, s.cache_mb), (4, 25));
         assert_eq!(s.idle_reset, Some(Duration::from_secs(30)));
     }
 
@@ -146,11 +146,11 @@ mod tests {
     #[test]
     fn profiles_set_cache_and_idle_reset() {
         let eco = resolve(&[("VNU_PROFILE", "eco")], 8);
-        assert_eq!(eco.cache_mb, 50);
+        assert_eq!(eco.cache_mb, 12);
         assert_eq!(eco.idle_reset, Some(Duration::from_secs(10)));
         let max = resolve(&[("VNU_PROFILE", " MAX ")], 8);
         assert_eq!(max.profile, Profile::Max);
-        assert_eq!(max.cache_mb, 1000);
+        assert_eq!(max.cache_mb, 250);
         assert_eq!(max.idle_reset, None);
     }
 
@@ -177,6 +177,6 @@ mod tests {
     #[test]
     fn bad_values_fall_back_to_the_profile() {
         let s = resolve(&[("VNU_PROFILE", "turbo"), ("VNU_CACHE_MB", "lots")], 4);
-        assert_eq!((s.profile, s.cache_mb), (Profile::Balanced, 100));
+        assert_eq!((s.profile, s.cache_mb), (Profile::Balanced, 25));
     }
 }
