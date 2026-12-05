@@ -12,7 +12,7 @@ use crate::name::Name;
 use crate::name_class::{NameClass, NameClassId};
 use crate::pattern::*;
 use crate::pattern_builder::*;
-use crate::validator_pattern_builder::ValidatorPatternBuilder;
+use crate::validator_pattern_builder::{NO_INDEX, ValidatorPatternBuilder};
 
 #[allow(clippy::enum_variant_names)] // Java class names
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -113,8 +113,9 @@ impl ValidatorPatternBuilder {
     }
 
     fn name_filter(&mut self, p: PatternId) -> [u64; 4] {
-        if let Some(f) = self.memo(p).name_filter {
-            return f;
+        let i = self.memo(p).name_filter;
+        if i != NO_INDEX {
+            return self.name_filters[i as usize];
         }
         let f = match self.pb.pattern(p) {
             Pattern::Choice(p1, p2)
@@ -128,7 +129,16 @@ impl ValidatorPatternBuilder {
             Pattern::Element(nc, _) | Pattern::Attribute(nc, _) => self.name_class_filter(nc),
             _ => [0; 4],
         };
-        self.memo(p).name_filter = Some(f);
+        let i = match self.name_filter_ids.get(&f) {
+            Some(&i) => i,
+            None => {
+                let i = self.name_filters.len() as u32;
+                self.name_filters.push(f);
+                self.name_filter_ids.insert(f, i);
+                i
+            }
+        };
+        self.memo(p).name_filter = i;
         f
     }
 
