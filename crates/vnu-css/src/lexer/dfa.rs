@@ -99,9 +99,26 @@ impl Dfa {
         nodes.push(Node::Eps(entries));
         let entry = (nodes.len() - 1) as u32;
 
-        // Two ASCII chars share a class when every node treats them alike.
+        // Two ASCII chars share a class when every node treats them alike,
+        // that is when every distinct byte or set test does: thousands of
+        // nodes share a few dozen tests.
+        let mut tests: Vec<&Node> = Vec::new();
+        for n in &nodes {
+            let new = match n {
+                Node::Byte(b, _) => !tests
+                    .iter()
+                    .any(|t| matches!(t, Node::Byte(x, _) if x.eq_ignore_ascii_case(b))),
+                Node::Set(f, _) => !tests
+                    .iter()
+                    .any(|t| matches!(t, Node::Set(g, _) if std::ptr::fn_addr_eq(*f, *g))),
+                _ => false,
+            };
+            if new {
+                tests.push(n);
+            }
+        }
         let signature =
-            |c: char| -> Vec<bool> { nodes.iter().map(|n| n.accepts(c).is_some()).collect() };
+            |c: char| -> Vec<bool> { tests.iter().map(|n| n.accepts(c).is_some()).collect() };
         let mut sample = Vec::new();
         let mut sigs: Vec<Vec<bool>> = Vec::new();
         let mut class = [0u8; 128];
