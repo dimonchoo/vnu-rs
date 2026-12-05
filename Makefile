@@ -4,6 +4,8 @@ CARGO ?= cargo
 UPSTREAM_TESTS ?= $(firstword $(wildcard $(VNU_UPSTREAM_TESTS) ../validator-upstream/tests ../../validator-upstream/tests ./validator-upstream/tests))
 DOCKER_IMAGE ?= vnu-rs:latest
 DOCKER_PORT ?= 8889
+# eco | balanced | max: the server's resource profile in docker-run (README).
+DOCKER_PROFILE ?= balanced
 # PGO=0 make docker-build: plain release build, about half the build time.
 PGO ?= 1
 
@@ -19,7 +21,7 @@ help:
 	@echo "  make check          - Type check all crates"
 	@echo "  make fmt            - Format codebase with rustfmt"
 	@echo "  make docker-build   - Build minimal Debian release Docker image"
-	@echo "  make docker-run     - Run vnu-rs daemon in Docker (:$(DOCKER_PORT)->8888)"
+	@echo "  make docker-run     - Run vnu-rs daemon in Docker (:$(DOCKER_PORT)->8888, DOCKER_PROFILE=$(DOCKER_PROFILE))"
 	@echo "  make docker-stop    - Stop and remove vnu-rs Docker container"
 	@echo "  make profile-smoke  - Answers and RSS of server settings in temp containers (SMOKE_ARGS=...)"
 	@echo "  make oracle         - Diff vnu-rs vs Java vnu on the corpus (make oracle-up first; :8899)"
@@ -65,7 +67,7 @@ docker-build:
 
 docker-run:
 	docker rm -f vnu-rs 2>/dev/null || true
-	docker run -d --name vnu-rs -p 127.0.0.1:$(DOCKER_PORT):8888 -e VNU_BIND_ADDR=0.0.0.0 $(DOCKER_IMAGE)
+	docker run -d --name vnu-rs -p 127.0.0.1:$(DOCKER_PORT):8888 -e VNU_BIND_ADDR=0.0.0.0 -e VNU_PROFILE=$(DOCKER_PROFILE) $(DOCKER_IMAGE)
 	@echo "vnu-rs running at http://127.0.0.1:$(DOCKER_PORT)/?out=json"
 
 docker-stop:
