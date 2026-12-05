@@ -3,8 +3,10 @@ pub mod dispatch;
 pub mod fetch;
 mod fetch_guard;
 pub mod parse;
+mod profile;
 pub mod workers;
 
+use profile::ServerSettings;
 use std::net::TcpListener;
 use std::thread;
 use vnu_parser::{PATTERN_BYTES, set_max_patterns};
@@ -14,24 +16,25 @@ pub fn run_server(port: u16) {
     let bind_addr = std::env::var("VNU_BIND_ADDR").unwrap_or_else(|_| "127.0.0.1".to_string());
     let listener = TcpListener::bind((bind_addr.as_str(), port))
         .unwrap_or_else(|e| panic!("failed to bind to {}:{}: {}", bind_addr, port, e));
-    const MAX_WORKERS: usize = 32;
-    let worker_count = env_usize("VNU_SERVER_WORKERS")
-        .map(|n| n.clamp(1, MAX_WORKERS))
-        .unwrap_or_else(|| {
-            thread::available_parallelism()
-                .map(|n| n.get().clamp(4, MAX_WORKERS))
-                .unwrap_or(8)
-        });
+    let cpus = thread::available_parallelism().map_or(1, |n| n.get());
+    let settings = ServerSettings::from_env(cpus);
     // The budget of all the workers' RELAX NG memo caches, as patterns they share.
-    let cache_mb = env_usize("VNU_CACHE_MB").unwrap_or(DEFAULT_CACHE_MB);
-    let max_patterns = cache_mb.saturating_mul(1 << 20) / PATTERN_BYTES;
+    let max_patterns = settings.cache_mb.saturating_mul(1 << 20) / PATTERN_BYTES;
     set_max_patterns(max_patterns);
     println!(
-        "vnu-rs server listening on http://{}:{} ({} workers, {} MB cache: {} patterns)",
-        bind_addr, port, worker_count, cache_mb, max_patterns
+        "vnu-rs server listening on http://{}:{} ({} profile: {} workers, {} MB cache: {} patterns, idle reset {})",
+        bind_addr,
+        port,
+        settings.profile.name(),
+        settings.workers,
+        settings.cache_mb,
+        max_patterns,
+        settings
+            .idle_reset
+            .map_or("off".to_string(), |d| format!("{}s", d.as_secs()))
     );
 
-    let pool = spawn_worker_pool(worker_count);
+    let pool = spawn_worker_pool(settings.workers, settings.idle_reset);
 
     for stream in listener.incoming() {
         match stream {
@@ -41,18 +44,6 @@ pub fn run_server(port: u16) {
             }
         }
     }
-}
-
-const DEFAULT_CACHE_MB: usize = 100;
-
-/// A whole number from the environment; unset or not a number is `None`.
-fn env_usize(name: &str) -> Option<usize> {
-    let value = std::env::var(name).ok()?;
-    let parsed = value.trim().parse().ok();
-    if parsed.is_none() {
-        eprintln!("Ignoring {}={:?}: not a whole number", name, value);
-    }
-    parsed
 }
 
 #[cfg(test)]

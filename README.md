@@ -160,6 +160,52 @@ make docker-run
 curl -s "http://127.0.0.1:8889/?out=json" -H "Content-Type: text/html" --data "<!doctype html><title>Test</title>"
 ```
 
+#### Resource profiles
+
+`VNU_PROFILE=eco|balanced|max` (default `balanced`) picks the server's worker count, RELAX NG cache budget and idle reset. The worker count follows the CPUs the container may use (`--cpus` is respected), up to the profile's cap. `VNU_SERVER_WORKERS`, `VNU_CACHE_MB` and `VNU_IDLE_RESET_SECS` override the profile one by one.
+
+| Profile | Workers | `VNU_CACHE_MB` | Idle reset | Use it for |
+| :--- | :--- | :--- | :--- | :--- |
+| `eco` | CPUs, at most 2 | 50 | 10 s | A shared box, CI sidecar, light or bursty load |
+| `balanced` | CPUs, at most 8 | 100 | 30 s | The default: most of the speed at a small RSS |
+| `max` | CPUs, at most 32 | 1000 | off | A dedicated checker under constant heavy load |
+
+`VNU_CACHE_MB` is one budget that all workers share. It counts 330 bytes per cached pattern; real patterns take about a third of that, so the cache really uses about a third of the number.
+
+Measured on 200 random pages from a real-site corpus (Docker on an 8-CPU Linux VM, warm server). Throughput in documents/s at 1, 4 and 8 concurrent clients; RSS in MB. Expect ±15% noise.
+
+| `--cpus` | Profile | c1 | c4 | c8 | p95 at c8 | Peak RSS | Idle RSS |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | eco | 77 | 161 | 161 | 84 ms | 100 | 26 |
+| 8 | balanced | 78 | 294 | 476 | 47 ms | 214 | 52 |
+| 8 | max | 81 | 308 | 455 | 53 ms | 372 | 332 |
+| 4 | eco | 77 | 163 | 162 | 84 ms | 97 | 26 |
+| 4 | balanced | 77 | 287 | 315 | 56 ms | 143 | 40 |
+| 4 | max | 61 | 258 | 297 | 65 ms | 274 | 234 |
+| 2 | eco | 79 | 162 | 162 | 85 ms | 96 | 25 |
+| 2 | balanced | 80 | 165 | 165 | 82 ms | 114 | 26 |
+| 1 | eco | 76 | 80 | 84 | 156 ms | 85 | 20 |
+| 1 | balanced | 80 | 83 | 85 | 157 ms | 88 | 20 |
+
+Idle RSS is the RSS after the idle reset has run; `max` never resets, so it keeps its peak. More workers than CPUs do not help: with `--cpus 1`, 8 workers gave 30 docs/s against 67 for 1 worker.
+
+```bash
+# eco: about 25 MB idle, about 160 docs/s
+docker run -d --name vnu-rs -p 127.0.0.1:8889:8888 -e VNU_BIND_ADDR=0.0.0.0 \
+  -e VNU_PROFILE=eco --cpus 2 --memory 160m vnu-rs:latest
+
+# balanced: about 40 MB idle, about 300 docs/s
+docker run -d --name vnu-rs -p 127.0.0.1:8889:8888 -e VNU_BIND_ADDR=0.0.0.0 \
+  -e VNU_PROFILE=balanced --cpus 4 --memory 256m vnu-rs:latest
+
+# max: all CPUs, keeps its caches warm
+docker run -d --name vnu-rs -p 127.0.0.1:8889:8888 -e VNU_BIND_ADDR=0.0.0.0 \
+  -e VNU_PROFILE=max --memory 1g vnu-rs:latest
+
+# or with make:
+make docker-run DOCKER_PROFILE=eco
+```
+
 ---
 
 ## Usage Guide
@@ -285,7 +331,7 @@ This evaluates all 5,824 official W3C fixtures in parallel and outputs the full 
 | `make parity` | Run the full 5,824 upstream W3C test suite |
 | `make fmt` | Format the entire codebase using `rustfmt` |
 | `make docker-build` | Build the minimal Alpine Docker image (`vnu-rs:latest`) |
-| `make docker-run` | Start the Docker daemon on port `8889` |
+| `make docker-run` | Start the Docker daemon on port `8889` (`DOCKER_PROFILE=eco\|balanced\|max`) |
 | `make docker-stop` | Stop and remove the Docker daemon |
 | `make oracle` | Run differential testing comparing Rust against Java v.Nu |
 | `make audit-site` | Run comparative site audit script against Java and Rust |
