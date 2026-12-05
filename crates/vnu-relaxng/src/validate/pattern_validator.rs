@@ -92,18 +92,21 @@ pub struct Attribute<'a> {
     pub value: &'a str,
 }
 
-/// Patterns and names made while validating beyond these are dropped between
-/// documents. A pattern with its memo costs about [`PATTERN_BYTES`], so the cap
-/// keeps a warm validator near 110 MB; on the 994-page corpus it saves as much
-/// time as 1M patterns (330 MB) did. [`set_max_patterns`] changes it.
+/// The validators of a process share one budget of patterns made while
+/// validating: between documents, a validator drops the ones it made once all of
+/// them together have more. A pattern with its memo costs about
+/// [`PATTERN_BYTES`]; on the 994-page corpus this cap saves as much time as 1M
+/// patterns did. [`set_max_patterns`] changes it.
 pub const DEFAULT_MAX_PATTERNS: usize = 300_000;
 /// About what a pattern with its memo costs: turns a memory budget into a cap.
 pub const PATTERN_BYTES: usize = 330;
 const MAX_NEW_NAMES: usize = 1 << 16;
 
 static MAX_PATTERNS: AtomicUsize = AtomicUsize::new(DEFAULT_MAX_PATTERNS);
+/// Patterns made while validating that the validators of the process keep.
+static LIVE_PATTERNS: AtomicUsize = AtomicUsize::new(0);
 
-/// Sets the pattern cap of every validator in the process, from its next `reset`.
+/// Sets the pattern budget of all the validators in the process, from their next `reset`.
 pub fn set_max_patterns(max_patterns: usize) {
     MAX_PATTERNS.store(max_patterns, Ordering::Relaxed);
 }
@@ -120,6 +123,8 @@ pub struct PatternValidator {
     stack: Vec<Name>,
     suppress_depth: usize,
     errors: Vec<ValidationError>,
+    /// This validator's share of `LIVE_PATTERNS`.
+    live_patterns: usize,
 }
 
 impl std::fmt::Debug for PatternValidator {
@@ -130,6 +135,12 @@ impl std::fmt::Debug for PatternValidator {
             .field("suppress_depth", &self.suppress_depth)
             .field("patterns", &self.builder.pb.len())
             .finish_non_exhaustive()
+    }
+}
+
+impl Drop for PatternValidator {
+    fn drop(&mut self) {
+        LIVE_PATTERNS.fetch_sub(self.live_patterns, Ordering::Relaxed);
     }
 }
 
@@ -148,6 +159,7 @@ impl PatternValidator {
             stack: Vec::with_capacity(48),
             suppress_depth: 0,
             errors: Vec::new(),
+            live_patterns: 0,
         };
         v.reset();
         v
@@ -161,8 +173,15 @@ impl PatternValidator {
 
     /// `reset()`.
     pub fn reset(&mut self) {
-        self.builder
-            .reset_if_larger_than(MAX_PATTERNS.load(Ordering::Relaxed), MAX_NEW_NAMES);
+        let made = self.builder.made_patterns();
+        let added = made.saturating_sub(self.live_patterns);
+        let live = LIVE_PATTERNS.fetch_add(added, Ordering::Relaxed) + added;
+        self.live_patterns = made;
+        let over_budget = made > 0 && live > MAX_PATTERNS.load(Ordering::Relaxed);
+        if self.builder.reset(over_budget, MAX_NEW_NAMES) {
+            LIVE_PATTERNS.fetch_sub(self.live_patterns, Ordering::Relaxed);
+            self.live_patterns = 0;
+        }
         if self.builder.memos.is_empty() {
             self.recover_pattern_table.clear();
         }

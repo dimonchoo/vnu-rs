@@ -10,19 +10,40 @@ use crate::pattern_builder::*;
 use crate::schema::Schema;
 
 /// `PatternMemo`. Java keeps one memo object per pattern; here the memo of pattern
-/// `p` is `memos[p]`, and the memoized derivatives are pattern ids. The memos keyed
-/// by a name are in the builder's tables. The data derivative type is boxed: most
-/// memos never get one, and there is a memo per pattern.
-#[derive(Debug, Default)]
+/// `p` is `memos[p]`, and the memoized derivatives are pattern ids, [`UNSET`] until
+/// computed. The memos keyed by a name are in the builder's tables. Most memos get
+/// no data derivative type and share their name filter with many others, so both
+/// are indexes into tables of the builder, [`NO_INDEX`] until computed.
+#[derive(Debug, Clone, Copy)]
 pub(crate) struct PatternMemo {
-    pub end_attributes: Option<PatternId>,
-    pub text_only: Option<PatternId>,
-    pub end_tag_deriv: Option<PatternId>,
-    pub mixed_text_deriv: Option<PatternId>,
-    pub ignore_missing_attributes: Option<PatternId>,
-    pub data_deriv_type: Option<Box<DataDerivType>>,
-    /// See `may_start`.
-    pub name_filter: Option<[u64; 4]>,
+    pub end_attributes: PatternId,
+    pub text_only: PatternId,
+    pub end_tag_deriv: PatternId,
+    pub mixed_text_deriv: PatternId,
+    pub ignore_missing_attributes: PatternId,
+    /// Index in `data_deriv_types`.
+    pub data_deriv_type: u32,
+    /// Index in `name_filters`. See `may_start`.
+    pub name_filter: u32,
+}
+
+/// A memoized derivative not computed yet.
+pub(crate) const UNSET: PatternId = PatternId(u32::MAX);
+/// A memo index not set yet.
+pub(crate) const NO_INDEX: u32 = u32::MAX;
+
+impl Default for PatternMemo {
+    fn default() -> Self {
+        Self {
+            end_attributes: UNSET,
+            text_only: UNSET,
+            end_tag_deriv: UNSET,
+            mixed_text_deriv: UNSET,
+            ignore_missing_attributes: UNSET,
+            data_deriv_type: NO_INDEX,
+            name_filter: NO_INDEX,
+        }
+    }
 }
 
 pub struct ValidatorPatternBuilder {
@@ -39,8 +60,14 @@ pub struct ValidatorPatternBuilder {
     pub(crate) datatypes: Vec<Box<dyn Datatype>>,
     /// `ValuePattern.getValue()`: the values of the schema's literals.
     pub(crate) values: Vec<Option<String>>,
-    /// Patterns whose memo has a value table (see `clear_value_tables`).
-    pub(crate) value_tables: Vec<PatternId>,
+    /// The memos' data derivative types.
+    pub(crate) data_deriv_types: Vec<DataDerivType>,
+    /// The memos' value tables of `ValueDataDerivType`, by pattern (see
+    /// `clear_value_tables`).
+    pub(crate) value_tables: FxHashMap<PatternId, FxHashMap<String, PatternId>>,
+    /// The distinct name filters of the memos, and their indexes.
+    pub(crate) name_filters: Vec<[u64; 4]>,
+    pub(crate) name_filter_ids: FxHashMap<[u64; 4], u32>,
     base_len: usize,
     base_namespaces: usize,
     base_names: usize,
@@ -71,20 +98,29 @@ impl ValidatorPatternBuilder {
             choice_map: FxHashSet::default(),
             datatypes,
             values,
-            value_tables: Vec::new(),
+            data_deriv_types: Vec::new(),
+            value_tables: FxHashMap::default(),
+            name_filters: Vec::new(),
+            name_filter_ids: FxHashMap::default(),
             base_len,
             base_namespaces,
             base_names,
         }
     }
 
+    /// Patterns made while validating, beyond the schema's.
+    pub fn made_patterns(&self) -> usize {
+        self.pb.len() - self.base_len
+    }
+
     /// Called between documents. Java builds a new builder per document; here the
     /// memos are kept as a cache, except the ones keyed by attribute values, and
-    /// everything made while validating is dropped once there are more than
-    /// `max_patterns` patterns or `max_names` names.
-    pub fn reset_if_larger_than(&mut self, max_patterns: usize, max_names: usize) {
+    /// everything made while validating is dropped when `over_budget` or once
+    /// there are more than `max_names` names. Returns whether it was dropped.
+    pub fn reset(&mut self, over_budget: bool, max_names: usize) -> bool {
         self.clear_value_tables();
-        if self.pb.len() > max_patterns || self.pb.names.len() > self.base_names + max_names {
+        let reset = over_budget || self.pb.names.len() > self.base_names + max_names;
+        if reset {
             self.pb.truncate(self.base_len);
             self.pb
                 .names
@@ -93,14 +129,21 @@ impl ValidatorPatternBuilder {
             self.start_tag_open_memo.clear();
             self.start_tag_open_recover_memo.clear();
             self.start_attribute_memo.clear();
-            self.value_tables.clear();
-            // Else the tables keep the size the biggest document grew them to.
-            self.pb.shrink_to(max_patterns);
-            self.memos.shrink_to(max_patterns);
+            self.data_deriv_types.clear();
+            self.name_filters.clear();
+            self.name_filter_ids.clear();
+            // Else the tables keep the size they grew to, which other validators
+            // of the process may need.
+            self.pb.shrink_to(self.base_len);
+            self.memos.shrink_to(self.base_len);
+            self.data_deriv_types.shrink_to_fit();
+            self.name_filters.shrink_to_fit();
+            self.name_filter_ids.shrink_to_fit();
             self.start_tag_open_memo.shrink_to_fit();
             self.start_tag_open_recover_memo.shrink_to_fit();
             self.start_attribute_memo.shrink_to_fit();
         }
+        reset
     }
 
     #[inline]
@@ -224,51 +267,56 @@ impl ValidatorPatternBuilder {
 
     /// `PatternMemo.endAttributes()`.
     pub fn end_attributes(&mut self, p: PatternId) -> PatternId {
-        if let Some(r) = self.memo(p).end_attributes {
+        let r = self.memo(p).end_attributes;
+        if r != UNSET {
             return r;
         }
         let r = self.end_attributes_function(p);
-        self.memo(p).end_attributes = Some(r);
+        self.memo(p).end_attributes = r;
         r
     }
 
     /// `PatternMemo.ignoreMissingAttributes()`.
     pub fn ignore_missing_attributes(&mut self, p: PatternId) -> PatternId {
-        if let Some(r) = self.memo(p).ignore_missing_attributes {
+        let r = self.memo(p).ignore_missing_attributes;
+        if r != UNSET {
             return r;
         }
         let r = self.ignore_missing_attributes_function(p);
-        self.memo(p).ignore_missing_attributes = Some(r);
+        self.memo(p).ignore_missing_attributes = r;
         r
     }
 
     /// `PatternMemo.textOnly()`.
     pub fn text_only(&mut self, p: PatternId) -> PatternId {
-        if let Some(r) = self.memo(p).text_only {
+        let r = self.memo(p).text_only;
+        if r != UNSET {
             return r;
         }
         let r = self.text_only_function(p);
-        self.memo(p).text_only = Some(r);
+        self.memo(p).text_only = r;
         r
     }
 
     /// `PatternMemo.endTagDeriv()`.
     pub fn end_tag_deriv(&mut self, p: PatternId) -> PatternId {
-        if let Some(r) = self.memo(p).end_tag_deriv {
+        let r = self.memo(p).end_tag_deriv;
+        if r != UNSET {
             return r;
         }
         let r = self.end_tag_deriv_function(p);
-        self.memo(p).end_tag_deriv = Some(r);
+        self.memo(p).end_tag_deriv = r;
         r
     }
 
     /// `PatternMemo.mixedTextDeriv()`.
     pub fn mixed_text_deriv(&mut self, p: PatternId) -> PatternId {
-        if let Some(r) = self.memo(p).mixed_text_deriv {
+        let r = self.memo(p).mixed_text_deriv;
+        if r != UNSET {
             return r;
         }
         let r = self.mixed_text_deriv_function(p);
-        self.memo(p).mixed_text_deriv = Some(r);
+        self.memo(p).mixed_text_deriv = r;
         r
     }
 

@@ -3,10 +3,9 @@
 //! `InconsistentDataDerivType`; `DataDerivTypeFunction`; `DataDerivFunction`.
 
 use crate::datatype::{DatatypeException, DatatypeId};
-use crate::fx_hash::FxHashMap;
 use crate::pattern::*;
 use crate::pattern_builder::*;
-use crate::validator_pattern_builder::ValidatorPatternBuilder;
+use crate::validator_pattern_builder::{NO_INDEX, UNSET, ValidatorPatternBuilder};
 
 /// Datatype errors collected while deriving (`PatternValidator.datatypeErrors`),
 /// keyed by message like the Java map.
@@ -21,26 +20,24 @@ pub(crate) enum DataDerivKind {
     Inconsistent,
 }
 
-/// A memo's `DataDerivType`: its kind and the derivatives it caches.
+/// A memo's `DataDerivType`: its kind and the derivatives it caches, [`UNSET`]
+/// until computed. A value type's table by value is in `value_tables`.
 #[derive(Debug)]
 pub(crate) struct DataDerivType {
     kind: DataDerivKind,
     /// Single: the derivative. Blank: for blank strings. Data: for valid strings.
     /// Value: for strings that are not a value of the datatype.
-    first: Option<PatternId>,
+    first: PatternId,
     /// Blank: for non-blank strings. Data: for invalid strings.
-    second: Option<PatternId>,
-    /// Value: by value.
-    value_table: Option<FxHashMap<String, PatternId>>,
+    second: PatternId,
 }
 
 impl DataDerivType {
     fn new(kind: DataDerivKind) -> Self {
         Self {
             kind,
-            first: None,
-            second: None,
-            value_table: None,
+            first: UNSET,
+            second: UNSET,
         }
     }
 }
@@ -94,11 +91,12 @@ impl ValidatorPatternBuilder {
 
     /// `PatternMemo.dataDerivType()`.
     fn data_deriv_kind(&mut self, p: PatternId) -> DataDerivKind {
-        if let Some(t) = &self.memo(p).data_deriv_type {
-            return t.kind;
+        let i = self.memo(p).data_deriv_type;
+        if i != NO_INDEX {
+            return self.data_deriv_types[i as usize].kind;
         }
         let kind = self.data_deriv_type_function(p);
-        self.memo(p).data_deriv_type = Some(Box::new(DataDerivType::new(kind)));
+        self.set_ddt(p, kind);
         kind
     }
 
@@ -154,34 +152,35 @@ impl ValidatorPatternBuilder {
                         t.second
                     }
                 }
-                _ => None,
+                _ => UNSET,
             }
         };
-        if let Some(r) = cached {
-            return r;
+        if cached != UNSET {
+            return cached;
         }
         match kind {
             DataDerivKind::Single => {
                 let r = self.data_deriv_function(p, s, errors);
-                self.ddt(p).first = Some(r);
+                self.ddt(p).first = r;
                 r
             }
             DataDerivKind::Blank => {
                 let r = self.data_deriv_function(p, s, errors);
                 if is_blank(s) {
-                    self.ddt(p).first = Some(r);
+                    self.ddt(p).first = r;
                 } else {
-                    self.ddt(p).second = Some(r);
+                    self.ddt(p).second = r;
                 }
                 r
             }
             DataDerivKind::Data(dt) => match self.datatypes[dt.0 as usize].check_valid(s) {
                 Ok(()) => {
-                    if let Some(r) = self.ddt(p).first {
+                    let r = self.ddt(p).first;
+                    if r != UNSET {
                         return r;
                     }
                     let r = self.data_deriv_function(p, s, errors);
-                    self.ddt(p).first = Some(r);
+                    self.ddt(p).first = r;
                     r
                 }
                 Err(e) => {
@@ -190,36 +189,31 @@ impl ValidatorPatternBuilder {
                             errors.push((msg, e));
                         }
                     }
-                    if let Some(r) = self.ddt(p).second {
+                    let r = self.ddt(p).second;
+                    if r != UNSET {
                         return r;
                     }
                     let r = self.data_deriv_function(p, s, errors);
-                    self.ddt(p).second = Some(r);
+                    self.ddt(p).second = r;
                     r
                 }
             },
             DataDerivKind::Value(dt) => match self.datatypes[dt.0 as usize].create_value(s) {
                 None => {
-                    if let Some(r) = self.ddt(p).first {
+                    let r = self.ddt(p).first;
+                    if r != UNSET {
                         return r;
                     }
                     let r = self.data_deriv_function(p, s, errors);
-                    self.ddt(p).first = Some(r);
+                    self.ddt(p).first = r;
                     r
                 }
                 Some(value) => {
-                    if let Some(&r) = self.ddt(p).value_table.as_ref().and_then(|t| t.get(&value)) {
+                    if let Some(&r) = self.value_tables.get(&p).and_then(|t| t.get(&value)) {
                         return r;
                     }
                     let r = self.data_deriv_function(p, s, errors);
-                    let table = &mut self.ddt(p).value_table;
-                    if table.is_none() {
-                        self.value_tables.push(p);
-                    }
-                    self.ddt(p)
-                        .value_table
-                        .get_or_insert_with(FxHashMap::default)
-                        .insert(value, r);
+                    self.value_tables.entry(p).or_default().insert(value, r);
                     r
                 }
             },
@@ -230,16 +224,24 @@ impl ValidatorPatternBuilder {
     /// Drops the derivatives memoized per attribute value: their keys come from the
     /// documents, so they would grow without bound across documents.
     pub(crate) fn clear_value_tables(&mut self) {
-        for p in std::mem::take(&mut self.value_tables) {
-            self.ddt(p).value_table = None;
-        }
+        self.value_tables.clear();
     }
 
     /// The memo's derivative type; [`Self::data_deriv_kind`] has set it already.
     fn ddt(&mut self, p: PatternId) -> &mut DataDerivType {
-        self.memo(p)
-            .data_deriv_type
-            .get_or_insert_with(|| Box::new(DataDerivType::new(DataDerivKind::Inconsistent)))
+        let mut i = self.memo(p).data_deriv_type;
+        if i == NO_INDEX {
+            i = self.set_ddt(p, DataDerivKind::Inconsistent);
+        }
+        &mut self.data_deriv_types[i as usize]
+    }
+
+    /// Gives the memo of `p` a new derivative type of `kind`; returns its index.
+    fn set_ddt(&mut self, p: PatternId, kind: DataDerivKind) -> u32 {
+        let i = self.data_deriv_types.len() as u32;
+        self.data_deriv_types.push(DataDerivType::new(kind));
+        self.memo(p).data_deriv_type = i;
+        i
     }
 
     /// `DataDerivFunction`.

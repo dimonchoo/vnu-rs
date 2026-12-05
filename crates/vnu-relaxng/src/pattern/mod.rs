@@ -59,9 +59,9 @@ pub struct PatternNode {
     pub pattern: Pattern,
     pub nullable: bool,
     pub content_type: u8,
-    /// A Bloom filter of the members of a choice, or of the pattern itself for any
-    /// other kind: a pattern whose bit is clear is not one of them.
-    pub choice_members: [u64; 4],
+    /// For a choice, the index in the builder's `choice_filters` of the Bloom
+    /// filter of its members: a pattern whose bit is clear is not one of them.
+    pub choice_filter: u32,
 }
 
 /// Callbacks of Jing's `PatternVisitor`.
