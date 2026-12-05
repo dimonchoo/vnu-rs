@@ -108,13 +108,19 @@ impl ValidatorPatternBuilder {
         }
     }
 
+    /// Patterns made while validating, beyond the schema's.
+    pub fn made_patterns(&self) -> usize {
+        self.pb.len() - self.base_len
+    }
+
     /// Called between documents. Java builds a new builder per document; here the
     /// memos are kept as a cache, except the ones keyed by attribute values, and
-    /// everything made while validating is dropped once there are more than
-    /// `max_patterns` patterns or `max_names` names.
-    pub fn reset_if_larger_than(&mut self, max_patterns: usize, max_names: usize) {
+    /// everything made while validating is dropped when `over_budget` or once
+    /// there are more than `max_names` names. Returns whether it was dropped.
+    pub fn reset(&mut self, over_budget: bool, max_names: usize) -> bool {
         self.clear_value_tables();
-        if self.pb.len() > max_patterns || self.pb.names.len() > self.base_names + max_names {
+        let reset = over_budget || self.pb.names.len() > self.base_names + max_names;
+        if reset {
             self.pb.truncate(self.base_len);
             self.pb
                 .names
@@ -126,16 +132,18 @@ impl ValidatorPatternBuilder {
             self.data_deriv_types.clear();
             self.name_filters.clear();
             self.name_filter_ids.clear();
-            // Else the tables keep the size the biggest document grew them to.
-            self.pb.shrink_to(max_patterns);
-            self.memos.shrink_to(max_patterns);
-            self.data_deriv_types.shrink_to(max_patterns);
+            // Else the tables keep the size they grew to, which other validators
+            // of the process may need.
+            self.pb.shrink_to(self.base_len);
+            self.memos.shrink_to(self.base_len);
+            self.data_deriv_types.shrink_to_fit();
             self.name_filters.shrink_to_fit();
             self.name_filter_ids.shrink_to_fit();
             self.start_tag_open_memo.shrink_to_fit();
             self.start_tag_open_recover_memo.shrink_to_fit();
             self.start_attribute_memo.shrink_to_fit();
         }
+        reset
     }
 
     #[inline]

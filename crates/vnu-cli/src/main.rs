@@ -254,6 +254,8 @@ fn main() {
             .map(|n| n.get())
             .unwrap_or(4)
             .min(opts.files.len());
+        // The threads share the pattern budget of one validator each.
+        vnu_parser::set_max_patterns(vnu_parser::DEFAULT_MAX_PATTERNS * worker_count);
         let next_idx = AtomicUsize::new(0);
         let files_ref = &opts.files;
         let next_idx_ref = &next_idx;

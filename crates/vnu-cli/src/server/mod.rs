@@ -22,12 +22,12 @@ pub fn run_server(port: u16) {
                 .map(|n| n.get().clamp(4, MAX_WORKERS))
                 .unwrap_or(8)
         });
-    // The budget of all the workers' RELAX NG memo caches, as a pattern cap per worker.
+    // The budget of all the workers' RELAX NG memo caches, as patterns they share.
     let cache_mb = env_usize("VNU_CACHE_MB").unwrap_or(DEFAULT_CACHE_MB);
-    let max_patterns = cache_mb.saturating_mul(1 << 20) / worker_count / PATTERN_BYTES;
+    let max_patterns = cache_mb.saturating_mul(1 << 20) / PATTERN_BYTES;
     set_max_patterns(max_patterns);
     println!(
-        "vnu-rs server listening on http://{}:{} ({} workers, {} MB cache: {} patterns each)",
+        "vnu-rs server listening on http://{}:{} ({} workers, {} MB cache: {} patterns)",
         bind_addr, port, worker_count, cache_mb, max_patterns
     );
 
