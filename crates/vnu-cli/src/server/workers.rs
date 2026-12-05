@@ -87,24 +87,6 @@ impl WorkerPool {
     }
 }
 
-/// How long a worker waits idle before it drops its engine's caches:
-/// `VNU_IDLE_RESET_SECS`, 30 by default; 0 keeps them.
-fn idle_reset_after() -> Option<Duration> {
-    let secs = match std::env::var("VNU_IDLE_RESET_SECS") {
-        Ok(value) => value.trim().parse().unwrap_or_else(|_| {
-            eprintln!(
-                "Ignoring VNU_IDLE_RESET_SECS={:?}: not a whole number",
-                value
-            );
-            DEFAULT_IDLE_RESET_SECS
-        }),
-        Err(_) => DEFAULT_IDLE_RESET_SECS,
-    };
-    (secs > 0).then(|| Duration::from_secs(secs))
-}
-
-const DEFAULT_IDLE_RESET_SECS: u64 = 30;
-
 /// Gives the memory the calling thread freed back to the OS.
 fn return_freed_memory() {
     // SAFETY: mi_collect takes no pointers; it only frees mimalloc's own unused memory.
@@ -112,7 +94,8 @@ fn return_freed_memory() {
 }
 
 /// Spawns `worker_count` workers and returns the pool to submit connections to.
-pub fn spawn_worker_pool(worker_count: usize) -> Arc<WorkerPool> {
+/// With `idle_reset`, a worker idle that long drops its engine's caches.
+pub fn spawn_worker_pool(worker_count: usize, idle_reset: Option<Duration>) -> Arc<WorkerPool> {
     let pool = Arc::new(WorkerPool {
         state: Mutex::new(PoolState {
             queue: VecDeque::new(),
@@ -124,7 +107,6 @@ pub fn spawn_worker_pool(worker_count: usize) -> Arc<WorkerPool> {
         capacity: PER_WORKER_QUEUE_CAPACITY * worker_count,
     });
 
-    let idle_reset = idle_reset_after();
     for worker_id in 0..worker_count {
         let pool = Arc::clone(&pool);
         thread::spawn(move || {
@@ -215,7 +197,7 @@ mod tests {
     fn answers_sequential_and_concurrent_connections() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
-        let pool = spawn_worker_pool(2);
+        let pool = spawn_worker_pool(2, None);
         thread::spawn(move || {
             for stream in listener.incoming().flatten() {
                 pool.submit(stream);

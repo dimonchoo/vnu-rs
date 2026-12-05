@@ -126,6 +126,9 @@ OPTIONS
         Run as an HTTP server matching the official v.Nu API (default port: 8888).
         ?doc= fetches refuse loopback, private and link-local hosts and ignore
         HTTP(S)_PROXY. Set VNU_ALLOW_PRIVATE_FETCH=1 to check local dev sites.
+        VNU_PROFILE=eco|balanced|max (default balanced) sets the worker count,
+        cache budget and idle reset; VNU_SERVER_WORKERS, VNU_CACHE_MB and
+        VNU_IDLE_RESET_SECS override it.
 
     --verbose
         Verbose output; prints names of files being checked.
