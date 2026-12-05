@@ -324,10 +324,18 @@ impl Parser {
     // ---- JavaCC runtime -------------------------------------------------
 
     /// `t.next`, read from the token manager when not there yet.
+    #[inline]
     fn next_of(&mut self, t: usize) -> Result<usize, String> {
-        if let Some(n) = self.slots[t].next {
-            return Ok(n);
+        match self.slots[t].next {
+            Some(n) => Ok(n),
+            None => self.read_next(t),
         }
+    }
+
+    /// [`Parser::next_of`] for a `t` without `next` yet: kept out of line so
+    /// that the lookahead's many calls for known tokens stay cheap.
+    #[inline(never)]
+    fn read_next(&mut self, t: usize) -> Result<usize, String> {
         let tok = self.lexer.next_token().map_err(|e| e.message)?;
         self.slots.push(Slot {
             tok,
