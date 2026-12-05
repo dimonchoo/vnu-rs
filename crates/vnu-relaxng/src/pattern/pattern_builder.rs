@@ -5,6 +5,7 @@ use crate::datatype::{DatatypeId, DatatypeRef, ValueId};
 use crate::fx_hash::FxHashMap;
 use crate::name::NameTable;
 use crate::name_class::NameClasses;
+use crate::pattern::interner::Interner;
 use crate::pattern::*;
 
 pub const EMPTY: PatternId = PatternId(0);
@@ -17,10 +18,10 @@ pub const ERROR: PatternId = PatternId(4);
 pub struct PatternBuilder {
     pub(crate) nodes: Vec<PatternNode>,
     /// The `choice_filter`s of the choice nodes, so that other nodes have none.
-    choice_filters: Vec<[u64; 4]>,
+    choice_filters: Vec<u128>,
     /// `PatternInterner` for the patterns this builder makes (choice, group,
     /// interleave, oneOrMore, after).
-    interner: FxHashMap<Pattern, PatternId>,
+    interner: Interner,
     pub names: NameTable,
     pub name_classes: NameClasses,
     pub(crate) datatypes: Vec<DatatypeRef>,
@@ -34,7 +35,7 @@ impl Default for PatternBuilder {
         let mut b = Self {
             nodes: Vec::new(),
             choice_filters: Vec::new(),
-            interner: FxHashMap::default(),
+            interner: Interner::default(),
             names: NameTable::default(),
             name_classes: NameClasses::default(),
             datatypes: Vec::new(),
@@ -91,8 +92,7 @@ impl PatternBuilder {
         let node = self.node(this);
         match node.pattern {
             Pattern::Choice(p1, p2) => {
-                let (w, b) = filter_bit(p.0);
-                self.choice_filters[node.choice_filter as usize][w] & b != 0
+                self.choice_filters[node.choice_filter as usize] & choice_bit(p.0) != 0
                     && (self.contains_choice(p1, p) || self.contains_choice(p2, p))
             }
             _ => this == p,
@@ -101,15 +101,15 @@ impl PatternBuilder {
 
     /// The Bloom filter of the members of choice `p`, or of `p` itself for any other
     /// kind. A pattern that is not loaded yet counts as having every bit.
-    fn choice_members(&self, p: PatternId) -> [u64; 4] {
+    fn choice_members(&self, p: PatternId) -> u128 {
         match self.nodes.get(p.0 as usize) {
-            None => [u64::MAX; 4],
+            None => u128::MAX,
             Some(&PatternNode {
                 pattern: Pattern::Choice(..),
                 choice_filter,
                 ..
             }) => self.choice_filters[choice_filter as usize],
-            Some(_) => filter_of(p.0),
+            Some(_) => choice_bit(p.0),
         }
     }
 
@@ -118,7 +118,7 @@ impl PatternBuilder {
     pub(crate) fn new_choice_filter(&mut self, pattern: Pattern) -> u32 {
         match pattern {
             Pattern::Choice(p1, p2) => {
-                let f = filter_union(self.choice_members(p1), self.choice_members(p2));
+                let f = self.choice_members(p1) | self.choice_members(p2);
                 self.choice_filters.push(f);
                 self.choice_filters.len() as u32 - 1
             }
@@ -177,17 +177,18 @@ impl PatternBuilder {
 
     /// `PatternInterner.intern`.
     pub(crate) fn intern(&mut self, pattern: Pattern) -> PatternId {
-        if let Some(&id) = self.interner.get(&pattern) {
+        if let Some(id) = self.interner.get(&self.nodes, pattern) {
             return id;
         }
         let id = self.alloc(pattern);
-        self.interner.insert(pattern, id);
+        self.interner.insert(&self.nodes, pattern, id);
         id
     }
 
-    /// Records `pattern` as interned at `id` (loading a compiled schema).
-    pub(crate) fn register_interned(&mut self, pattern: Pattern, id: PatternId) {
-        self.interner.insert(pattern, id);
+    /// Interns again the nodes of the kinds the builder interns (loading a
+    /// compiled schema).
+    pub(crate) fn rebuild_interner(&mut self) {
+        self.interner.rebuild(&self.nodes);
     }
 
     /// Drops the patterns allocated after the first `len` ones.
@@ -197,22 +198,15 @@ impl PatternBuilder {
             if matches!(node.pattern, Pattern::Choice(..)) {
                 filters = filters.min(node.choice_filter as usize);
             }
-            if self
-                .interner
-                .get(&node.pattern)
-                .is_some_and(|id| id.0 as usize >= len)
-            {
-                self.interner.remove(&node.pattern);
-            }
         }
         self.choice_filters.truncate(filters);
+        self.interner.rebuild(&self.nodes);
     }
 
     /// Gives back the memory held for more than `capacity` patterns.
     pub(crate) fn shrink_to(&mut self, capacity: usize) {
         self.nodes.shrink_to(capacity);
         self.choice_filters.shrink_to(capacity / 4);
-        self.interner.shrink_to(capacity);
     }
 
     /// Mutates an element pattern when the schema is expanded (`ElementPattern.expand`).
@@ -329,6 +323,12 @@ impl PatternBuilder {
             Pattern::After(..) | Pattern::Ref(_) => {}
         }
     }
+}
+
+/// The bit of `id` in a 128-bit Bloom filter of ids.
+#[inline]
+fn choice_bit(id: u32) -> u128 {
+    1 << (id.wrapping_mul(0x9E37_79B9) >> 25)
 }
 
 /// The word and bit of `id` in a 256-bit Bloom filter of ids.

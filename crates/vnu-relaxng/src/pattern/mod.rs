@@ -8,6 +8,7 @@
 //! by [`PatternId`]. Java compares patterns by identity; here that is id equality.
 
 pub mod datatype;
+pub(crate) mod interner;
 pub mod name;
 pub mod name_class;
 pub mod pattern_builder;

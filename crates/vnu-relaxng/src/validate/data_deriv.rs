@@ -42,7 +42,40 @@ impl DataDerivType {
     }
 }
 
+/// A memo's `data_deriv_type` with this bit set holds the kind only, with no
+/// derivative cached yet: most types never cache one, a value type's derivatives
+/// being in `value_tables`, so a table entry is made for the first derivative.
+const KIND_ONLY: u32 = 1 << 31;
+const KIND_SHIFT: u32 = 28;
+const DATATYPE_MASK: u32 = (1 << KIND_SHIFT) - 1;
+
 impl DataDerivKind {
+    /// The kind as a memo's `data_deriv_type`, if its datatype id fits.
+    fn to_memo(self) -> Option<u32> {
+        use DataDerivKind::*;
+        let (tag, dt) = match self {
+            Single => (0, 0),
+            Blank => (1, 0),
+            Data(dt) => (2, dt.0),
+            Value(dt) => (3, dt.0),
+            Inconsistent => (4, 0),
+        };
+        (dt <= DATATYPE_MASK).then_some(KIND_ONLY | tag << KIND_SHIFT | dt)
+    }
+
+    /// The kind a memo's `data_deriv_type` with [`KIND_ONLY`] holds.
+    fn from_memo(i: u32) -> Self {
+        use DataDerivKind::*;
+        let dt = DatatypeId(i & DATATYPE_MASK);
+        match (i & !KIND_ONLY) >> KIND_SHIFT {
+            0 => Single,
+            1 => Blank,
+            2 => Data(dt),
+            3 => Value(dt),
+            _ => Inconsistent,
+        }
+    }
+
     /// `DataDerivType.combine`.
     fn combine(self, other: DataDerivKind) -> DataDerivKind {
         use DataDerivKind::*;
@@ -93,10 +126,19 @@ impl ValidatorPatternBuilder {
     fn data_deriv_kind(&mut self, p: PatternId) -> DataDerivKind {
         let i = self.memo(p).data_deriv_type;
         if i != NO_INDEX {
-            return self.data_deriv_types[i as usize].kind;
+            return if i & KIND_ONLY != 0 {
+                DataDerivKind::from_memo(i)
+            } else {
+                self.data_deriv_types[i as usize].kind
+            };
         }
         let kind = self.data_deriv_type_function(p);
-        self.set_ddt(p, kind);
+        match kind.to_memo() {
+            Some(i) => self.memo(p).data_deriv_type = i,
+            None => {
+                self.set_ddt(p, kind);
+            }
+        }
         kind
     }
 
@@ -141,19 +183,13 @@ impl ValidatorPatternBuilder {
     /// `PatternMemo.dataDeriv(str, vc)`: the derivative types cache the result.
     pub fn data_deriv(&mut self, p: PatternId, s: &str, errors: &mut DatatypeErrors) -> PatternId {
         let kind = self.data_deriv_kind(p);
-        let cached = {
-            let t = self.ddt(p);
-            match kind {
-                DataDerivKind::Single => t.first,
-                DataDerivKind::Blank => {
-                    if is_blank(s) {
-                        t.first
-                    } else {
-                        t.second
-                    }
-                }
-                _ => UNSET,
+        let cached = match kind {
+            DataDerivKind::Single => self.ddt(p).first,
+            DataDerivKind::Blank => {
+                let t = self.ddt(p);
+                if is_blank(s) { t.first } else { t.second }
             }
+            _ => UNSET,
         };
         if cached != UNSET {
             return cached;
@@ -225,13 +261,17 @@ impl ValidatorPatternBuilder {
     /// documents, so they would grow without bound across documents.
     pub(crate) fn clear_value_tables(&mut self) {
         self.value_tables.clear();
+        // One document's values may have grown it large.
+        self.value_tables.shrink_to_fit();
     }
 
-    /// The memo's derivative type; [`Self::data_deriv_kind`] has set it already.
+    /// The memo's derivative type; [`Self::data_deriv_kind`] has set its kind already.
     fn ddt(&mut self, p: PatternId) -> &mut DataDerivType {
         let mut i = self.memo(p).data_deriv_type;
         if i == NO_INDEX {
             i = self.set_ddt(p, DataDerivKind::Inconsistent);
+        } else if i & KIND_ONLY != 0 {
+            i = self.set_ddt(p, DataDerivKind::from_memo(i));
         }
         &mut self.data_deriv_types[i as usize]
     }
