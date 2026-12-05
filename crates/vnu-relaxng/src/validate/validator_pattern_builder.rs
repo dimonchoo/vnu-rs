@@ -21,7 +21,7 @@ pub(crate) struct PatternMemo {
     pub end_tag_deriv: PatternId,
     pub mixed_text_deriv: PatternId,
     pub ignore_missing_attributes: PatternId,
-    /// Index in `data_deriv_types`.
+    /// Index in `data_deriv_types`, or the kind alone (see `KIND_ONLY`).
     pub data_deriv_type: u32,
     /// Index in `name_filters`. See `may_start`.
     pub name_filter: u32,
