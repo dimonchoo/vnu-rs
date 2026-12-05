@@ -1,4 +1,4 @@
-.PHONY: all build release-pgo check test parity fmt docker-build docker-run docker-stop audit-site real-diff oracle oracle-up oracle-down help fetch-upstream
+.PHONY: all build release-pgo check test parity fmt docker-build docker-run docker-stop audit-site real-diff oracle oracle-up oracle-down help fetch-upstream profile-smoke
 
 CARGO ?= cargo
 UPSTREAM_TESTS ?= $(firstword $(wildcard $(VNU_UPSTREAM_TESTS) ../validator-upstream/tests ../../validator-upstream/tests ./validator-upstream/tests))
@@ -19,6 +19,7 @@ help:
 	@echo "  make docker-build   - Build minimal Debian release Docker image"
 	@echo "  make docker-run     - Run vnu-rs daemon in Docker (:$(DOCKER_PORT)->8888)"
 	@echo "  make docker-stop    - Stop and remove vnu-rs Docker container"
+	@echo "  make profile-smoke  - Answers and RSS of server settings in temp containers (SMOKE_ARGS=...)"
 	@echo "  make oracle         - Diff vnu-rs vs Java vnu on the corpus (make oracle-up first; :8899)"
 	@echo "  make audit-site     - Crawl and compare production pages against Java & Rust"
 	@echo "  make real-diff      - Validate stored real pages with Java & Rust, store diff in Postgres, write report"
@@ -67,6 +68,10 @@ docker-run:
 
 docker-stop:
 	docker rm -f vnu-rs 2>/dev/null || true
+
+# e.g. SMOKE_ARGS='--pages DIR --setting "VNU_PROFILE=eco idle<=30"' make profile-smoke
+profile-smoke:
+	python3 ./scripts/profile_smoke.py --image $(DOCKER_IMAGE) $(SMOKE_ARGS)
 
 oracle-up:
 	docker run -d --rm --name vnu-java-oracle -p 127.0.0.1:8899:8888 -e JAVA_TOOL_OPTIONS="-Dnu.validator.datatype.warn=true -XX:-OmitStackTraceInFastThrow" ghcr.io/validator/validator:latest
