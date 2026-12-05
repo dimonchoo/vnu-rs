@@ -234,20 +234,10 @@ impl PatternBuilder {
     /// `PatternInterner` are interned again.
     fn load_nodes(&mut self, nodes: Vec<PatternNode>) {
         for mut node in nodes {
-            let id = PatternId(self.nodes.len() as u32);
             node.choice_filter = self.new_choice_filter(node.pattern);
             self.nodes.push(node);
-            if matches!(
-                node.pattern,
-                Pattern::Choice(..)
-                    | Pattern::Group(..)
-                    | Pattern::Interleave(..)
-                    | Pattern::OneOrMore(_)
-                    | Pattern::After(..)
-            ) {
-                self.register_interned(node.pattern, id);
-            }
         }
+        self.rebuild_interner();
     }
 }
 

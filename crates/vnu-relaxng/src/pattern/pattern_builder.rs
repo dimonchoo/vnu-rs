@@ -5,6 +5,7 @@ use crate::datatype::{DatatypeId, DatatypeRef, ValueId};
 use crate::fx_hash::FxHashMap;
 use crate::name::NameTable;
 use crate::name_class::NameClasses;
+use crate::pattern::interner::Interner;
 use crate::pattern::*;
 
 pub const EMPTY: PatternId = PatternId(0);
@@ -20,7 +21,7 @@ pub struct PatternBuilder {
     choice_filters: Vec<[u64; 4]>,
     /// `PatternInterner` for the patterns this builder makes (choice, group,
     /// interleave, oneOrMore, after).
-    interner: FxHashMap<Pattern, PatternId>,
+    interner: Interner,
     pub names: NameTable,
     pub name_classes: NameClasses,
     pub(crate) datatypes: Vec<DatatypeRef>,
@@ -34,7 +35,7 @@ impl Default for PatternBuilder {
         let mut b = Self {
             nodes: Vec::new(),
             choice_filters: Vec::new(),
-            interner: FxHashMap::default(),
+            interner: Interner::default(),
             names: NameTable::default(),
             name_classes: NameClasses::default(),
             datatypes: Vec::new(),
@@ -177,17 +178,18 @@ impl PatternBuilder {
 
     /// `PatternInterner.intern`.
     pub(crate) fn intern(&mut self, pattern: Pattern) -> PatternId {
-        if let Some(&id) = self.interner.get(&pattern) {
+        if let Some(id) = self.interner.get(&self.nodes, pattern) {
             return id;
         }
         let id = self.alloc(pattern);
-        self.interner.insert(pattern, id);
+        self.interner.insert(&self.nodes, pattern, id);
         id
     }
 
-    /// Records `pattern` as interned at `id` (loading a compiled schema).
-    pub(crate) fn register_interned(&mut self, pattern: Pattern, id: PatternId) {
-        self.interner.insert(pattern, id);
+    /// Interns again the nodes of the kinds the builder interns (loading a
+    /// compiled schema).
+    pub(crate) fn rebuild_interner(&mut self) {
+        self.interner.rebuild(&self.nodes);
     }
 
     /// Drops the patterns allocated after the first `len` ones.
@@ -197,22 +199,15 @@ impl PatternBuilder {
             if matches!(node.pattern, Pattern::Choice(..)) {
                 filters = filters.min(node.choice_filter as usize);
             }
-            if self
-                .interner
-                .get(&node.pattern)
-                .is_some_and(|id| id.0 as usize >= len)
-            {
-                self.interner.remove(&node.pattern);
-            }
         }
         self.choice_filters.truncate(filters);
+        self.interner.rebuild(&self.nodes);
     }
 
     /// Gives back the memory held for more than `capacity` patterns.
     pub(crate) fn shrink_to(&mut self, capacity: usize) {
         self.nodes.shrink_to(capacity);
         self.choice_filters.shrink_to(capacity / 4);
-        self.interner.shrink_to(capacity);
     }
 
     /// Mutates an element pattern when the schema is expanded (`ElementPattern.expand`).
