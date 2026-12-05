@@ -4,6 +4,8 @@ CARGO ?= cargo
 UPSTREAM_TESTS ?= $(firstword $(wildcard $(VNU_UPSTREAM_TESTS) ../validator-upstream/tests ../../validator-upstream/tests ./validator-upstream/tests))
 DOCKER_IMAGE ?= vnu-rs:latest
 DOCKER_PORT ?= 8889
+# PGO=0 make docker-build: plain release build, about half the build time.
+PGO ?= 1
 
 all: check test
 
@@ -58,7 +60,7 @@ fmt:
 	$(CARGO) fmt --all
 
 docker-build:
-	docker build -t $(DOCKER_IMAGE) .
+	docker build --build-arg PGO=$(PGO) -t $(DOCKER_IMAGE) .
 
 docker-run:
 	docker rm -f vnu-rs 2>/dev/null || true
