@@ -1,10 +1,10 @@
 """Diff Java v.Nu vs vnu-rs on corpus/ (XHTML and SVG, XML-level cases).
 
-Usage: python3 diff.py [--no-build]
+Usage: uv run --with "psycopg[binary]" python scripts/xml_diff/xml_wf/diff.py
 Java: POST raw bytes to JAVA_VNU_URL (default the :8899 oracle) as application/xhtml+xml or
 image/svg+xml with charset=utf-8, 4 requests at a time.
-Rust: target/release/vnu --format json, .xhtml files by extension (CheckMode::Xhtml), .svg files
-with --svg (CheckMode::Svg); the server has no SVG mode (image/svg+xml falls back to HTML).
+Rust: the same request to target/release/vnu --server, which scripts/real_diff/run.py builds and
+starts on a free port.
 Writes out/results.json (per file) and out/groups.md (grouped diffs).
 
 Compare: like crates/vnu-oracle, errors and warnings only (infos without subType warning are
@@ -18,7 +18,7 @@ import json
 import os
 import pathlib
 import re
-import subprocess
+import sys
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -27,29 +27,17 @@ CORPUS = HERE / "corpus"
 OUT = HERE / "out"
 JAVA_URL = os.environ.get("JAVA_VNU_URL", "http://127.0.0.1:8899/?out=json")
 CONTENT_TYPE = {"xhtml": "application/xhtml+xml; charset=utf-8", "svg": "image/svg+xml; charset=utf-8"}
+sys.path.insert(0, str(ROOT / "scripts/real_diff"))
+from run import start_rust  # noqa: E402
 
 
-def java(path):
+def post(url, path):
     req = urllib.request.Request(
-        JAVA_URL, data=path.read_bytes(), method="POST",
+        url, data=path.read_bytes(), method="POST",
         headers={"Content-Type": CONTENT_TYPE[path.suffix[1:]]},
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
         return json.loads(resp.read().decode("utf-8"))["messages"]
-
-
-def rust(kind, paths):
-    """One CLI run per kind; messages come back tagged with file: URLs."""
-    args = [str(ROOT / "target/release/vnu"), "--format", "json", "--exit-zero-always"]
-    if kind == "svg":
-        args.append("--svg")
-    proc = subprocess.run(args + [str(p) for p in paths], capture_output=True)
-    data = json.loads(proc.stdout.decode("utf-8") or proc.stderr.decode("utf-8"))
-    by_file = collections.defaultdict(list)
-    for m in data["messages"]:
-        url = m.pop("url", "")
-        by_file[pathlib.Path(url.removeprefix("file:")).name].append(m)
-    return by_file
 
 
 def reportable(messages):
@@ -144,21 +132,18 @@ def compare(name, jmsgs, rmsgs):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--no-build", action="store_true")
-    args = ap.parse_args()
-    if not args.no_build:
-        subprocess.run(["cargo", "build", "--release", "-p", "vnu-cli"], cwd=ROOT, check=True)
-    files = {kind: sorted((CORPUS / kind).glob(f"*.{kind}")) for kind in ("xhtml", "svg")}
-    all_files = files["xhtml"] + files["svg"]
-    with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        java_out = dict(zip((f"{p.parent.name}/{p.name}" for p in all_files), pool.map(java, all_files)))
-    results = []
-    for kind, paths in files.items():
-        rust_out = rust(kind, paths)
-        for p in paths:
-            name = f"{kind}/{p.name}"
-            results.append(compare(name, java_out[name], rust_out.get(p.name, [])))
+    argparse.ArgumentParser().parse_args()
+    files = sorted((CORPUS / "xhtml").glob("*.xhtml")) + sorted((CORPUS / "svg").glob("*.svg"))
+    proc, rust_url = start_rust()
+    try:
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            java_out = list(pool.map(lambda p: post(JAVA_URL, p), files))
+            rust_out = list(pool.map(lambda p: post(rust_url, p), files))
+    finally:
+        proc.terminate()
+    results = [
+        compare(f"{p.parent.name}/{p.name}", j, r) for p, j, r in zip(files, java_out, rust_out)
+    ]
     OUT.mkdir(exist_ok=True)
     (OUT / "results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1))
     write_groups(results)
