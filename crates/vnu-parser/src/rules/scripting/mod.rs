@@ -280,8 +280,7 @@ impl Rule for ScriptingRule {
             }
         } else if is_classic {
             // Java checks HTML scripts only; an SVG “script” keeps its type.
-            if !script_type.is_empty() && !tag.has_attr("language") && !ctx.is_descendant_of("svg")
-            {
+            if !script_type.is_empty() && !ctx.is_descendant_of("svg") {
                 msgs.push(VNuMessage::warning(
                     "The “type” attribute is unnecessary for JavaScript resources.",
                     tag.line,
