@@ -96,7 +96,6 @@ impl<'a> StreamingValidator<'a> {
         }
     }
 
-    /// True while the tree builder reports tree-construction errors.
     /// Reports the XML schema's messages in HTML wording, see
     /// [`SchemaValidator::with_html_wording`].
     pub fn with_html_wording(mut self, html_wording: bool) -> Self {
@@ -104,6 +103,7 @@ impl<'a> StreamingValidator<'a> {
         self
     }
 
+    /// True while the tree builder reports tree-construction errors.
     pub fn tree_active(&self) -> bool {
         self.tree.active()
     }

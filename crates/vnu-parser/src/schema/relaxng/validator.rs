@@ -86,10 +86,6 @@ impl SchemaValidator {
         self.html_wordings.clear();
     }
 
-    pub fn preset(&self) -> Preset {
-        self.preset
-    }
-
     /// `startDocument`.
     pub fn reset(&mut self) {
         if let Some(v) = &mut self.validator {

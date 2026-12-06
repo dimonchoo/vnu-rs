@@ -21,10 +21,6 @@ impl XmlValidation {
         }
     }
 
-    pub fn preset(&self) -> Preset {
-        self.schema.preset()
-    }
-
     /// Whether the schema reports nothing in the current element's subtree.
     pub fn is_suppressing(&self) -> bool {
         self.schema.is_suppressing()
