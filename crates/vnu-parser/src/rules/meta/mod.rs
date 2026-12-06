@@ -1,8 +1,6 @@
 pub mod attributes;
-pub mod directives;
 
 use self::attributes::check_meta_attributes;
-use self::directives::{validate_meta_csp, validate_meta_refresh};
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use vnu_core::VNuMessage;
@@ -29,7 +27,7 @@ impl Rule for MetaRule {
         self.has_meta_description = false;
     }
 
-    fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
+    fn on_start_tag(&mut self, _ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         if !tag.name.eq_ignore_ascii_case("meta") {
             return msgs;
@@ -70,15 +68,6 @@ impl Rule for MetaRule {
                     ));
                 }
                 self.has_content_type_pragma = true;
-            }
-
-            // The schema checks the content of HTML documents; XHTML skips it.
-            if let Some(content) = tag.get_attr("content").filter(|_| ctx.is_xhtml) {
-                if equiv.eq_ignore_ascii_case("refresh") {
-                    validate_meta_refresh(tag, content, &mut msgs);
-                } else if equiv.eq_ignore_ascii_case("content-security-policy") {
-                    validate_meta_csp(tag, content, &mut msgs);
-                }
             }
         }
 
