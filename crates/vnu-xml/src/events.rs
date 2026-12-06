@@ -91,5 +91,26 @@ pub trait XmlHandler {
     ) {
     }
 
+    /// The end of the document type declaration, after its `>`.
+    fn end_doctype(&mut self, _position: Option<Position>) {}
+
+    /// The start of a CDATA section, after `<![CDATA[`.
+    fn start_cdata(&mut self, _position: Option<Position>) {}
+
+    /// The end of a CDATA section, after `]]>` and the section's text.
+    fn end_cdata(&mut self, _position: Option<Position>) {}
+
+    /// A reference to an internal general entity in content, after its `;`: the
+    /// entity's replacement text is read next. Predefined entities are reported too.
+    fn start_entity(&mut self, _name: &str, _position: Option<Position>) {}
+
+    /// The end of the replacement text `start_entity` announced; the position is the
+    /// replacement text's last character.
+    fn end_entity(&mut self, _name: &str, _position: Option<Position>) {}
+
+    /// The document's text as it is decoded, in order and before line ends are
+    /// normalized.
+    fn source_text(&mut self, _units: &[u16]) {}
+
     fn diagnostic(&mut self, _diagnostic: Diagnostic) {}
 }

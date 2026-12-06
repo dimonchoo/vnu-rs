@@ -75,6 +75,9 @@ pub(crate) struct Parser<'a, H: XmlHandler> {
     /// ignored and undeclared entities are no longer fatal.
     skipped_pe: bool,
     standalone: bool,
+    /// Whether internal entities in content are reported: like the Java parser, only
+    /// once a document type declaration has been read.
+    report_entities: bool,
     warned_private_use: bool,
     entities: HashMap<String, Entity>,
     parameter_entities: HashMap<String, Entity>,
@@ -124,6 +127,7 @@ impl<'a, H: XmlHandler> Parser<'a, H> {
             in_literal: false,
             skipped_pe: false,
             standalone: false,
+            report_entities: false,
             warned_private_use: false,
             entities,
             parameter_entities: HashMap::new(),

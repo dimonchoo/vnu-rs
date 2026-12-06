@@ -14,7 +14,7 @@ use std::borrow::Cow;
 use std::rc::Rc;
 use vnu_core::VNuMessage;
 
-mod tree_replay;
+pub(super) mod tree_replay;
 mod xml_feed;
 
 pub struct StreamingValidator<'a> {
@@ -560,7 +560,6 @@ impl<'a> StreamingValidator<'a> {
         self.tree.comment();
         if !self.halted() {
             self.schema.flush_characters(&mut self.messages);
-            self.xml_comment();
         }
     }
 

@@ -6,6 +6,8 @@ use crate::events::{Attribute, Diagnostic, Position, XmlHandler};
 struct Log {
     events: Vec<String>,
     diagnostics: Vec<String>,
+    marks: Vec<String>,
+    source: Vec<u16>,
 }
 
 /// `{uri}local`, or `local` with no namespace.
@@ -66,6 +68,30 @@ impl XmlHandler for Log {
             .push(format!("doctype {name} {public_id} {system_id}"));
     }
 
+    fn end_doctype(&mut self, position: Option<Position>) {
+        self.mark("doctype)", position);
+    }
+
+    fn start_cdata(&mut self, position: Option<Position>) {
+        self.mark("cdata(", position);
+    }
+
+    fn end_cdata(&mut self, position: Option<Position>) {
+        self.mark("cdata)", position);
+    }
+
+    fn start_entity(&mut self, name: &str, position: Option<Position>) {
+        self.mark(&format!("entity( {name}"), position);
+    }
+
+    fn end_entity(&mut self, name: &str, position: Option<Position>) {
+        self.mark(&format!("entity) {name}"), position);
+    }
+
+    fn source_text(&mut self, units: &[u16]) {
+        self.source.extend_from_slice(units);
+    }
+
     fn diagnostic(&mut self, diagnostic: Diagnostic) {
         let severity = diagnostic.severity.as_str();
         let position = diagnostic.position.map_or_else(
@@ -74,6 +100,16 @@ impl XmlHandler for Log {
         );
         self.diagnostics
             .push(format!("{severity} {position} {}", diagnostic.message));
+    }
+}
+
+impl Log {
+    fn mark(&mut self, name: &str, position: Option<Position>) {
+        let position = position.map_or_else(
+            || "-".to_string(),
+            |position| format!("{}:{}", position.line, position.column),
+        );
+        self.marks.push(format!("{name} {position}"));
     }
 }
 
@@ -91,4 +127,11 @@ pub(crate) fn events(source: &str) -> Vec<String> {
 /// The diagnostics of `source`: `fatal 1:7 message`, `-` for no position.
 pub(crate) fn diagnostics(source: &str) -> Vec<String> {
     run(source).diagnostics
+}
+
+/// The lexical marks of `source` (DTD end, CDATA, entities) with their positions, and
+/// the decoded source text.
+pub(crate) fn marks(source: &str) -> (Vec<String>, String) {
+    let log = run(source);
+    (log.marks, String::from_utf16_lossy(&log.source))
 }

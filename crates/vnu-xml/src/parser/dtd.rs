@@ -56,6 +56,9 @@ impl<H: XmlHandler> Parser<'_, H> {
         }
         self.skip_whitespace()?;
         self.require(b'>')?;
+        let position = self.position();
+        self.handler.end_doctype(position);
+        self.report_entities = true;
         if ids.system_id.is_some() {
             // The external subset is skipped.
             self.skipped_pe = true;

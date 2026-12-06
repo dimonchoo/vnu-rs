@@ -9,9 +9,10 @@ pub mod stack_policy;
 pub mod tag_column;
 pub mod tag_locator;
 pub mod tree_adapter;
+mod xml_driver;
 
 use self::dispatch::StreamingValidator;
-use self::highlight::apply_highlight;
+use self::highlight::{apply_highlight, apply_range_highlight};
 use self::read_buffers::{Transport, buffer_ends};
 use self::sink_adapter::StreamingSink;
 use crate::context::LineIndex;
@@ -30,6 +31,13 @@ pub enum CheckMode {
     Xhtml,
     Css,
     Svg,
+}
+
+impl CheckMode {
+    /// XHTML and SVG: Java checks them with an XML parser, which decodes the bytes.
+    pub fn is_xml(self) -> bool {
+        matches!(self, CheckMode::Xhtml | CheckMode::Svg)
+    }
 }
 
 pub struct ValidatorEngine {
@@ -98,7 +106,7 @@ impl ValidatorEngine {
     ) -> VNuReport {
         match mode {
             CheckMode::Html => self.validate_document(text, false, buffer_ends(text, transport)),
-            CheckMode::Xhtml => self.validate_document(text, true, Vec::new()),
+            CheckMode::Xhtml => self.validate_xml(text.as_bytes(), None, true),
             CheckMode::Css => {
                 self.line_index.reset(text);
                 let mut report = VNuReport::new();
@@ -106,7 +114,24 @@ impl ValidatorEngine {
                 self.attach_extracts(text, &mut report.messages);
                 report
             }
-            CheckMode::Svg => self.validate_svg(text),
+            CheckMode::Svg => self.validate_xml(text.as_bytes(), None, false),
+        }
+    }
+
+    /// Like [`Self::validate_as_via`], for raw bytes. The XML parser decodes XHTML and
+    /// SVG (`charset` first); other modes read the bytes as UTF-8, replacing invalid
+    /// sequences.
+    pub fn validate_bytes_via(
+        &mut self,
+        bytes: &[u8],
+        charset: Option<&str>,
+        mode: CheckMode,
+        transport: Transport,
+    ) -> VNuReport {
+        if mode.is_xml() {
+            self.validate_xml(bytes, charset, mode == CheckMode::Xhtml)
+        } else {
+            self.validate_as_via(&String::from_utf8_lossy(bytes), mode, transport)
         }
     }
 
@@ -177,42 +202,53 @@ impl ValidatorEngine {
         report
     }
 
-    fn validate_svg(&mut self, text: &str) -> VNuReport {
-        match root_element_name(text) {
-            // Java does not read SVG through the HTML reader: no read buffers cut it.
-            Some(name) if name.eq_ignore_ascii_case("svg") => {
-                self.validate_document(text, false, Vec::new())
-            }
-            Some(name) => {
-                self.line_index.reset(text);
-                let (line, col) = root_element_location(text, name);
-                let mut report = VNuReport::new();
-                report.messages.push(VNuMessage::error(
-                    format!("Element “{name}” not allowed as the root of an SVG document."),
-                    line,
-                    col,
-                ));
-                self.attach_extracts(text, &mut report.messages);
-                report
-            }
-            None => {
-                let mut report = VNuReport::new();
-                report
-                    .messages
-                    .push(VNuMessage::error("The document has no root element.", 1, 1));
-                report
-            }
+    /// A document Java reads with its XML parser: XHTML (`xhtml`) or SVG.
+    /// `charset` is the Content-Type's, which wins over the document's own.
+    pub fn validate_xml(&mut self, bytes: &[u8], charset: Option<&str>, xhtml: bool) -> VNuReport {
+        let collected = xml_driver::Collected::parse(bytes, charset);
+        let text = collected.text();
+        self.line_index.reset(&text);
+        for r in &mut self.rules {
+            r.reset();
         }
+        let options = xml_driver::XmlOptions {
+            xhtml,
+            html_wording: self.html_wording,
+        };
+        let mut report = VNuReport::new();
+        report.messages = xml_driver::XmlDriver::new(
+            &text,
+            &self.line_index,
+            &mut self.rules,
+            &self.char_rule_indices,
+            options,
+        )
+        .run(&collected);
+        // The driver gives Java's ranges: no search of the line moves them.
+        self.attach_extracts_with(&text, &mut report.messages, |_, extract, msg| {
+            apply_range_highlight(extract, msg)
+        });
+        report
     }
 
     fn attach_extracts(&self, source: &str, messages: &mut [VNuMessage]) {
+        self.attach_extracts_with(source, messages, apply_highlight);
+    }
+
+    /// `highlight` gets the message's line, the extract and the message.
+    fn attach_extracts_with(
+        &self,
+        source: &str,
+        messages: &mut [VNuMessage],
+        highlight: fn(&str, &str, &mut VNuMessage),
+    ) {
         for msg in messages {
             if let Some(l) = msg.last_line {
                 let snippet = self.line_index.line_snippet(source, l);
                 if !snippet.is_empty() {
                     if snippet.len() <= 512 {
                         let truncated = truncate_snippet(snippet, 120);
-                        apply_highlight(snippet, truncated, msg);
+                        highlight(snippet, truncated, msg);
                         msg.extract = Some(truncated.to_string());
                     } else {
                         // Highlighting searches for the first match on the line, which is
@@ -257,76 +293,6 @@ fn window_around(snippet: &str, column: usize) -> String {
         end += 1;
     }
     snippet[start..end].to_string()
-}
-
-fn root_element_name(text: &str) -> Option<&str> {
-    let bytes = text.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i].is_ascii_whitespace() {
-            i += 1;
-            continue;
-        }
-        if bytes[i] != b'<' {
-            return None;
-        }
-        if text[i..].starts_with("<!--") {
-            let Some(end) = text[i + 4..].find("-->") else {
-                return None;
-            };
-            i += 4 + end + 3;
-            continue;
-        }
-        if text[i..].starts_with("<?") {
-            let Some(end) = text[i + 2..].find("?>") else {
-                return None;
-            };
-            i += 2 + end + 2;
-            continue;
-        }
-        if text[i..].starts_with("<!") {
-            let Some(end) = text[i + 2..].find('>') else {
-                return None;
-            };
-            i += 2 + end + 1;
-            continue;
-        }
-        let start = i + 1;
-        let mut end = start;
-        while end < bytes.len()
-            && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'-' || bytes[end] == b':')
-        {
-            end += 1;
-        }
-        if end == start {
-            return None;
-        }
-        return Some(&text[start..end]);
-    }
-    None
-}
-
-fn root_element_location(text: &str, name: &str) -> (usize, usize) {
-    let bytes = text.as_bytes();
-    let name_len = name.len();
-    let mut i = 0;
-    while i + 1 + name_len <= bytes.len() {
-        if bytes[i] == b'<' && bytes[i + 1..i + 1 + name_len].eq_ignore_ascii_case(name.as_bytes())
-        {
-            let after = i + 1 + name_len;
-            let boundary = after >= bytes.len()
-                || !(bytes[after].is_ascii_alphanumeric()
-                    || bytes[after] == b'-'
-                    || bytes[after] == b':');
-            if boundary {
-                let line = text[..i].bytes().filter(|byte| *byte == b'\n').count() + 1;
-                let col = text[..i].rfind('\n').map(|at| i - at).unwrap_or(i + 1);
-                return (line, col);
-            }
-        }
-        i += 1;
-    }
-    (1, 1)
 }
 
 #[cfg(test)]
@@ -384,22 +350,13 @@ mod tests {
     }
 
     #[test]
-    fn svg_mode_rejects_an_html_root() {
+    fn svg_mode_reports_a_root_with_no_namespace_only() {
         let mut engine = ValidatorEngine::default();
-        let report = engine.validate_as(
-            "<!DOCTYPE html><html lang=\"en\"><head><title>T</title></head><body></body></html>",
-            CheckMode::Svg,
-        );
-        assert!(!report.is_valid());
-        assert!(report.messages.iter().any(|msg| {
-            msg.message
-                .contains("not allowed as the root of an SVG document")
-        }));
-        assert!(
-            report
-                .messages
-                .iter()
-                .all(|msg| !msg.message.contains("doctype"))
+        let report = engine.validate_as("<html><body></p></body></html>", CheckMode::Svg);
+        let texts: Vec<&str> = report.messages.iter().map(|m| m.message.as_str()).collect();
+        assert_eq!(
+            texts,
+            ["XML document with no namespace; cannot determine any schema to use for validation."]
         );
     }
 
@@ -422,19 +379,6 @@ mod tests {
                 .messages
                 .iter()
                 .all(|msg| !msg.message.contains("“html” start tag"))
-        );
-    }
-
-    #[test]
-    fn svg_root_location_skips_a_multibyte_char_after_a_left_angle() {
-        // "<" + U+20AC (three bytes) in a comment: a two-byte name would end inside it.
-        let mut engine = ValidatorEngine::default();
-        let report = engine.validate_as("<!--<\u{20ac}--><ab/>", CheckMode::Svg);
-        assert!(
-            report
-                .messages
-                .iter()
-                .any(|msg| { msg.message.contains("Element “ab” not allowed as the root") })
         );
     }
 }

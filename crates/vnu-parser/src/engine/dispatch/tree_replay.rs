@@ -106,7 +106,7 @@ impl StreamingValidator<'_> {
 /// reports them from the schema only, and Jing reports nothing more below an
 /// element that was not allowed. Java's own bad `role` error, on `img`, has no
 /// final period and stays.
-pub(super) fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules_from: usize) {
+pub(crate) fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules_from: usize) {
     let mut index = 0;
     messages.retain(|m| {
         index += 1;
@@ -130,7 +130,7 @@ pub(super) fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules
 /// of its wordings, or `html_wordings`: the HTML wording of the event's schema
 /// messages in XML wording. The datatype rules leave HTML documents to the schema, but the
 /// content-model, ARIA, media and SVG rules still repeat some schema errors there.
-pub(super) fn drop_duplicates(
+pub(crate) fn drop_duplicates(
     messages: &mut Vec<VNuMessage>,
     html_wordings: &[String],
     schema_from: usize,

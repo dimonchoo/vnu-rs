@@ -3,7 +3,7 @@ use super::fetch::{check_document, doc_request};
 use super::parse::{
     HttpMethod, ParseHeadError, RequestHead, parse_request_head, read_post_body, reset_body_buffer,
 };
-use crate::service::validate_content;
+use crate::service::validate_body;
 use std::io::{BufReader, Write};
 use std::net::TcpStream;
 use std::time::Duration;
@@ -116,11 +116,11 @@ pub fn dispatch_request(
                 send_response(write_stream, resp_buf, status, "text/plain", msg, false);
                 false
             } else {
-                let body_str = String::from_utf8_lossy(body_buf);
                 let transport = Transport::Post {
                     head_len: head.head_len,
                 };
-                match validate_content(engine, &body_str, head.xhtml, transport, false) {
+                let charset = head.charset.as_deref();
+                match validate_body(engine, body_buf, head.mode, charset, transport, false) {
                     Ok((_report, json)) => {
                         send_response(
                             write_stream,

@@ -1355,6 +1355,7 @@ dependencies = [
  "vnu-css",
  "vnu-langdetect",
  "vnu-relaxng",
+ "vnu-xml",
 ]
 
 [[package]]

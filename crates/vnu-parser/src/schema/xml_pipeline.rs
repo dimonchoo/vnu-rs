@@ -34,11 +34,6 @@ impl XmlValidation {
     pub fn clear_html_wordings(&mut self) {
         self.schema.clear_html_wordings();
     }
-
-    /// Hands buffered text to the schema, as an XML parser does before a comment.
-    pub fn flush_characters(&mut self, out: &mut Vec<VNuMessage>) {
-        self.schema.flush_characters(out);
-    }
 }
 
 impl XmlContentHandler for XmlValidation {
@@ -72,8 +67,11 @@ impl XmlContentHandler for XmlValidation {
         self.schema.end_xml_element(ns_uri, local, at, out);
     }
 
-    fn characters(&mut self, text: &str, (line, col): (usize, usize), _out: &mut Vec<VNuMessage>) {
+    /// Jing checks every `characters` call of the XML parser on its own, at its
+    /// position, where the HTML tree builder first joins a run of text.
+    fn characters(&mut self, text: &str, (line, col): (usize, usize), out: &mut Vec<VNuMessage>) {
         self.schema.characters(text, line, col);
+        self.schema.flush_characters(out);
     }
 
     fn end_document(&mut self, _at: (usize, usize), out: &mut Vec<VNuMessage>) {

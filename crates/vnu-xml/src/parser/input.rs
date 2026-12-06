@@ -84,6 +84,8 @@ pub(super) struct Input {
     pub(super) loc: Loc,
     /// Tells frames apart: a literal ends only in the frame it started in.
     pub(super) serial: u32,
+    /// Whether the handler was told this frame's entity started, so it is told the end.
+    pub(super) reported: bool,
 }
 
 impl Input {
@@ -97,6 +99,7 @@ impl Input {
             prev_low_surrogate: 0,
             loc: Loc::start(),
             serial: 0,
+            reported: false,
         }
     }
 }
@@ -187,6 +190,8 @@ impl<H: XmlHandler> Parser<'_, H> {
         let more_data = match decoder.read(&mut self.input.buf[start..CHUNK]) {
             Ok(Some(count)) => {
                 self.input.len = start + count;
+                self.handler
+                    .source_text(&self.input.buf[start..start + count]);
                 true
             }
             Ok(None) => false,
@@ -263,6 +268,7 @@ impl<H: XmlHandler> Parser<'_, H> {
             prev_low_surrogate: self.input.prev_low_surrogate,
             loc: self.input.loc,
             serial,
+            reported: false,
         };
         let outer = std::mem::replace(&mut self.input, frame);
         self.suspended.push(outer);
@@ -270,7 +276,11 @@ impl<H: XmlHandler> Parser<'_, H> {
     }
 
     fn pop_input(&mut self) -> Step<()> {
-        self.entity_names.pop();
+        let name = self.entity_names.pop().flatten();
+        if let Some(name) = name.filter(|_| self.input.reported) {
+            let position = self.position();
+            self.handler.end_entity(&name, position);
+        }
         let outer = self.suspended.pop().ok_or(Halt::Eof)?;
         self.input = outer;
         Ok(())

@@ -1,4 +1,6 @@
+use crate::service::{charset_param, check_mode};
 use std::io::{BufRead, Read};
+use vnu_parser::CheckMode;
 
 pub const MAX_BODY_SIZE: usize = 10 * 1024 * 1024; // 10 MB limit
 pub const MAX_HEADER_BYTES: usize = 64 * 1024;
@@ -17,8 +19,10 @@ pub struct RequestHead {
     pub keep_alive: bool,
     pub path: String,
     pub accept_html: bool,
-    /// `Content-Type: application/xhtml+xml`: Java parses the body as XML.
-    pub xhtml: bool,
+    /// The check the Content-Type asks for: HTML unless it names XHTML or SVG.
+    pub mode: CheckMode,
+    /// The Content-Type's `charset` parameter.
+    pub charset: Option<String>,
     /// Bytes of the request line and headers, the blank line included.
     pub head_len: usize,
 }
@@ -82,7 +86,8 @@ pub fn parse_request_head<R: BufRead>(
     let mut content_length = 0usize;
     let mut total_header_bytes = line_buf.len();
     let mut accept_html = false;
-    let mut xhtml = false;
+    let mut mode = CheckMode::Html;
+    let mut charset = None;
 
     loop {
         line_buf.clear();
@@ -113,10 +118,9 @@ pub fn parse_request_head<R: BufRead>(
                     } else if k_trim.eq_ignore_ascii_case("accept") && v.contains("text/html") {
                         accept_html = true;
                     } else if k_trim.eq_ignore_ascii_case("content-type") {
-                        xhtml = v
-                            .trim()
-                            .to_ascii_lowercase()
-                            .starts_with("application/xhtml+xml");
+                        let media_type = v.split(';').next().unwrap_or_default();
+                        mode = check_mode(media_type).unwrap_or(CheckMode::Html);
+                        charset = charset_param(v);
                     }
                 }
             }
@@ -133,7 +137,8 @@ pub fn parse_request_head<R: BufRead>(
         keep_alive,
         path,
         accept_html,
-        xhtml,
+        mode,
+        charset,
         head_len: total_header_bytes,
     })
 }

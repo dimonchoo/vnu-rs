@@ -22,19 +22,37 @@ pub fn serialize_report_json(report: &VNuReport, pretty: bool) -> Result<String,
     json_res.map_err(|e| format!("Serialization error: {}", e))
 }
 
-pub fn validate_content(
+/// The check Java runs on a body of `media_type` (a Content-Type value without
+/// parameters): HTML for `text/html`, an XML parser for XHTML and SVG.
+pub fn check_mode(media_type: &str) -> Option<CheckMode> {
+    match media_type.trim().to_ascii_lowercase().as_str() {
+        "text/html" => Some(CheckMode::Html),
+        "application/xhtml+xml" => Some(CheckMode::Xhtml),
+        "image/svg+xml" => Some(CheckMode::Svg),
+        _ => None,
+    }
+}
+
+/// The `charset` parameter of a Content-Type value, unquoted.
+pub fn charset_param(content_type: &str) -> Option<String> {
+    content_type.split(';').skip(1).find_map(|param| {
+        let (name, value) = param.split_once('=')?;
+        name.trim()
+            .eq_ignore_ascii_case("charset")
+            .then(|| value.trim().trim_matches('"').to_string())
+    })
+}
+
+/// Checks a request body as `mode` and serializes the report.
+pub fn validate_body(
     engine: &mut ValidatorEngine,
-    content: &str,
-    xhtml: bool,
+    body: &[u8],
+    mode: CheckMode,
+    charset: Option<&str>,
     transport: Transport,
     pretty: bool,
 ) -> Result<(VNuReport, String), String> {
-    let mode = if xhtml {
-        CheckMode::Xhtml
-    } else {
-        CheckMode::Html
-    };
-    let mut report = engine.validate_as_via(content, mode, transport);
+    let mut report = engine.validate_bytes_via(body, charset, mode, transport);
     limit_messages(&mut report.messages);
     let json = serialize_report_json(&report, pretty)?;
     Ok((report, json))
@@ -70,6 +88,17 @@ fn limit_messages(messages: &mut Vec<VNuMessage>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn maps_media_types_and_charset() {
+        assert_eq!(check_mode(" Image/SVG+xml"), Some(CheckMode::Svg));
+        assert_eq!(check_mode("text/plain"), None);
+        assert_eq!(
+            charset_param("application/xhtml+xml; Charset=\"iso-8859-1\""),
+            Some("iso-8859-1".to_string())
+        );
+        assert_eq!(charset_param("text/html"), None);
+    }
 
     #[test]
     fn stops_at_the_message_over_the_limit() {

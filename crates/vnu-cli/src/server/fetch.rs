@@ -1,6 +1,6 @@
 use super::fetch_guard::{self, PublicOnly};
 use super::parse::MAX_BODY_SIZE;
-use crate::service::{serialize_report_json, validate_content};
+use crate::service::{charset_param, check_mode, serialize_report_json, validate_body};
 use reqwest::blocking::Client;
 use reqwest::redirect::{Attempt, Policy};
 use std::error::Error;
@@ -8,13 +8,16 @@ use std::io::Read;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use vnu_core::{MessageSubType, VNuMessage, VNuReport};
-use vnu_parser::ValidatorEngine;
 use vnu_parser::engine::read_buffers::Transport;
+use vnu_parser::{CheckMode, ValidatorEngine};
 
 /// A page fetched for checking.
 struct Document {
-    xhtml: bool,
-    content: String,
+    /// The Content-Type without parameters, lowercase.
+    media_type: String,
+    mode: CheckMode,
+    charset: Option<String>,
+    body: Vec<u8>,
 }
 
 /// One HTTP client shared by all workers, and whether non-public hosts may be fetched.
@@ -82,25 +85,21 @@ pub fn check_document(
     let fetched = shared_fetcher().and_then(|fetcher| fetch_document(fetcher, address));
     let mut value: serde_json::Value = match fetched {
         Ok(document) => {
-            let (_, json) = validate_content(
+            let (_, json) = validate_body(
                 engine,
-                &document.content,
-                document.xhtml,
+                &document.body,
+                document.mode,
+                document.charset.as_deref(),
                 Transport::File,
                 false,
             )?;
             let mut value: serde_json::Value =
                 serde_json::from_str(&json).map_err(|e| e.to_string())?;
             if show_source {
-                let content_type = if document.xhtml {
-                    "application/xhtml+xml"
-                } else {
-                    "text/html"
-                };
                 value["source"] = serde_json::json!({
-                    "type": content_type,
+                    "type": document.media_type,
                     "encoding": "UTF-8",
-                    "code": document.content,
+                    "code": String::from_utf8_lossy(&document.body),
                 });
             }
             value
@@ -157,14 +156,16 @@ fn fetch_document(fetcher: &Fetcher, address: &str) -> Result<Document, String> 
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.split(';').next())
-        .unwrap_or("text/html")
+        .unwrap_or("text/html");
+    let charset = charset_param(content_type);
+    let media_type = content_type
+        .split(';')
+        .next()
+        .unwrap_or_default()
         .trim()
         .to_ascii_lowercase();
-    let xhtml = match content_type.as_str() {
-        "text/html" => false,
-        "application/xhtml+xml" => true,
-        other => return Err(format!("Non-HTML Content-Type: “{other}”.")),
+    let Some(mode) = check_mode(&media_type) else {
+        return Err(format!("Non-HTML Content-Type: “{media_type}”."));
     };
     let mut body = Vec::new();
     response
@@ -178,8 +179,10 @@ fn fetch_document(fetcher: &Fetcher, address: &str) -> Result<Document, String> 
         return Err("The page is larger than the 10 MB limit.".to_string());
     }
     Ok(Document {
-        xhtml,
-        content: String::from_utf8_lossy(&body).into_owned(),
+        media_type,
+        mode,
+        charset,
+        body,
     })
 }
 

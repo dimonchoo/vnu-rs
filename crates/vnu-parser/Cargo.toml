@@ -19,6 +19,7 @@ unicode-normalization = "0.1"
 regex.workspace = true
 idna = "1.1"
 vnu-relaxng = { path = "../vnu-relaxng" }
+vnu-xml = { path = "../vnu-xml" }
 
 [build-dependencies]
 vnu-relaxng = { path = "../vnu-relaxng" }

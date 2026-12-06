@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use vnu_core::{MessageSubType, MessageType, VNuMessage, VNuReport};
+use vnu_parser::engine::read_buffers::Transport;
 use vnu_parser::schema::relaxng::messages::display_wording;
 use vnu_parser::{CheckMode, ValidatorEngine};
 
@@ -126,15 +127,12 @@ pub fn run_parity_workers(
                     }
                     let (key, exp_opt) = &all_cases[idx];
                     let file_path = upstream_tests.join(key);
-                    let src = match fs::read_to_string(&file_path) {
-                        Ok(s) => s,
-                        Err(_) => match fs::read(&file_path) {
-                            Ok(b) => String::from_utf8_lossy(&b).to_string(),
-                            Err(e) => {
-                                local_skipped.push(format!("{}: {}", key, e));
-                                continue;
-                            }
-                        },
+                    let src = match fs::read(&file_path) {
+                        Ok(b) => b,
+                        Err(e) => {
+                            local_skipped.push(format!("{}: {}", key, e));
+                            continue;
+                        }
                     };
 
                     local_total += 1;
@@ -149,7 +147,7 @@ pub fn run_parity_workers(
                     } else {
                         CheckMode::Html
                     };
-                    let report = engine.validate_as(&src, mode);
+                    let report = engine.validate_bytes_via(&src, None, mode, Transport::File);
                     let found = case_passes(key, exp_opt.as_deref(), &report, strict);
 
                     if found {

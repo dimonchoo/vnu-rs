@@ -209,7 +209,7 @@ impl<H: XmlHandler> Parser<'_, H> {
                     Err(self.fatal(message))
                 }
             }
-            Some(Entity::Internal(text)) => self.push_entity(&name, &text),
+            Some(Entity::Internal(text)) => self.push_entity(&name, &text, external_allowed),
             Some(Entity::External) if external_allowed => Ok(()),
             Some(Entity::Unparsed) if external_allowed => {
                 let message = with_found(messages::UNPARSED_IN_CONTENT, Some(&name), None);
@@ -224,9 +224,16 @@ impl<H: XmlHandler> Parser<'_, H> {
 
     /// Reads an internal entity's replacement text next. Like the Java parser, the text
     /// is first scanned for malformed references, which moves the locator of the
-    /// entity's input; the scan then starts over from the text's start.
-    fn push_entity(&mut self, name: &str, text: &[u16]) -> Step<()> {
+    /// entity's input; the scan then starts over from the text's start. An entity in
+    /// content (`in_content`) is reported to the handler once a document type
+    /// declaration has been read.
+    fn push_entity(&mut self, name: &str, text: &[u16], in_content: bool) -> Step<()> {
         self.push_input(Some(Rc::from(name)), text.to_vec())?;
+        if in_content && self.report_entities {
+            self.input.reported = true;
+            let position = self.position();
+            self.handler.start_entity(name, position);
+        }
         let first = self.read_ch()?;
         self.unread(first)?;
         let serial = self.input.serial;

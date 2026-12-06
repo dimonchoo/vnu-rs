@@ -74,8 +74,12 @@ impl<H: XmlHandler> Parser<'_, H> {
         }
         if unit == u16::from(b'[') {
             self.require_str("CDATA[")?;
+            let position = self.position();
+            self.handler.start_cdata(position);
             self.parse_until("]]>")?;
             self.flush_data();
+            let position = self.position();
+            self.handler.end_cdata(position);
             return Ok(());
         }
         let message = with_found(
@@ -354,7 +358,31 @@ fn unresolved_attribute(
 
 #[cfg(test)]
 mod tests {
-    use crate::parser::test_support::{diagnostics, events};
+    use crate::parser::test_support::{diagnostics, events, marks};
+
+    #[test]
+    fn lexical_marks_and_source_text() {
+        let source = "<!DOCTYPE a [<!ENTITY e 'xy'>]>\r\n<a>&e;<![CDATA[c]]>&#65;</a>";
+        let (log, text) = marks(source);
+        assert_eq!(
+            log,
+            [
+                "doctype) 1:31",
+                "entity( e 2:6",
+                // The replacement text is scanned twice, as in Java.
+                "entity) e 2:10",
+                "cdata( 2:15",
+                "cdata) 2:19",
+            ]
+        );
+        assert_eq!(text, source);
+    }
+
+    #[test]
+    fn entities_are_reported_only_after_a_doctype() {
+        let (log, _) = marks("<a>&amp;</a>");
+        assert!(log.is_empty(), "{log:?}");
+    }
 
     #[test]
     fn elements_attributes_and_text() {

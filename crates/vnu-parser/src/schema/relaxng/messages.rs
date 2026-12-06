@@ -43,7 +43,7 @@ fn scrub(s: &str) -> Cow<'_, str> {
 
 /// `emitStringWithQurlyQuotes`: the scrubbed text, each part between the
 /// outermost “ and ” scrubbed again; a “ left open is closed at the end.
-fn push_qurly(out: &mut String, message: &str) {
+pub(crate) fn push_qurly(out: &mut String, message: &str) {
     let message = scrub(message);
     let mut depth = 0usize;
     let mut start = 0;

@@ -196,12 +196,6 @@ impl StreamingValidator<'_> {
         }
     }
 
-    pub(super) fn xml_comment(&mut self) {
-        if let Some(validation) = &mut self.xml.validation {
-            validation.flush_characters(&mut self.messages);
-        }
-    }
-
     /// `endDocument`, which an XML parser reports only when every element is closed.
     pub(super) fn xml_end_document(&mut self, at: (usize, usize)) {
         if !self.xml.open.is_empty() {

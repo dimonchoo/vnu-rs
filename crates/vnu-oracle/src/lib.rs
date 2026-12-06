@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use vnu_core::VNuReport;
-use vnu_parser::ValidatorEngine;
+use vnu_parser::engine::read_buffers::Transport;
+use vnu_parser::{CheckMode, ValidatorEngine};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiffVerdict {
@@ -43,18 +44,25 @@ impl OracleHarness {
         }
     }
 
-    pub fn query_oracle(&self, html: &str) -> Result<VNuReport, Box<dyn std::error::Error>> {
-        let content_type = if html.trim_start().starts_with("<svg") {
-            "image/svg+xml"
-        } else {
-            "text/html; charset=utf-8"
+    /// Posts `body` to Java with the Content-Type of `mode`; XML bodies carry no
+    /// charset, so both sides read their encoding from the document.
+    pub fn query_oracle(
+        &self,
+        body: &[u8],
+        mode: CheckMode,
+    ) -> Result<VNuReport, Box<dyn std::error::Error>> {
+        let content_type = match mode {
+            CheckMode::Html => "text/html; charset=utf-8",
+            CheckMode::Xhtml => "application/xhtml+xml",
+            CheckMode::Svg => "image/svg+xml",
+            CheckMode::Css => "text/css; charset=utf-8",
         };
         let resp = self
             .client
             .post(&self.endpoint)
             .header("Content-Type", content_type)
             .header("User-Agent", "vnu-rs-oracle/0.1.0")
-            .body(html.to_string())
+            .body(body.to_vec())
             .send()?;
         let status = resp.status();
         let body = resp.text()?;
@@ -67,9 +75,18 @@ impl OracleHarness {
     }
 
     pub fn compare(&self, html: &str) -> Result<DiffVerdict, Box<dyn std::error::Error>> {
-        let oracle_report = self.query_oracle(html)?;
+        self.compare_as(html.as_bytes(), CheckMode::Html)
+    }
+
+    /// Checks `body` as `mode` with Java and vnu-rs and compares their messages.
+    pub fn compare_as(
+        &self,
+        body: &[u8],
+        mode: CheckMode,
+    ) -> Result<DiffVerdict, Box<dyn std::error::Error>> {
+        let oracle_report = self.query_oracle(body, mode)?;
         let mut engine = ValidatorEngine::default();
-        let local_report = engine.validate(html);
+        let local_report = engine.validate_bytes_via(body, None, mode, Transport::File);
 
         // Exact message comparison over errors and warnings (infos are advisory).
         let reportable = |r: &VNuReport| -> HashSet<String> {
@@ -92,7 +109,7 @@ impl OracleHarness {
         extra.sort();
 
         Ok(DiffVerdict {
-            html_snippet: html.to_string(),
+            html_snippet: String::from_utf8_lossy(body).into_owned(),
             oracle_valid: oracle_report.is_valid(),
             local_valid: local_report.is_valid(),
             oracle_error_count: oracle_report.error_count(),
@@ -238,7 +255,7 @@ mod tests {
     fn test_svg_differential() {
         let harness = OracleHarness::default();
         let valid_svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40'/></svg>";
-        match harness.compare(valid_svg) {
+        match harness.compare_as(valid_svg.as_bytes(), CheckMode::Svg) {
             Ok(diff) => {
                 println!(
                     "SVG valid diff -> Oracle valid={}, Local valid={}",
@@ -257,7 +274,7 @@ mod tests {
         }
 
         let missing_ns_svg = "<svg viewBox='0 0 100 100'><circle cx='50' cy='50' r='40'/></svg>";
-        match harness.compare(missing_ns_svg) {
+        match harness.compare_as(missing_ns_svg.as_bytes(), CheckMode::Svg) {
             Ok(diff) => {
                 println!(
                     "SVG missing ns diff -> Oracle valid={}, Local valid={}",

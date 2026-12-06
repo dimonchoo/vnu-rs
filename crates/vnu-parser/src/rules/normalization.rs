@@ -18,6 +18,9 @@ pub struct NormalizationRule {
     /// Text of the current chunk, as html5ever delivered it.
     chunk: String,
     chunk_line: usize,
+    /// The column the chunk's messages name: the XML parser's locator at the
+    /// `characters()` call, 1 under the HTML parser.
+    chunk_col: usize,
     /// Java's `buf`: the tail of the run that may still combine with what follows.
     buf: Vec<u16>,
     /// The UTF-16 units of the chunk `end_chunk` works on, kept for reuse.
@@ -31,7 +34,7 @@ pub(crate) fn is_composing(c: char) -> bool {
     canonical_combining_class(c) != 0 || is_nfc_quick(std::iter::once(c)) == IsNormalized::Maybe
 }
 
-fn is_composing_unit(u: u16) -> bool {
+pub(crate) fn is_composing_unit(u: u16) -> bool {
     (0xD800..=0xDFFF).contains(&u) || char::from_u32(u32::from(u)).is_some_and(is_composing)
 }
 
@@ -102,7 +105,7 @@ impl NormalizationRule {
                 msgs.push(VNuMessage::warning(
                     "Text run starts with a composing character.",
                     line,
-                    1,
+                    self.chunk_col,
                 ));
             }
         }
@@ -117,7 +120,7 @@ impl NormalizationRule {
                 return msgs;
             }
             if let Some(nfc) = nfc_of(&self.buf) {
-                msgs.push(text_run_message(&nfc, line, 1));
+                msgs.push(text_run_message(&nfc, line, self.chunk_col));
                 self.complained = true;
             }
             self.buf.clear();
@@ -129,7 +132,7 @@ impl NormalizationRule {
         }
         if i > start && !self.complained {
             if let Some(nfc) = nfc_of(&ch[start..i]) {
-                msgs.push(text_run_message(&nfc, line, 1));
+                msgs.push(text_run_message(&nfc, line, self.chunk_col));
                 self.complained = true;
             }
         }
@@ -173,13 +176,14 @@ impl Rule for NormalizationRule {
 
     fn on_characters(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         text: &str,
         line: usize,
-        _col: usize,
+        col: usize,
     ) -> Vec<VNuMessage> {
         self.chunk.push_str(text);
         self.chunk_line = line;
+        self.chunk_col = if ctx.xml_schema { col } else { 1 };
         Vec::new()
     }
 

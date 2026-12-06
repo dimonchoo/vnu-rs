@@ -19,6 +19,7 @@ use std::process;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use vnu_core::VNuMessage;
+use vnu_parser::engine::read_buffers::Transport;
 use vnu_parser::{CheckMode, ValidatorEngine};
 
 // mimalloc: ~5% less wall time over the 994-page bench than the system allocator
@@ -106,20 +107,28 @@ fn process_one_file(
     }
 
     let url = document_url(file_path, cwd);
-    let content = if file_path == "-" {
-        let mut buf = String::new();
-        if let Err(err) = io::stdin().read_to_string(&mut buf) {
-            return read_error(file_path, &url, err, filter_cfg, filter_re);
-        }
-        buf
+    let mut content = Vec::new();
+    let read = if file_path == "-" {
+        io::stdin().read_to_end(&mut content).map(drop)
     } else {
-        match fs::read_to_string(file_path) {
-            Ok(content) => content,
-            Err(err) => return read_error(file_path, &url, err, filter_cfg, filter_re),
-        }
+        fs::read(file_path).map(|bytes| content = bytes)
     };
+    // Only the XML parser decodes bytes itself; other files must be UTF-8.
+    let read = read.and_then(|()| {
+        if mode.is_xml() {
+            Ok(())
+        } else {
+            content
+                .as_slice()
+                .read_to_string(&mut String::new())
+                .map(drop)
+        }
+    });
+    if let Err(err) = read {
+        return read_error(file_path, &url, err, filter_cfg, filter_re);
+    }
 
-    let report = engine.validate_as(&content, mode);
+    let report = engine.validate_bytes_via(&content, None, mode, Transport::File);
     let (mut filtered, has_errors, has_warnings) = if filter_cfg.is_noop() && filter_re.is_none() {
         let has_errors = !report.is_valid();
         let has_warnings = report.warning_count() > 0;

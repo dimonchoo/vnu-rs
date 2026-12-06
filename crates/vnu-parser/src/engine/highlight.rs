@@ -39,8 +39,24 @@ pub fn apply_highlight(line: &str, extract: &str, message: &mut VNuMessage) {
     if message.first_line.is_none() {
         message.first_line = message.last_line;
     }
+    hilite(extract, first, last, message);
+}
+
+/// Highlights a message whose columns are exact, as the XML path gives them: its
+/// range on its last line, or its last column alone.
+pub fn apply_range_highlight(extract: &str, message: &mut VNuMessage) {
+    let Some(last) = message.last_column else {
+        return;
+    };
+    let on_one_line = message.first_line.is_none() || message.first_line == message.last_line;
+    let first = message.first_column.filter(|_| on_one_line).unwrap_or(last);
+    hilite(extract, first, last, message);
+}
+
+/// Marks columns `first..=last` of the extract, when it shows them.
+fn hilite(extract: &str, first: usize, last: usize, message: &mut VNuMessage) {
     let visible_chars = extract.chars().count();
-    if first >= 1 && last <= visible_chars {
+    if first >= 1 && first <= last && last <= visible_chars {
         message.hilite_start = Some(first - 1);
         message.hilite_length = Some(last - first + 1);
     }
