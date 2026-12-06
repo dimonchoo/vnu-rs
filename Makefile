@@ -1,4 +1,4 @@
-.PHONY: all build release-pgo check test parity fmt docker-build docker-run docker-stop audit-site real-diff oracle oracle-up oracle-down help fetch-upstream profile-smoke
+.PHONY: all build release-pgo check test parity fmt docker-build docker-run docker-stop docker-redeploy audit-site real-diff oracle oracle-up oracle-down help fetch-upstream profile-smoke
 
 CARGO ?= cargo
 UPSTREAM_TESTS ?= $(firstword $(wildcard $(VNU_UPSTREAM_TESTS) ../validator-upstream/tests ../../validator-upstream/tests ./validator-upstream/tests))
@@ -8,6 +8,9 @@ DOCKER_PORT ?= 8889
 DOCKER_PROFILE ?= balanced
 # PGO=0 make docker-build: plain release build, about half the build time.
 PGO ?= 1
+# The long-running local server that docker-redeploy rebuilds and restarts.
+VALIDATOR_NAME ?= validator
+VALIDATOR_PORT ?= 8888
 
 all: check test
 
@@ -23,6 +26,7 @@ help:
 	@echo "  make docker-build   - Build minimal Debian release Docker image"
 	@echo "  make docker-run     - Run vnu-rs daemon in Docker (:$(DOCKER_PORT)->8888, DOCKER_PROFILE=$(DOCKER_PROFILE))"
 	@echo "  make docker-stop    - Stop and remove vnu-rs Docker container"
+	@echo "  make docker-redeploy - Rebuild the image and restart the $(VALIDATOR_NAME) container (:$(VALIDATOR_PORT))"
 	@echo "  make profile-smoke  - Answers and RSS of server settings in temp containers (eco, balanced, max)"
 	@echo "  make oracle         - Diff vnu-rs vs Java vnu on the corpus (make oracle-up first; :8899)"
 	@echo "  make audit-site     - Crawl and compare production pages against Java & Rust"
@@ -72,6 +76,11 @@ docker-run:
 
 docker-stop:
 	docker rm -f vnu-rs 2>/dev/null || true
+
+docker-redeploy: docker-build
+	docker rm -f $(VALIDATOR_NAME) 2>/dev/null || true
+	docker run -d --name $(VALIDATOR_NAME) --restart unless-stopped -p 127.0.0.1:$(VALIDATOR_PORT):8888 -e VNU_BIND_ADDR=0.0.0.0 -e VNU_PROFILE=$(DOCKER_PROFILE) $(DOCKER_IMAGE) --server 8888
+	@sleep 2; curl -sf -o /dev/null -H 'Content-Type: text/html; charset=utf-8' --data-binary '<!doctype html><title>x</title>' 'http://127.0.0.1:$(VALIDATOR_PORT)/?out=json' && echo "$(VALIDATOR_NAME) up at http://127.0.0.1:$(VALIDATOR_PORT)/ ($(DOCKER_PROFILE))"
 
 # The three profiles with RSS limits (MB) about 20% over the PGO image on 8 CPUs.
 # Other settings replace them: SMOKE_SETTINGS='--setting "VNU_PROFILE=eco idle<=30"'.
