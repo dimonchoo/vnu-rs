@@ -1,7 +1,6 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use crate::rules::datatypes::tokens::RESERVED_CUSTOM_ELEMENT_NAMES;
-use crate::schema::is_standard_html_element;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -37,20 +36,6 @@ impl Rule for CustomElementsRule {
                     tag.col,
                 ));
             }
-        } else if !is_standard_html_element(&tag.name)
-            && !ctx.is_descendant_of("svg")
-            && !ctx.is_descendant_of("math")
-        {
-            let name_lower = tag.name.to_ascii_lowercase();
-            let parent_name = ctx.parent().map(|p| p.name.as_str()).unwrap_or("body");
-            msgs.push(VNuMessage::error(
-                format!(
-                    "Element “{}” not allowed as child of “{}” in this context.",
-                    name_lower, parent_name
-                ),
-                tag.line,
-                tag.col,
-            ));
         }
 
         msgs
