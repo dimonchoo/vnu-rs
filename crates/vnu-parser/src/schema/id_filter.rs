@@ -1,6 +1,6 @@
 //! `nu.validator.xml.IdFilter`: the ID checks v.Nu runs on XML documents, before
-//! the schema sees the events. Without a DTD every attribute is CDATA, so only
-//! `id` (outside CML) and `xml:id` are IDs.
+//! the schema sees the events. `id` (outside CML) and `xml:id` are IDs, and so is
+//! any other attribute the internal subset declares of type ID.
 
 use super::xml_events::{XML_NS, XmlAttribute};
 use std::collections::HashMap;
@@ -28,12 +28,10 @@ impl IdFilter {
         out: &mut Vec<VNuMessage>,
     ) {
         for a in attributes {
-            if a.local != "id" {
-                continue;
-            }
-            if a.ns_uri.is_empty() && ns_uri != CML_NS {
+            let is_id = a.local == "id";
+            if is_id && a.ns_uri.is_empty() && ns_uri != CML_NS {
                 self.check_id("id", &a.value, at, out);
-            } else if a.ns_uri == XML_NS {
+            } else if is_id && a.ns_uri == XML_NS {
                 let value = av_normalize(&a.value);
                 if !vnu_relaxng::is_xml_ncname(&value) {
                     out.push(VNuMessage::error(
@@ -43,6 +41,16 @@ impl IdFilter {
                     ));
                 }
                 self.check_id("xml:id", &value, at, out);
+            } else if a.declared_type == "ID" {
+                out.push(VNuMessage::warning(
+                    format!(
+                        "Unusual attribute “{}” declared be of type ID. This may be a compatibility problem when the DTD is not processed.",
+                        a.qname
+                    ),
+                    at.0,
+                    at.1,
+                ));
+                self.check_id(&a.qname, &a.value, at, out);
             }
         }
     }
@@ -116,6 +124,7 @@ mod tests {
             local: local.into(),
             qname: local.into(),
             value: value.into(),
+            declared_type: "CDATA".into(),
         }
     }
 

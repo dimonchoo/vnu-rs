@@ -169,6 +169,7 @@ impl<'a, 'r> XmlDriver<'a, 'r> {
                 local: a.local.clone(),
                 qname: a.qname.clone(),
                 value: a.value.clone(),
+                declared_type: a.declared_type.clone(),
             })
             .collect();
         let schema_from = self.messages.len();

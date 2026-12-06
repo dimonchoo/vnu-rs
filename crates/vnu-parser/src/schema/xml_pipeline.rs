@@ -91,6 +91,7 @@ mod tests {
             local: local.to_string(),
             qname: local.to_string(),
             value: value.to_string(),
+            declared_type: "CDATA".to_string(),
         }
     }
 

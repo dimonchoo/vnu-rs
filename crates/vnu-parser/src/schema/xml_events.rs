@@ -14,6 +14,8 @@ pub struct XmlAttribute {
     pub local: String,
     pub qname: String,
     pub value: String,
+    /// The type the internal subset declared, `CDATA` when undeclared.
+    pub declared_type: String,
 }
 
 /// A consumer of XML document events, like a SAX `ContentHandler`. Positions are
