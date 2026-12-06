@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="&#10;    JumpArrow&#10;    &#10;  " width="28" height="28" aria-hidden="true">
+  <rect width="28" height="28" rx="14" class="JumpArrow__iconRect"></rect><path d="m14 19 4-4m-4 4-4-4m4 4V8" class="JumpArrow__iconArrow JumpArrow__iconArrow--a" stroke-width="1.75"></path><path d="m14 19 4-4m-4 4-4-4m4 4V8" class="JumpArrow__iconArrow JumpArrow__iconArrow--b" stroke-width="1.75"></path></svg>
