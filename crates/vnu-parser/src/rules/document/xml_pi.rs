@@ -18,15 +18,22 @@ impl Rule for XmlStylesheetRule {
             return vec![];
         }
         if let Some(idx) = ctx.line_index {
-            validate_xml_stylesheet(ctx.source, idx)
+            validate_xml_stylesheet(ctx.source, idx, ctx.xml_wording)
         } else {
             let line_index = LineIndex::new(ctx.source);
-            validate_xml_stylesheet(ctx.source, &line_index)
+            validate_xml_stylesheet(ctx.source, &line_index, ctx.xml_wording)
         }
     }
 }
 
-pub fn validate_xml_stylesheet(source: &str, line_index: &LineIndex) -> Vec<VNuMessage> {
+/// With `root_preset` (the web service, which picks the schema by the root namespace),
+/// Java attaches its checkers at the root element, so it never sees the instructions
+/// before it. Upstream's TestRunner (HTML wording) runs them from the document start.
+pub fn validate_xml_stylesheet(
+    source: &str,
+    line_index: &LineIndex,
+    root_preset: bool,
+) -> Vec<VNuMessage> {
     let mut msgs = Vec::new();
     let mut search_from = 0;
     let first_element_offset = source.find("<html");
@@ -43,13 +50,18 @@ pub fn validate_xml_stylesheet(source: &str, line_index: &LineIndex) -> Vec<VNuM
 
         if let Some(elem_pos) = first_element_offset {
             if abs_start > elem_pos {
+                // Java points at the end of the instruction.
+                let end = line_index.location(abs_start + rel_end + 1);
                 msgs.push(VNuMessage::error(
                     "Any “xml-stylesheet” instruction in a document must occur before any elements in the document. Suppressing any further errors for this “xml-stylesheet” instruction.",
-                    line,
-                    col,
+                    end.line,
+                    end.col,
                 ));
                 continue;
             }
+        }
+        if root_preset {
+            continue;
         }
 
         let mut seen_attrs = HashSet::new();
