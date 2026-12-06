@@ -3,10 +3,10 @@ use crate::rule::Rule;
 use crate::treebuilder::Ns;
 use vnu_core::VNuMessage;
 
-/// `UncheckedSubtreeWarner`, for documents the HTML parser built. Its RDF,
-/// OpenMath and Inkscape warnings need elements or attributes in those
-/// namespaces, which that parser never creates, so only the SVG version check
-/// applies. It is not a schema check: it sees `template` contents too.
+/// `UncheckedSubtreeWarner`'s SVG version check. Its RDF, OpenMath and Inkscape
+/// warnings need elements or attributes in those namespaces, which only an XML
+/// parser reports: see [`crate::schema::foreign_namespaces`]. It is not a schema
+/// check: it sees `template` contents too.
 #[derive(Default)]
 pub struct UncheckedSubtreeRule {
     warned_about_svg_version: bool,

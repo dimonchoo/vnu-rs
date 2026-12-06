@@ -1,6 +1,8 @@
 //! The checks v.Nu runs on the events of an XML parser, in its order: `IdFilter`
-//! wraps the parser, and the preset's schema behind its wrappers comes next.
+//! wraps the parser, the preset's schema behind its wrappers comes next, then the
+//! checkers.
 
+use super::foreign_namespaces::ForeignNamespaceWarner;
 use super::id_filter::IdFilter;
 use super::relaxng::{Preset, SchemaValidator};
 use super::xml_events::{XmlAttribute, XmlContentHandler};
@@ -9,6 +11,7 @@ use vnu_core::VNuMessage;
 pub struct XmlValidation {
     ids: IdFilter,
     schema: SchemaValidator,
+    foreign: ForeignNamespaceWarner,
 }
 
 impl XmlValidation {
@@ -18,6 +21,7 @@ impl XmlValidation {
         Self {
             ids: IdFilter::default(),
             schema: SchemaValidator::new(preset).with_html_wording(html_wording),
+            foreign: ForeignNamespaceWarner::default(),
         }
     }
 
@@ -40,6 +44,7 @@ impl XmlContentHandler for XmlValidation {
     fn start_document(&mut self, _out: &mut Vec<VNuMessage>) {
         self.ids.reset();
         self.schema.reset();
+        self.foreign.reset();
     }
 
     fn start_element(
@@ -54,6 +59,7 @@ impl XmlContentHandler for XmlValidation {
         self.ids.start_element(ns_uri, attributes, at, out);
         self.schema
             .start_xml_element(ns_uri, local, attributes, at, out);
+        self.foreign.start_element(ns_uri, attributes, at, out);
     }
 
     fn end_element(

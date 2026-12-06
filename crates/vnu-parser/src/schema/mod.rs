@@ -1,4 +1,5 @@
 pub mod elements;
+pub mod foreign_namespaces;
 pub mod id_filter;
 pub mod relaxng;
 pub mod xml_events;
