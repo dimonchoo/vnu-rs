@@ -1,0 +1,16 @@
+<svg
+                                            class="aoSvg aoSvgList__iconChecked"
+                                            width="19"
+                                            height="19"
+                                            fill="none"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            aria-hidden="true"><path
+                                                class="aoSvgList__pathCircle"
+                                                d="M9.5 19A9.5 9.5 0 1 0 0 9.5 9.5 9.5 0 0 0 9.5 19Z"
+                                                fill="#ffffff" /><path
+                                                class="aoSvgList__pathChecked"
+                                                d="M5.5 10 8 12.5l5.5-6"
+                                                stroke="#0666e5"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round" /></svg>

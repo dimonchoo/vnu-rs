@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="ch-svg" viewbox="0 0 300 150" preserveaspectratio="none">
+    <g stroke="#eceef3" stroke-width="1">
+      <line x1="24" y1="16" x2="300" y2="16"></line><line x1="24" y1="46" x2="300" y2="46"></line>
+      <line x1="24" y1="76" x2="300" y2="76"></line><line x1="24" y1="106" x2="300" y2="106"></line>
+    </g>
+    <g fill="#9aa4b6" font-size="7" font-family="var(--font)">
+      <text x="18" y="108" text-anchor="end">10</text><text x="18" y="78" text-anchor="end">20</text>
+      <text x="18" y="48" text-anchor="end">30</text><text x="18" y="18" text-anchor="end">40</text>
+    </g>
+    <path class="ch-line last" d="M30,96 C55,86 65,104 92,100 C118,96 128,74 156,80 C184,86 196,104 224,96 C252,88 268,96 294,92" fill="none" stroke="#2a5bd7" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"></path>
+    <path class="ch-line now" d="M30,74 C55,66 66,50 92,56 C118,62 126,86 156,70 C186,54 196,40 224,48 C252,56 270,66 294,58" fill="none" stroke="#2a5bd7" stroke-width="2.6" stroke-linecap="round"></path>
+    <g fill="#9aa4b6" font-size="7" font-family="var(--font)">
+      <text x="30" y="128">May 18</text><text x="90" y="128">May 20</text><text x="156" y="128">May 22</text><text x="224" y="128">May 24</text>
+    </g>
+  </svg>

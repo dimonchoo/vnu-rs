@@ -1,0 +1,14 @@
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
+	 viewBox="0 0 64 64" style="enable-background:new 0 0 64 64;" xml:space="preserve">
+<style type="text/css">
+	.st8{fill:#005DE8;}
+	.st9{fill:none;stroke:#FFFFFF;stroke-width:2;}
+	.st10{fill:none;stroke:#85B6FF;stroke-width:2;stroke-linecap:square;}
+	.st11{fill:none;stroke:#85B6FF;stroke-width:2;}
+</style>
+<circle class="st8" cx="32" cy="32" r="32"/>
+<path class="st9" d="M37,23v-3.9c0-2.8-2.3-5.1-5-5.1s-5,2.3-5,5.1V23"/>
+<path class="st9" d="M27,47h19.6l-5-22.9H22.7l-0.8,4"/>
+<path class="st10" d="M21.9,27.7L18,47h13.3"/>
+<path class="st11" d="M32.5,30l1.9,2.8l3.3,1l-2.1,2.7l0.1,3.4l-3.2-1.1l-3.2,1.1l0.1-3.4l-2.1-2.7l3.3-1L32.5,30z"/>
+</svg>
