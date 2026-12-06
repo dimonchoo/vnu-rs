@@ -123,7 +123,7 @@ impl Rule for ForeignSvgRule {
         }
 
         // 6. Disallowed attributes on specific SVG elements
-        for (attr_name, attr_val) in tag.attrs.iter() {
+        for (attr_name, _) in tag.attrs.iter() {
             let attr_lower = attr_name.to_ascii_lowercase();
 
             if attr_lower == "xml:id" {
@@ -205,21 +205,6 @@ impl Rule for ForeignSvgRule {
             if el == "circle" && attr_lower == "foo" {
                 msgs.push(VNuMessage::error(
                     "Attribute “foo” not allowed on element “circle” at this point.",
-                    tag.line,
-                    tag.col,
-                ));
-            }
-
-            // Path data d syntax
-            if el == "path"
-                && attr_lower == "d"
-                && (attr_val.contains('#') || attr_val.contains(" 0 6 0 "))
-            {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "Bad value “{}” for attribute “d” on element “path”.",
-                        attr_val
-                    ),
                     tag.line,
                     tag.col,
                 ));
