@@ -14,7 +14,7 @@ use vnu_core::VNuMessage;
 
 #[derive(Default)]
 pub struct DatatypesRule {
-    autofocus_scoping_roots: std::collections::HashSet<usize>,
+    autofocus_scoping_roots: std::collections::HashSet<Option<(usize, usize)>>,
     pending_usemap_checks: Vec<(String, usize, usize)>,
     defined_map_names: std::collections::HashSet<String>,
     pending_itemref_checks: Vec<(String, usize, usize)>,
@@ -107,14 +107,8 @@ impl Rule for DatatypesRule {
                 .open_elements
                 .iter()
                 .rev()
-                .find_map(|e| {
-                    if e.name.eq_ignore_ascii_case("dialog") || e.has_attr("popover") {
-                        Some(e.byte_offset)
-                    } else {
-                        None
-                    }
-                })
-                .unwrap_or(0);
+                .find(|e| e.name.eq_ignore_ascii_case("dialog") || e.has_attr("popover"))
+                .map(|e| (e.line, e.col));
 
             if !self.autofocus_scoping_roots.insert(root_id) {
                 msgs.push(VNuMessage::error(

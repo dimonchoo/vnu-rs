@@ -31,11 +31,11 @@ const ARIA_GLOBAL_ATTRIBUTES: &[&str] = &[
     "aria-roledescription",
 ];
 
-/// The `details` elements (by start-tag byte offset) that already have an
+/// The `details` elements (by start-tag line and column) that already have an
 /// HTML `summary` child: Java's `collectedChildren`.
 #[derive(Default)]
 pub struct SummaryState {
-    details_with_summary: HashSet<usize>,
+    details_with_summary: HashSet<(usize, usize)>,
 }
 
 impl SummaryState {
@@ -47,7 +47,7 @@ impl SummaryState {
         }
         match ctx.parent() {
             Some(parent) if parent.name == "details" => {
-                self.details_with_summary.insert(parent.byte_offset)
+                self.details_with_summary.insert((parent.line, parent.col))
             }
             _ => false,
         }
