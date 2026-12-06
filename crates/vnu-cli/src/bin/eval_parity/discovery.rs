@@ -58,7 +58,7 @@ pub fn collect_valid_files(
         if path.is_dir() {
             collect_valid_files(&path, base, known_messages, out, skipped);
         } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            if !matches!(ext, "html" | "xhtml" | "htm" | "xht") {
+            if !matches!(ext, "html" | "xhtml" | "htm" | "xht" | "svg") {
                 continue;
             }
             if path.file_name().and_then(|n| n.to_str()) == Some("template.html") {

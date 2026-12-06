@@ -141,9 +141,11 @@ pub fn run_parity_workers(
                     let cat = key.split('/').take(3).collect::<Vec<_>>().join("/");
                     *local_cat_total.entry(cat.clone()).or_default() += 1;
 
-                    // Java's TestRunner parses .xhtml files with an XML parser.
+                    // Java's TestRunner parses .xhtml and .svg files with an XML parser.
                     let mode = if key.ends_with(".xhtml") || key.ends_with(".xht") {
                         CheckMode::Xhtml
+                    } else if key.ends_with(".svg") {
+                        CheckMode::Svg
                     } else {
                         CheckMode::Html
                     };
