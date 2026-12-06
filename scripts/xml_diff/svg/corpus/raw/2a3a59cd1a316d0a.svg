@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sta-form-loading__spinner" width="50" height="50" viewBox="0 0 50 50" fill="currentColor">
+			<rect class="sta-spinner-bar sta-spinner-bar--1" x="23" y="2" width="4" height="12" rx="2" transform="rotate(0 25 25)"/>
+			<rect class="sta-spinner-bar sta-spinner-bar--2" x="23" y="2" width="4" height="12" rx="2" transform="rotate(45 25 25)"/>
+			<rect class="sta-spinner-bar sta-spinner-bar--3" x="23" y="2" width="4" height="12" rx="2" transform="rotate(90 25 25)"/>
+			<rect class="sta-spinner-bar sta-spinner-bar--4" x="23" y="2" width="4" height="12" rx="2" transform="rotate(135 25 25)"/>
+			<rect class="sta-spinner-bar sta-spinner-bar--5" x="23" y="2" width="4" height="12" rx="2" transform="rotate(180 25 25)"/>
+			<rect class="sta-spinner-bar sta-spinner-bar--6" x="23" y="2" width="4" height="12" rx="2" transform="rotate(225 25 25)"/>
+			<rect class="sta-spinner-bar sta-spinner-bar--7" x="23" y="2" width="4" height="12" rx="2" transform="rotate(270 25 25)"/>
+			<rect class="sta-spinner-bar sta-spinner-bar--8" x="23" y="2" width="4" height="12" rx="2" transform="rotate(315 25 25)"/>
+		</svg>

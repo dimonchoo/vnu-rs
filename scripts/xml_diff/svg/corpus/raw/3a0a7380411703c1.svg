@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="chartsvg" viewbox="0 0 1000 200" preserveaspectratio="none">
+                      <defs><lineargradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#1d4cc9" stop-opacity=".18"></stop>
+                        <stop offset="1" stop-color="#1d4cc9" stop-opacity="0"></stop>
+                      </lineargradient></defs>
+                      <polygon class="chartarea" points="0,152 166,136 333,116 500,124 666,88 833,64 1000,32 1000,200 0,200"></polygon>
+                      <polyline class="chartprev" points="0,160 166,152 333,144 500,148 666,136 833,124 1000,112"></polyline>
+                      <polyline class="chartline" points="0,152 166,136 333,116 500,124 666,88 833,64 1000,32"></polyline>
+                    </svg>
