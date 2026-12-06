@@ -1,0 +1,16 @@
+# Standalone probe (not a workspace member): which XML crate agrees with Java's Ælfred2 on
+# well-formedness. Usage: CARGO_TARGET_DIR=<tmp> cargo run --release -- <files...>
+[package]
+name = "xml-crate-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+roxmltree = "0.20"
+quick-xml = "0.37"
+xml-rs = "0.8"
+xmlparser = "0.13"
+serde_json = "1"
