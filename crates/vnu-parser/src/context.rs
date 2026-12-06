@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use crate::schema::relaxng::{messages, ns_uri};
 use crate::treebuilder::Ns;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -182,6 +183,9 @@ pub struct ValidationContext<'a> {
     pub is_xhtml: bool,
     /// True when v.Nu's XML checks (IDs and the preset's schema) run on the document.
     pub xml_schema: bool,
+    /// True when rule messages name elements in XML wording, as Java does for a
+    /// document parsed as XML (`html == false` in `MessageEmitterAdapter`).
+    pub xml_wording: bool,
     pub id_to_tag: std::collections::HashMap<String, String>,
     /// `id_to_tag` without the ids inside `template` contents, which Java's
     /// `Assertions` never sees.
@@ -201,6 +205,7 @@ impl<'a> ValidationContext<'a> {
             body_seen: false,
             is_xhtml: false,
             xml_schema: false,
+            xml_wording: false,
             id_to_tag: std::collections::HashMap::new(),
             assertion_ids: std::collections::HashMap::new(),
             line_index: None,
@@ -238,6 +243,18 @@ impl<'a> ValidationContext<'a> {
 
     pub fn parent(&self) -> Option<&ElementContext> {
         self.open_elements.last()
+    }
+
+    /// [`messages::element_phrase`] for an element of this document in namespace `ns`.
+    pub fn element_phrase(&self, name: &str, ns: Option<Ns>, at_sentence_start: bool) -> String {
+        let namespace = ns.filter(|_| self.xml_wording).map(ns_uri);
+        messages::element_phrase(name, namespace, at_sentence_start)
+    }
+
+    /// [`Self::element_phrase`] for the current node, which the caller names: the
+    /// element a text chunk is in, or the one whose end tag the rules see.
+    pub fn current_element_phrase(&self, name: &str, at_sentence_start: bool) -> String {
+        self.element_phrase(name, self.parent().and_then(|e| e.ns), at_sentence_start)
     }
 }
 

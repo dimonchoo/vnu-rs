@@ -237,6 +237,7 @@ impl<'a, 'r> XmlDriver<'a, 'r> {
         validation.start_document(&mut self.messages);
         self.validation = Some(validation);
         self.ctx.xml_schema = true;
+        self.ctx.xml_wording = !self.options.html_wording;
         if local == "svg" {
             self.ctx.mode = DocumentMode::Svg;
         }

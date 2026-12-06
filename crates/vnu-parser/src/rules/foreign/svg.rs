@@ -231,7 +231,7 @@ impl Rule for ForeignSvgRule {
 
     fn on_end_tag(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         name: &str,
         line: usize,
         col: usize,
@@ -247,7 +247,10 @@ impl Rule for ForeignSvgRule {
             if let Some(seen_missing) = self.font_missing_glyph_seen.pop() {
                 if !seen_missing {
                     msgs.push(VNuMessage::error(
-                        "Element “font” is missing a required instance of child element “missing-glyph”.",
+                        format!(
+                            "{} is missing a required instance of child element “missing-glyph”.",
+                            ctx.current_element_phrase("font", true)
+                        ),
                         line,
                         col,
                     ));

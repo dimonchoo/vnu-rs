@@ -1,5 +1,6 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::schema::relaxng::messages::text_not_allowed_text;
 use vnu_core::VNuMessage;
 
 fn allowed_parents(tag_name: &str) -> Option<&'static [&'static str]> {
@@ -326,7 +327,7 @@ impl Rule for ContentModelRule {
         if let Some(parent) = ctx.parent() {
             if parent.name.eq_ignore_ascii_case("iframe") && !text.trim().is_empty() {
                 msgs.push(VNuMessage::error(
-                    "Text not allowed in “iframe” in this context.",
+                    text_not_allowed_text(&ctx.current_element_phrase("iframe", false)),
                     line,
                     col,
                 ));
@@ -354,7 +355,7 @@ impl Rule for ContentModelRule {
 
     fn on_end_tag(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         name: &str,
         line: usize,
         col: usize,
@@ -364,7 +365,10 @@ impl Rule for ContentModelRule {
             if let Some((_, has_valid_summary)) = self.details_stack.pop() {
                 if !has_valid_summary {
                     msgs.push(VNuMessage::error(
-                        "Element “details” is missing a required instance of child element “summary”.",
+                        format!(
+                            "{} is missing a required instance of child element “summary”.",
+                            ctx.current_element_phrase("details", true)
+                        ),
                         line,
                         col,
                     ));
@@ -388,13 +392,19 @@ impl Rule for ContentModelRule {
             if let Some((rp, rt, rtc)) = self.ruby_stack.pop() {
                 if rt == 0 && rtc == 0 && rp == 0 {
                     msgs.push(VNuMessage::error(
-                        "Element “ruby” is missing a required instance of one or more of the following child elements: “rp”, “rt”, “rtc”.",
+                        format!(
+                            "{} is missing a required instance of one or more of the following child elements: “rp”, “rt”, “rtc”.",
+                            ctx.current_element_phrase("ruby", true)
+                        ),
                         line,
                         col,
                     ));
                 } else if rp >= 2 && rt == 1 {
                     msgs.push(VNuMessage::error(
-                        "Element “ruby” is missing a required instance of child element “rt”.",
+                        format!(
+                            "{} is missing a required instance of child element “rt”.",
+                            ctx.current_element_phrase("ruby", true)
+                        ),
                         line,
                         col,
                     ));

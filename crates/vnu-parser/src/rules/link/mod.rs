@@ -29,7 +29,7 @@ impl Rule for LinkRule {
         let rel_val = tag.get_attr("rel").unwrap_or_default().to_ascii_lowercase();
         let rel_tokens: Vec<&str> = rel_val.split_whitespace().collect();
 
-        check_link_relations(tag, has_rel, &rel_tokens, &mut msgs);
+        check_link_relations(ctx, tag, has_rel, &rel_tokens, &mut msgs);
         check_link_body_context(ctx, tag, &rel_tokens, &mut msgs);
 
         msgs

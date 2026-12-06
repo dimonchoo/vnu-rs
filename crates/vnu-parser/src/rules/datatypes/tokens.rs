@@ -3,7 +3,8 @@ use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 
 /// The schema's error for an `autocomplete` value that is not `on`, `off` or
 /// `AutocompleteDetailsAny`. `w:string "on"` compares the ASCII-lowercased
-/// value, untrimmed; the Assertions on/off check for `input` is exact.
+/// value, untrimmed; the Assertions on/off check for `input` is exact. `element` is
+/// the [`crate::schema::relaxng::messages::element_phrase`].
 pub fn autocomplete_any_error(element: &str, val: &str) -> Option<String> {
     if val.eq_ignore_ascii_case("on") || val.eq_ignore_ascii_case("off") {
         return None;

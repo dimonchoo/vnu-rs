@@ -163,7 +163,9 @@ impl Rule for SelectRule {
             }
 
             if let Some(ac) = tag.get_attr("autocomplete") {
-                if let Some(message) = autocomplete_any_error("select", ac) {
+                if let Some(message) =
+                    autocomplete_any_error(&ctx.element_phrase("select", tag.ns, false), ac)
+                {
                     msgs.push(VNuMessage::error(message, tag.line, tag.col));
                 }
                 if ac.contains("webauthn") {

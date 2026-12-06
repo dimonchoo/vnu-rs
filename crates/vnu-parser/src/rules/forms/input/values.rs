@@ -1,4 +1,4 @@
-use crate::context::ElementContext;
+use crate::context::{ElementContext, ValidationContext};
 use crate::schema::relaxng::datatypes::AutocompleteDetails;
 use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 use vnu_core::VNuMessage;
@@ -6,6 +6,7 @@ use vnu_core::VNuMessage;
 /// The Assertions `autocomplete` checks on `input`; the schema allows any string.
 /// `input_type_val` is the lowercased `type` value, "text" without one.
 pub fn validate_autocomplete(
+    ctx: &ValidationContext,
     tag: &ElementContext,
     input_type_val: &str,
     msgs: &mut Vec<VNuMessage>,
@@ -40,7 +41,12 @@ pub fn validate_autocomplete(
     };
     if let Some(detail) = details.error_detail(value) {
         msgs.push(VNuMessage::error(
-            vnu_bad_attr_value_text("input", "autocomplete", value, &detail),
+            vnu_bad_attr_value_text(
+                &ctx.element_phrase("input", tag.ns, false),
+                "autocomplete",
+                value,
+                &detail,
+            ),
             tag.line,
             tag.col,
         ));

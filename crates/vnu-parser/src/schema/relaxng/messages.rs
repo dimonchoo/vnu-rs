@@ -237,7 +237,8 @@ pub fn shows_attribute_value(value: &str) -> bool {
 }
 
 /// `vnuBadAttrValueMessageText` (the `VnuBadAttrValueException` raised by `Assertions`):
-/// "Bad value “v” for attribute “a” on element “e”: detail".
+/// "Bad value “v” for attribute “a” on element “e”: detail", where `element` is the
+/// [`element_phrase`] (`element “e”`).
 pub fn vnu_bad_attr_value_text(
     element: &str,
     attribute: &str,
@@ -249,10 +250,27 @@ pub fn vnu_bad_attr_value_text(
     } else {
         String::new()
     };
-    let mut text =
-        format!("Bad value {quoted} for attribute “{attribute}” on element “{element}”: ");
+    let mut text = format!("Bad value {quoted} for attribute “{attribute}” on {element}: ");
     push_qurly(&mut text, detail);
     text
+}
+
+/// Java's `element(name, atSentenceStart)` for a rule message: `element “name”`, with
+/// the name of `namespace` first (`XHTML element “name”`) in XML wording, where the
+/// caller passes the element's namespace.
+pub fn element_phrase(name: &str, namespace: Option<&str>, at_sentence_start: bool) -> String {
+    match namespace.and_then(namespace_label) {
+        Some(label) => format!("{label} element “{name}”"),
+        None if at_sentence_start => format!("Element “{name}”"),
+        None => format!("element “{name}”"),
+    }
+}
+
+/// "Text not allowed in element “e” in this context." as the document shows it, where
+/// `element` is the [`element_phrase`]: [`display_wording`] drops "element" in HTML
+/// wording.
+pub fn text_not_allowed_text(element: &str) -> String {
+    display_wording(&format!("Text not allowed in {element} in this context.")).into_owned()
 }
 
 /// `rngMessageText`, in HTML wording or, for documents parsed as XML, in XML

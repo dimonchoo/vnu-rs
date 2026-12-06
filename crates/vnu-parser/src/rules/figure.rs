@@ -1,5 +1,6 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::schema::relaxng::messages::text_not_allowed_text;
 use vnu_core::VNuMessage;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -143,7 +144,7 @@ impl Rule for FigureRule {
                     }
                     FigureState::CaptionAfterFlow => {
                         msgs.push(VNuMessage::error(
-                            "Text not allowed in “figure” in this context.",
+                            text_not_allowed_text(&ctx.current_element_phrase("figure", false)),
                             line,
                             col,
                         ));

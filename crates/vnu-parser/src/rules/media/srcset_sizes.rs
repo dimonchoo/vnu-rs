@@ -1,9 +1,10 @@
-use crate::context::ElementContext;
+use crate::context::{ElementContext, ValidationContext};
 use crate::schema::relaxng::datatypes::check_image_candidate_strings_width;
 use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 use vnu_core::VNuMessage;
 
 pub fn validate_media_attributes(
+    ctx: &ValidationContext,
     tag: &ElementContext,
     el: &str,
     is_in_picture: bool,
@@ -59,7 +60,7 @@ pub fn validate_media_attributes(
 
     // 4. Assertions: srcset and sizes on img and source (link is in link::relations)
     if matches!(el, "img" | "source") {
-        check_srcset_and_sizes(tag, el, is_in_picture, sibling_sources, msgs);
+        check_srcset_and_sizes(ctx, tag, el, is_in_picture, sibling_sources, msgs);
     }
 }
 
@@ -91,6 +92,7 @@ impl SiblingSource {
 /// `has_width` is the `imageCandidateString.hasWidth` property: reset for
 /// every element, set by any srcset check that sees a width descriptor.
 fn check_srcset_and_sizes(
+    ctx: &ValidationContext,
     tag: &ElementContext,
     el: &str,
     parent_is_picture: bool,
@@ -111,7 +113,10 @@ fn check_srcset_and_sizes(
             )),
             Ok(()) => {}
             Err(detail) => msgs.push(error(&vnu_bad_attr_value_text(
-                el, "srcset", srcset, &detail,
+                &ctx.element_phrase(el, tag.ns, false),
+                "srcset",
+                srcset,
+                &detail,
             ))),
         }
         if parent_is_picture {

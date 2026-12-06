@@ -5,6 +5,7 @@ use self::picture_context::{PictureState, handle_picture_child, handle_picture_o
 use self::srcset_sizes::{SiblingSource, validate_media_attributes};
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::schema::relaxng::messages::text_not_allowed_text;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -40,7 +41,7 @@ impl Rule for MediaRule {
 
     fn on_characters(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         text: &str,
         line: usize,
         col: usize,
@@ -48,7 +49,7 @@ impl Rule for MediaRule {
         let mut msgs = Vec::new();
         if !text.trim().is_empty() {
             msgs.push(VNuMessage::error(
-                "Text not allowed in “picture” in this context.",
+                text_not_allowed_text(&ctx.current_element_phrase("picture", false)),
                 line,
                 col,
             ));
@@ -73,6 +74,7 @@ impl Rule for MediaRule {
             .unwrap_or(false);
 
         validate_media_attributes(
+            ctx,
             tag,
             &el,
             is_in_picture,
@@ -121,7 +123,7 @@ impl Rule for MediaRule {
 
     fn on_end_tag(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         name: &str,
         line: usize,
         col: usize,
@@ -132,7 +134,10 @@ impl Rule for MediaRule {
             if let Some(state) = self.picture_stack.pop() {
                 if !state.seen_img {
                     msgs.push(VNuMessage::error(
-                        "Element “picture” is missing a required instance of child element “img”.",
+                        format!(
+                            "{} is missing a required instance of child element “img”.",
+                            ctx.current_element_phrase("picture", true)
+                        ),
                         line,
                         col,
                     ));

@@ -57,7 +57,7 @@ fn load(cell: &'static OnceLock<Option<Schema>>, bytes: &[u8]) -> Option<&'stati
     cell.get_or_init(|| Schema::from_bytes(bytes).ok()).as_ref()
 }
 
-fn ns_uri(ns: Ns) -> &'static str {
+pub(crate) fn ns_uri(ns: Ns) -> &'static str {
     match ns {
         Ns::Html => XHTML_NS,
         Ns::Svg => SVG_NS,

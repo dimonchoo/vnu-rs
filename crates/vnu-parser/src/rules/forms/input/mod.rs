@@ -125,7 +125,7 @@ impl Rule for InputRule {
         }
 
         // 3. Attribute values format validation
-        validate_autocomplete(tag, &input_type_val, &mut msgs);
+        validate_autocomplete(ctx, tag, &input_type_val, &mut msgs);
 
         // 4. Track list and form references
         if let Some(list_id) = tag.get_attr("list") {

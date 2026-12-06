@@ -33,7 +33,7 @@ impl Rule for FormsRule {
         self.pending_commandfor.clear();
     }
 
-    fn on_start_tag(&mut self, _ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
+    fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let name_lower = tag.name.to_ascii_lowercase();
 
@@ -54,7 +54,7 @@ impl Rule for FormsRule {
         } else if name_lower == "progress" {
             progress::validate_progress(tag, &mut msgs);
         } else if name_lower == "textarea" {
-            textarea::validate_textarea(tag, &mut msgs);
+            textarea::validate_textarea(ctx, tag, &mut msgs);
         } else if name_lower == "button" {
             if let Some(t) = tag.get_attr("type") {
                 let t_lower = t.to_ascii_lowercase();

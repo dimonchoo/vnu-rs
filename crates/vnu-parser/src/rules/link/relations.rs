@@ -1,4 +1,4 @@
-use crate::context::ElementContext;
+use crate::context::{ElementContext, ValidationContext};
 use crate::schema::relaxng::datatypes::check_image_candidate_strings;
 use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 use vnu_core::VNuMessage;
@@ -30,6 +30,7 @@ const EXTERNAL_RESOURCE_LINK_REL: [&str; 10] = [
 ];
 
 pub fn check_link_relations(
+    ctx: &ValidationContext,
     tag: &ElementContext,
     has_rel: bool,
     rel_tokens: &[&str],
@@ -47,7 +48,12 @@ pub fn check_link_relations(
     if let Some(ss) = tag.get_attr("imagesrcset") {
         match check_image_candidate_strings(ss, tag.has_attr("imagesizes")) {
             Err(detail) => msgs.push(VNuMessage::error(
-                vnu_bad_attr_value_text("link", "imagesrcset", ss, &detail),
+                vnu_bad_attr_value_text(
+                    &ctx.element_phrase("link", tag.ns, false),
+                    "imagesrcset",
+                    ss,
+                    &detail,
+                ),
                 tag.line,
                 tag.col,
             )),

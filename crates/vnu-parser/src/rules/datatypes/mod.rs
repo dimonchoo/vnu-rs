@@ -6,6 +6,7 @@ pub mod usemap;
 
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 use media_query::media_query_list_error;
 use microdata::validate_microdata;
 use usemap::validate_usemap;
@@ -213,7 +214,12 @@ impl Rule for DatatypesRule {
                     || (el == "meta" && tag.has_attr("name"))
             }) {
                 msgs.push(VNuMessage::error(
-                    format!("Bad value “{m}” for attribute “media” on element “{el}”: {detail}"),
+                    vnu_bad_attr_value_text(
+                        &ctx.element_phrase(&el, tag.ns, false),
+                        "media",
+                        m,
+                        &detail,
+                    ),
                     tag.line,
                     tag.col,
                 ));

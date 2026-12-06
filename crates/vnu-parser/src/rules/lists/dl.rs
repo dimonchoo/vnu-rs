@@ -1,5 +1,6 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
+use crate::schema::relaxng::messages::text_not_allowed_text;
 use std::collections::HashSet;
 use vnu_core::VNuMessage;
 
@@ -239,7 +240,7 @@ impl Rule for DlRule {
             if let Some(top) = ctx.open_elements.last() {
                 if top.name.eq_ignore_ascii_case("dl") {
                     msgs.push(VNuMessage::error(
-                        "Text not allowed in “dl” in this context.",
+                        text_not_allowed_text(&ctx.current_element_phrase("dl", false)),
                         line,
                         col,
                     ));
@@ -250,7 +251,7 @@ impl Rule for DlRule {
                         .eq_ignore_ascii_case("dl")
                 {
                     msgs.push(VNuMessage::error(
-                        "Text not allowed in “div” in this context.",
+                        text_not_allowed_text(&ctx.current_element_phrase("div", false)),
                         line,
                         col,
                     ));
@@ -263,7 +264,7 @@ impl Rule for DlRule {
 
     fn on_end_tag(
         &mut self,
-        _ctx: &ValidationContext,
+        ctx: &ValidationContext,
         name: &str,
         line: usize,
         col: usize,
@@ -292,13 +293,19 @@ impl Rule for DlRule {
                 if let Some(div) = dl.div_state.take() {
                     if !div.has_dd {
                         msgs.push(VNuMessage::error(
-                            "Element “div” is missing a required instance of child element “dd”.",
+                            format!(
+                                "{} is missing a required instance of child element “dd”.",
+                                ctx.current_element_phrase("div", true)
+                            ),
                             line,
                             col,
                         ));
                     } else if !div.has_dt {
                         msgs.push(VNuMessage::error(
-                            "Element “div” is missing a required instance of child element “dt”.",
+                            format!(
+                                "{} is missing a required instance of child element “dt”.",
+                                ctx.current_element_phrase("div", true)
+                            ),
                             line,
                             col,
                         ));
@@ -310,13 +317,19 @@ impl Rule for DlRule {
                 if let DlMode::DtDd(true) = dl.mode {
                     if dl.seen_template {
                         msgs.push(VNuMessage::error(
-                            "Element “dl” is missing a required instance of one or more of the following child elements: “dd”.",
+                            format!(
+                                "{} is missing a required instance of one or more of the following child elements: “dd”.",
+                                ctx.current_element_phrase("dl", true)
+                            ),
                             line,
                             col,
                         ));
                     } else {
                         msgs.push(VNuMessage::error(
-                            "Element “dl” is missing a required instance of child element “dd”.",
+                            format!(
+                                "{} is missing a required instance of child element “dd”.",
+                                ctx.current_element_phrase("dl", true)
+                            ),
                             line,
                             col,
                         ));
