@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
+	 viewBox="0 0 36 36" style="enable-background:new 0 0 36 36;" xml:space="preserve">
+<style type="text/css">
+	.sta{fill:#005DE8;}
+	.stb{fill:none;stroke:#85B6FF;}
+	.stc{fill:none;stroke:#FFFFFF;}
+</style>
+<circle class="sta nav-icon-circle" cx="18" cy="18" r="18"/>
+<line class="stb" x1="13.1" y1="8.5" x2="13.1" y2="11.5"/>
+<line class="stb" x1="23" y1="8.5" x2="23" y2="11.5"/>
+<rect x="19.4" y="15.9" class="stb" width="3" height="3"/>
+<rect x="10.6" y="12" class="stc" width="14.8" height="14.8"/>
+</svg>

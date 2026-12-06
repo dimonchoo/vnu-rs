@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" focusable="false" viewBox="0 0 12 12" class="hero-search-icon" aria-hidden="true">
+        <circle cx="4.5" cy="4.5" r="4" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <path stroke="currentColor" stroke-linecap="round" stroke-width="1.2" d="M11 11L7.5 7.5"/>
+      </svg>
