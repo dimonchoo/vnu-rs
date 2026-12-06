@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="cds--visually-hidden">
+        <defs>
+            <linearGradient id="g1" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#0F62FE"></stop>
+                <stop offset="100%" stop-color="#8A3FFC"></stop>
+            </linearGradient>
+            <linearGradient id="g1-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#4589FF"></stop>
+                <stop offset="100%" stop-color="#A56EFF"></stop>
+            </linearGradient>
+            <linearGradient id="g2" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#0F62FE"></stop>
+                <stop offset="100%" stop-color="#78A9FF"></stop>
+            </linearGradient>
+            <linearGradient id="g2-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#0F62FE"></stop>
+                <stop offset="100%" stop-color="#78A9FF"></stop>
+            </linearGradient>
+            <linearGradient id="g3" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#0F62FE"></stop>
+                <stop offset="100%" stop-color="#08BDBA"></stop>
+            </linearGradient>
+            <linearGradient id="g3-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#4589FF"></stop>
+                <stop offset="100%" stop-color="#08BDBA"></stop>
+            </linearGradient>
+            <linearGradient id="g4" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#0F62FE"></stop>
+                <stop offset="100%" stop-color="#FF7EB6"></stop>
+            </linearGradient>
+            <linearGradient id="g4-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#4589FF"></stop>
+                <stop offset="100%" stop-color="#EE5396"></stop>
+            </linearGradient>
+            <linearGradient id="g5" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FA4D56"></stop>
+                <stop offset="100%" stop-color="#A56EFF"></stop>
+            </linearGradient>
+            <linearGradient id="g5-dark" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FA4D56"></stop>
+                <stop offset="100%" stop-color="#A56EFF"></stop>
+            </linearGradient>
+        </defs>
+    </svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="slider-control__svg" viewbox="0 0 42 42" fill="none">
+<circle class="slider-control__svg__track" cx="21" cy="21" r="20" stroke-width="1">
+</circle>
+<circle class="slider-control__svg__ring" cx="21" cy="21" r="20" stroke-width="1">
+</circle>
+<path class="slider-control__svg__play" fill="currentColor" d="M27.9007 19.6533C28.8821 20.2829 28.8821 21.7171 27.9007 22.3467L18.9639 28.0796C17.899 28.7628 16.5 27.9981 16.5 26.7329L16.5 15.2671C16.5 14.0019 17.899 13.2372 18.9639 13.9203L27.9007 19.6533Z">
+</path>
+<path class="slider-control__svg__pause" fill="currentColor" d="M16.5 13.2998C17.4387 13.2998 18.2 14.0613 18.2002 15V27C18.2002 27.9389 17.4389 28.7002 16.5 28.7002C15.5611 28.7002 14.7998 27.9389 14.7998 27V15C14.8 14.0613 15.5612 13.2998 16.5 13.2998ZM25.5 13.2998C26.4387 13.2998 27.2 14.0613 27.2002 15V27C27.2002 27.9389 26.4389 28.7002 25.5 28.7002C24.5611 28.7002 23.7998 27.9389 23.7998 27V15C23.8 14.0613 24.5612 13.2998 25.5 13.2998Z">
+</path>
+</svg>

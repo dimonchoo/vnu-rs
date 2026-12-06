@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+  
+  role="img"
+  
+  aria-label="YouTube Official Blog logo"
+  class="yt-header__youtube-logo--desktop"
+  
+  
+  
+  
+>
+  <use
+    
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    data-xlink="/static/blog_youtube/images/icons.svg?version=pr20261202-2024#yt_logo_desktop"></use>
+</svg>
