@@ -1,0 +1,56 @@
+{
+  "oracle-conv": {
+    "inputs": 269,
+    "kept": 261,
+    "skipped": {
+      "ValueError: comment not representable in XML": {
+        "count": 4,
+        "example": "bogus_comment_hyphen_eof.html"
+      },
+      "ValueError: All strings must be XML compatible: Unicode or ASCII": {
+        "count": 2,
+        "example": "forbidden_code_points.html"
+      },
+      "ValueError: Invalid attribute name '<id'": {
+        "count": 1,
+        "example": "attribute_tokenizer_positions.html"
+      },
+      "ValueError: Invalid attribute name '<p'": {
+        "count": 1,
+        "example": "tok_attr_errors.html"
+      }
+    }
+  },
+  "upstream-html-conv": {
+    "inputs": 1000,
+    "kept": 999,
+    "skipped": {
+      "ValueError: Invalid attribute name '<id'": {
+        "count": 1,
+        "example": "parser/lt-expecting-attr-name-novalid.html"
+      }
+    }
+  },
+  "oracle-conv-selfclose": {
+    "inputs": 269,
+    "kept": 261,
+    "skipped": {
+      "ValueError: comment not representable in XML": {
+        "count": 4,
+        "example": "bogus_comment_hyphen_eof.html"
+      },
+      "ValueError: All strings must be XML compatible: Unicode or ASCII": {
+        "count": 2,
+        "example": "forbidden_code_points.html"
+      },
+      "ValueError: Invalid attribute name '<id'": {
+        "count": 1,
+        "example": "attribute_tokenizer_positions.html"
+      },
+      "ValueError: Invalid attribute name '<p'": {
+        "count": 1,
+        "example": "tok_attr_errors.html"
+      }
+    }
+  }
+}
