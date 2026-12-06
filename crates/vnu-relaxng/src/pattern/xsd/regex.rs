@@ -10,9 +10,9 @@
 //! alike, the translation is compact: the name classes keep their ASCII part plus one
 //! representative character, and the input is mapped with [`compact_input`] first.
 
-use super::naming_tables::{NAME_ONLY, NAME_START};
 use std::fmt::Write;
 use std::sync::OnceLock;
+use vnu_xml::names::{NAME_ONLY, NAME_START};
 
 enum CharClass {
     Char(char),

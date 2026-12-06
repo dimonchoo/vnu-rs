@@ -1,7 +1,46 @@
-//! The XML 1.0 (Appendix B) name character tables of Jing's `Naming`.
+//! XML 1.0 names: the Appendix B (4th edition) character tables, as Jing's `Naming` and
+//! the HTML parser's `NCName` use them.
+//!
+//! Spec: XML 1.0 [4] NameChar, [5] Name, [84]-[89] (Letter, BaseChar, Ideographic,
+//! CombiningChar, Digit, Extender); Namespaces in XML [4] NCName.
+
+/// Whether `c` falls in one of the sorted, disjoint `table` ranges.
+fn in_table(table: &[(char, char)], c: char) -> bool {
+    table
+        .binary_search_by(|&(lo, hi)| {
+            if hi < c {
+                std::cmp::Ordering::Less
+            } else if lo > c {
+                std::cmp::Ordering::Greater
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
+}
+
+/// `Letter | '_' | ':'` (BMP only, as Jing and the XML parser work on UTF-16 units).
+pub fn is_name_start(c: char) -> bool {
+    in_table(NAME_START, c)
+}
+
+/// [4] `NameChar`.
+pub fn is_name_char(c: char) -> bool {
+    is_name_start(c) || in_table(NAME_ONLY, c)
+}
+
+/// The first character of an `NCName`: a name start character other than ':'.
+pub fn is_ncname_start(c: char) -> bool {
+    c != ':' && is_name_start(c)
+}
+
+/// A later character of an `NCName`: a name character other than ':'.
+pub fn is_ncname_char(c: char) -> bool {
+    c != ':' && is_name_char(c)
+}
 
 /// `Naming.nameStartSingles` and `nameStartRanges`: name start characters, ":" and "_" included.
-pub(crate) const NAME_START: &[(char, char)] = &[
+pub const NAME_START: &[(char, char)] = &[
     ('\u{003a}', '\u{003a}'),
     ('\u{0041}', '\u{005a}'),
     ('\u{005f}', '\u{005f}'),
@@ -212,7 +251,7 @@ pub(crate) const NAME_START: &[(char, char)] = &[
 ];
 
 /// `Naming.nameSingles` and `nameRanges`: name characters that cannot start a name.
-pub(crate) const NAME_ONLY: &[(char, char)] = &[
+pub const NAME_ONLY: &[(char, char)] = &[
     ('\u{002d}', '\u{002d}'),
     ('\u{002e}', '\u{002e}'),
     ('\u{0030}', '\u{0039}'),

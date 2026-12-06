@@ -1,0 +1,9 @@
+[package]
+name = "vnu-xml"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "XML 1.0 + Namespaces parser with the diagnostics of the Java validator's XML parser"
+
+[dev-dependencies]
+serde_json.workspace = true
