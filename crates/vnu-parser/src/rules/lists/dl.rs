@@ -288,7 +288,12 @@ impl Rule for DlRule {
                     }
                 }
             }
-        } else if name.eq_ignore_ascii_case("div") {
+        } else if name.eq_ignore_ascii_case("div")
+            && ctx.open_elements.len() >= 2
+            && ctx.open_elements[ctx.open_elements.len() - 2]
+                .name
+                .eq_ignore_ascii_case("dl")
+        {
             if let Some(dl) = self.dl_stack.last_mut() {
                 if let Some(div) = dl.div_state.take() {
                     if !div.has_dd {
