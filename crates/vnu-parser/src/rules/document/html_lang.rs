@@ -1,6 +1,7 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use crate::rules::datatypes::tokens::is_valid_bcp47_lang_tag;
+use crate::treebuilder::Ns;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -26,6 +27,19 @@ impl Rule for HtmlLangRule {
                     tag.line,
                     tag.col,
                 ));
+            }
+        }
+
+        // An XML parser puts `xml:lang` in the XML namespace on HTML elements.
+        if ctx.xml_schema && tag.ns == Some(Ns::Html) {
+            if let (Some(lang), Some(xml_lang)) = (tag.get_attr("lang"), tag.get_attr("xml:lang")) {
+                if !lang.eq_ignore_ascii_case(xml_lang) {
+                    msgs.push(VNuMessage::error(
+                        "When the attribute “lang” in no namespace and the attribute “lang” in the XML namespace are both present, they must have the same value.",
+                        tag.line,
+                        tag.col,
+                    ));
+                }
             }
         }
 
