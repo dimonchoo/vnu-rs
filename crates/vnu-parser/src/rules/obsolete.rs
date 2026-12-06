@@ -213,24 +213,37 @@ impl Rule for ObsoleteRule {
                 ));
             }
         }
-        // `is_descendant_of` for both names in one walk.
-        if ctx
-            .open_elements
-            .iter()
-            .any(|e| e.name.eq_ignore_ascii_case("svg") || e.name.eq_ignore_ascii_case("math"))
-        {
+        // An XML parser gives every element its namespace, and its names keep their case.
+        let html_element = if ctx.xml_schema {
+            tag.ns == Some(Ns::Html)
+        } else {
+            // `is_descendant_of` for both names in one walk.
+            !ctx.open_elements
+                .iter()
+                .any(|e| e.name.eq_ignore_ascii_case("svg") || e.name.eq_ignore_ascii_case("math"))
+        };
+        if !html_element {
             return msgs;
         }
         let lower;
-        let name_lower = if tag.name.bytes().any(|b| b.is_ascii_uppercase()) {
+        let name_lower = if !ctx.xml_schema && tag.name.bytes().any(|b| b.is_ascii_uppercase()) {
             lower = tag.name.to_ascii_lowercase();
             lower.as_str()
         } else {
             tag.name.as_str()
         };
 
-        let unknown = !name_lower.contains('-')
-            && !crate::schema::elements::is_standard_html_element(&name_lower);
+        let known = if ctx.xml_schema {
+            // Java's list as an XML parser names elements: no "svg" or "math" in the
+            // XHTML namespace.
+            !matches!(name_lower, "svg" | "math")
+                && crate::schema::elements::STANDARD_HTML_ELEMENTS
+                    .binary_search(&name_lower)
+                    .is_ok()
+        } else {
+            crate::schema::elements::is_standard_html_element(name_lower)
+        };
+        let unknown = !name_lower.contains('-') && !known;
         let legacy = LEGACY_ELEMENTS_UNKNOWN_TO_JAVA.contains(&name_lower);
         if unknown || legacy {
             msgs.push(VNuMessage::error(
