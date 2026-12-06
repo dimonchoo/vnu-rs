@@ -4,11 +4,11 @@
 
 use super::{MATHML_NS, SVG_NS, XHTML_NS};
 use crate::rules::aria::roles::VALID_ARIA_ATTRIBUTES;
+use crate::schema::xml_events::XML_NS;
 use crate::treebuilder::Ns;
 use vnu_core::VNuMessage;
 use vnu_relaxng::Attribute;
 
-const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 const XLINK_NS: &str = "http://www.w3.org/1999/xlink";
 
 /// An attribute as nu htmlparser reports it to SAX: HTML elements get `lang` as
@@ -114,8 +114,8 @@ fn adjust_svg_attribute(name: &str) -> &str {
 }
 
 /// `AttributesPermutingXMLReaderWrapper.startElement`.
-pub(super) fn permute_attributes(ns: Ns, name: &str, atts: &mut [Attribute<'_>]) {
-    if ns != Ns::Html {
+pub(super) fn permute_attributes(uri: &str, name: &str, atts: &mut [Attribute<'_>]) {
+    if uri != XHTML_NS {
         return;
     }
     let index = |atts: &[Attribute<'_>], local: &str| {
@@ -157,11 +157,13 @@ pub(super) fn permute_attributes(ns: Ns, name: &str, atts: &mut [Attribute<'_>])
 
 /// The attribute filters of the schema wrappers, outermost first, with the
 /// messages the role filter reports itself. `valueless` names the attributes
-/// written without a value.
+/// written without a value. The SVG preset has the role filter only; `html_wrappers`
+/// adds the others.
 pub(super) fn filter_attributes(
     uri: &str,
     atts: &mut Vec<Attribute<'_>>,
     valueless: &[String],
+    html_wrappers: bool,
     line: usize,
     col: usize,
     out: &mut Vec<VNuMessage>,
@@ -173,6 +175,9 @@ pub(super) fn filter_attributes(
                 att.value = first_matching_aria_role(att.value.trim(), line, col, out);
             }
         }
+    }
+    if !html_wrappers {
+        return;
     }
     // XmlLangAttributeDroppingContentHandlerWrapper
     if uri == XHTML_NS {

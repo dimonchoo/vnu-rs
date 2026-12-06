@@ -15,6 +15,7 @@ pub mod pattern_builder;
 mod xsd;
 
 pub use xsd::is_name as is_xml_name;
+pub use xsd::is_ncname as is_xml_ncname;
 
 use crate::datatype::{DatatypeId, ValueId};
 use crate::name_class::NameClassId;

@@ -125,8 +125,9 @@ impl Rule for DatatypesRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let el = tag.name.to_ascii_lowercase();
-        // The schema checks these datatypes in HTML documents; XHTML skips it.
-        let by_schema = !ctx.is_xhtml;
+        // The schema checks these datatypes, in XHTML documents too once their
+        // XML schema runs.
+        let by_schema = !ctx.is_xhtml || ctx.xml_schema;
 
         // Java's microdata and usemap checkers see `template` contents; the
         // schema and `Assertions` do not.

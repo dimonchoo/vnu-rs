@@ -8,13 +8,14 @@ use crate::engine::tree_adapter::TreeAdapter;
 use crate::rule::Rule;
 use crate::schema::relaxng::SchemaValidator;
 use crate::syntax::SyntaxTracker;
-use crate::treebuilder::{TokenizerState, TreeEvent};
+use crate::treebuilder::{Ns, TokenizerState, TreeEvent};
 use html5ever::tokenizer::Doctype;
 use std::borrow::Cow;
 use std::rc::Rc;
-use vnu_core::{MessageSubType, MessageType, VNuMessage};
+use vnu_core::VNuMessage;
 
 mod tree_replay;
+mod xml_feed;
 
 pub struct StreamingValidator<'a> {
     pub ctx: ValidationContext<'a>,
@@ -43,6 +44,8 @@ pub struct StreamingValidator<'a> {
     tree_events: Vec<TreeEvent>,
     /// RELAX NG validation of the tree the builder emits, like Jing behind v.Nu.
     pub schema: SchemaValidator,
+    /// The checks of documents Java parses as XML.
+    xml: xml_feed::XmlFeed,
 }
 
 impl<'a> StreamingValidator<'a> {
@@ -89,10 +92,18 @@ impl<'a> StreamingValidator<'a> {
             tree: TreeAdapter::default(),
             tree_events: Vec::new(),
             schema,
+            xml: xml_feed::XmlFeed::default(),
         }
     }
 
     /// True while the tree builder reports tree-construction errors.
+    /// Reports the XML schema's messages in HTML wording, see
+    /// [`SchemaValidator::with_html_wording`].
+    pub fn with_html_wording(mut self, html_wording: bool) -> Self {
+        self.xml.html_wording = html_wording;
+        self
+    }
+
     pub fn tree_active(&self) -> bool {
         self.tree.active()
     }
@@ -102,13 +113,14 @@ impl<'a> StreamingValidator<'a> {
         self.tree.in_foreign()
     }
 
+    /// True once the tree builder cannot recover or XML checking stopped.
     fn halted(&self) -> bool {
-        self.tree.halted()
+        self.tree.halted() || self.xml.stopped_at.is_some()
     }
 
     /// Byte offset just past the token that stopped the parse ("Cannot recover").
     pub fn halted_at(&self) -> Option<usize> {
-        let (line, col) = self.tree.halted_at()?;
+        let (line, col) = self.tree.halted_at().or(self.xml.stopped_at)?;
         let source = self.ctx.source;
         let start = (self.line_index.line_offset(line) + col.saturating_sub(1)).min(source.len());
         Some(
@@ -257,7 +269,7 @@ impl<'a> StreamingValidator<'a> {
             self.in_script_or_style = true;
         }
 
-        let elem = ElementContext {
+        let mut elem = ElementContext {
             name: name_str.clone(),
             attrs: Rc::from(attrs),
             line,
@@ -273,46 +285,8 @@ impl<'a> StreamingValidator<'a> {
             let xml = name_str.eq_ignore_ascii_case("svg") || self.ctx.is_xhtml;
             self.tree.decide(xml, &mut self.messages);
             self.ctx.html_parser = self.tree.active();
-            if elem.has_attr_val("xmlns", "http://www.w3.org/1999/xhtml")
-                && !name_str.eq_ignore_ascii_case("html")
-            {
-                self.messages.push(VNuMessage::error(
-                    format!("Element “{}” not allowed in this context.", name_str),
-                    line,
-                    col,
-                ));
-            }
             if name_str.eq_ignore_ascii_case("svg") {
                 self.ctx.mode = DocumentMode::Svg;
-                if !elem.has_attr("xmlns") {
-                    self.messages.push(VNuMessage {
-                        msg_type: MessageType::NonDocumentError,
-                        url: None,
-                        sub_type: Some(MessageSubType::Schema),
-                        message: "XML document with no namespace; cannot determine any schema to use for validation.".into(),
-                        extract: None,
-                        last_line: None,
-                        first_line: None,
-                        last_column: None,
-                        first_column: None,
-                        hilite_start: None,
-                        hilite_length: None,
-                    });
-                } else {
-                    self.messages.push(VNuMessage {
-                        msg_type: MessageType::Info,
-                        url: None,
-                        sub_type: None,
-                        message: "Using the preset for SVG + URL + HTML + MathML based on the root namespace.".into(),
-                        extract: None,
-                        last_line: None,
-                        first_line: None,
-                        last_column: None,
-                        first_column: None,
-                        hilite_start: None,
-                        hilite_length: None,
-                    });
-                }
             }
         }
 
@@ -370,11 +344,32 @@ impl<'a> StreamingValidator<'a> {
             self.messages.push(m);
         }
 
+        // The XML parser's events go through v.Nu's XML checks before the rules.
+        let schema_from = self.messages.len();
+        if let Some((ns, local)) = self.xml_start_element(&name_str, &elem.attrs, (line, col)) {
+            // SVG and MathML names keep their case in XML, as the rules expect.
+            if ns != Ns::Html {
+                elem.name = local;
+            }
+            elem.ns = Some(ns);
+        }
+        if self.halted() {
+            return None;
+        }
+        let rules_from = self.messages.len();
         let in_template = self.ctx.in_template_contents();
         for rule in &mut self.rules {
             if !rule.skipped_in(in_template) && rule.interested_in_start_tag(&elem) {
                 append_messages(&mut self.messages, rule.on_start_tag(&self.ctx, &elem));
             }
+        }
+        let html_wordings = self.xml.html_wordings();
+        tree_replay::drop_duplicates(&mut self.messages, html_wordings, schema_from, rules_from);
+        if self.xml.is_suppressing() {
+            tree_replay::drop_suppressed_child_errors(&mut self.messages, rules_from);
+        }
+        if self_closing {
+            self.xml_end_element(&elem.name, (line, col));
         }
 
         super::stack_policy::handle_self_closing_and_stack(
@@ -398,7 +393,12 @@ impl<'a> StreamingValidator<'a> {
         if self.tree.active() {
             self.replay_tree_events(line, col);
         }
+        let schema_from = self.messages.len();
+        self.xml_end_element(name_str, (line, col));
+        let rules_from = self.messages.len();
         self.end_tag_checks(name_str, line, col);
+        let html_wordings = self.xml.html_wordings();
+        tree_replay::drop_duplicates(&mut self.messages, html_wordings, schema_from, rules_from);
         self.range_tag_messages(from);
     }
 
@@ -506,6 +506,8 @@ impl<'a> StreamingValidator<'a> {
         }
         if self.tree.active() {
             self.schema.characters(text, line, 1);
+        } else {
+            self.xml_characters(text, line);
         }
         self.scan_policy
             .tracker
@@ -558,6 +560,7 @@ impl<'a> StreamingValidator<'a> {
         self.tree.comment();
         if !self.halted() {
             self.schema.flush_characters(&mut self.messages);
+            self.xml_comment();
         }
     }
 
@@ -602,6 +605,7 @@ impl<'a> StreamingValidator<'a> {
             self.replay_tree_events(end.line, end.col);
         }
         if !self.halted() {
+            self.xml_end_document((end.line, end.col));
             let from = self.messages.len();
             for rule in &mut self.rules {
                 self.messages.extend(rule.on_finish(&self.ctx));
@@ -617,7 +621,7 @@ impl<'a> StreamingValidator<'a> {
             .any(|&t| t.eq_ignore_ascii_case(&e.name))
         }) {
             self.scan_policy.tracker.needs_scan = true;
-            if !self.tree.active() {
+            if !self.tree.active() && !self.halted() {
                 self.messages.push(VNuMessage::error(
                     "End of file seen and there were open elements.".to_string(),
                     unclosed.line,

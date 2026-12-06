@@ -22,8 +22,9 @@ impl Rule for DuplicateIdRule {
     }
 
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
-        // HTML documents get this check from the tree builder, like nu htmlparser.
-        if ctx.mode == crate::context::DocumentMode::Html && !ctx.is_xhtml {
+        // HTML documents get this check from the tree builder, like nu htmlparser,
+        // and XML documents from v.Nu's IdFilter.
+        if (ctx.mode == crate::context::DocumentMode::Html && !ctx.is_xhtml) || ctx.xml_schema {
             return vec![];
         }
         if let Some(id) = tag.get_attr("id") {

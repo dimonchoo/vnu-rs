@@ -132,6 +132,23 @@ pub fn valueless_attributes(bytes: &[u8], idx: usize) -> Vec<String> {
         .collect()
 }
 
+/// The element name and attribute names of the start tag at `idx` as written in
+/// the source, case kept, with repeated attribute names dropped like the tokenizer
+/// drops them. An XML parser reports these names; html5ever lowercases them.
+pub fn source_names(bytes: &[u8], idx: usize) -> (String, Vec<String>) {
+    let name_end = bytes[idx + 1..]
+        .iter()
+        .position(|&b| is_space(b) || b == b'/' || b == b'>')
+        .map_or(bytes.len(), |p| idx + 1 + p);
+    let element = String::from_utf8_lossy(&bytes[idx + 1..name_end]).into_owned();
+    let attributes = scan_start_tag(bytes, idx)
+        .attributes
+        .into_iter()
+        .map(|a| String::from_utf8_lossy(&bytes[a.name]).into_owned())
+        .collect();
+    (element, attributes)
+}
+
 /// Whether the start tag at `idx` has a quote or `=` inside an unquoted value.
 /// html5ever's tokenizer takes them without a parse error.
 pub fn has_char_in_unquoted_value(bytes: &[u8], idx: usize) -> bool {

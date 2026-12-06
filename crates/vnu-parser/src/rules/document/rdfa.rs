@@ -21,8 +21,9 @@ impl Rule for RdfaRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let el = tag.name.to_ascii_lowercase();
-        // The schema checks 1-3, 5 and 6 in HTML documents; XHTML skips it.
-        let by_schema = !ctx.is_xhtml;
+        // The schema checks 1-3, 5 and 6, in XHTML documents too once their XML
+        // schema runs.
+        let by_schema = !ctx.is_xhtml || ctx.xml_schema;
 
         // 1. Disallowed href on non-linking elements in RDFa
         if !by_schema && tag.has_attr("href") && matches!(el.as_str(), "div" | "img" | "p") {
@@ -62,6 +63,7 @@ impl Rule for RdfaRule {
             && !ctx.is_descendant_of("svg")
             && !ctx.is_descendant_of("math")
             && !ctx.is_xhtml
+            && !ctx.xml_schema
         {
             for (attr_name, _) in tag.attrs.iter() {
                 let attr_lower = attr_name.to_ascii_lowercase();

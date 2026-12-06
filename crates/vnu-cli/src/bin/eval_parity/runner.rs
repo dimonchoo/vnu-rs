@@ -111,7 +111,7 @@ pub fn run_parity_workers(
 
         for _ in 0..worker_count {
             handles.push(s.spawn(move || {
-                let mut engine = ValidatorEngine::default();
+                let mut engine = ValidatorEngine::default().with_html_wording(true);
                 let mut local_total = 0usize;
                 let mut local_matches = 0usize;
                 let mut local_skipped: Vec<String> = Vec::new();

@@ -51,9 +51,9 @@ impl Rule for InputRule {
             return Vec::new();
         }
         let mut msgs = Vec::new();
-        // The schema checks the type-specific attributes and values in HTML
-        // documents; XHTML skips it.
-        let by_schema = !ctx.is_xhtml;
+        // The schema checks the type-specific attributes and values, in XHTML
+        // documents too once their XML schema runs.
+        let by_schema = !ctx.is_xhtml || ctx.xml_schema;
 
         let effective_type = super::types::effective_input_type(tag);
         // Assertions `inputTypeVal`: the raw value, lowercased.

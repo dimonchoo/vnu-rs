@@ -3,7 +3,9 @@
 //! label). Code segments become “…” as in the JSON output.
 
 use super::datatypes::java_hash_order;
+use super::namespaces::namespace_label;
 use crate::rules::normalization::is_composing;
+use crate::schema::xml_events::XML_NS;
 use std::borrow::Cow;
 use unicode_normalization::{IsNormalized, UnicodeNormalization, is_nfc_quick};
 use vnu_relaxng::{DatatypeErrors, Name, PatternValidator, ValidationError};
@@ -69,6 +71,8 @@ fn push_qurly(out: &mut String, message: &str) {
 struct Text<'a> {
     out: String,
     v: &'a PatternValidator,
+    /// `MessageEmitterAdapter.html`: HTML wording, without namespaces.
+    html: bool,
 }
 
 impl Text<'_> {
@@ -91,19 +95,50 @@ impl Text<'_> {
         self.out.push('”');
     }
 
-    /// `element(handler, name, atSentenceStart)` with `html` set.
+    /// `element(handler, name, atSentenceStart)`: in XML wording, with the name of
+    /// its namespace before it or the namespace itself after it.
     fn element(&mut self, name: Name, at_sentence_start: bool) {
-        self.s("element ", at_sentence_start);
-        let local = self.v.local_name(name).to_string();
-        self.code(&local);
+        self.named("element ", name, self.html, at_sentence_start);
     }
 
-    /// `attribute(handler, attributeName, elementName, atSentenceStart)` with `html`
-    /// set: the local name only.
+    /// `attribute(handler, attributeName, elementName, atSentenceStart)`: like
+    /// [`Self::element`], but with no namespace name for unnamespaced attributes and
+    /// an `xml:` prefix for those in the XML namespace.
     fn attribute(&mut self, name: Name, at_sentence_start: bool) {
-        self.s("attribute ", at_sentence_start);
+        let ns = self.v.namespace_uri(name);
+        if ns == XML_NS && !self.html {
+            self.s("attribute ", at_sentence_start);
+            let local = format!("xml:{}", self.v.local_name(name));
+            self.code(&local);
+            return;
+        }
+        self.named(
+            "attribute ",
+            name,
+            self.html || ns.is_empty(),
+            at_sentence_start,
+        );
+    }
+
+    fn named(&mut self, kind: &str, name: Name, plain: bool, at_sentence_start: bool) {
         let local = self.v.local_name(name).to_string();
-        self.code(&local);
+        let ns = self.v.namespace_uri(name).to_string();
+        match namespace_label(&ns).filter(|_| !plain) {
+            Some(label) => {
+                self.s(label, at_sentence_start);
+                self.s(" ", false);
+                self.s(kind, false);
+                self.code(&local);
+            }
+            None => {
+                self.s(kind, at_sentence_start);
+                self.code(&local);
+                if !plain {
+                    self.s(" from namespace ", false);
+                    self.code(&ns);
+                }
+            }
+        }
     }
 
     fn list(&mut self, names: impl IntoIterator<Item = impl AsRef<str>>) {
@@ -220,11 +255,13 @@ pub fn vnu_bad_attr_value_text(
     text
 }
 
-/// `rngMessageText`.
-pub fn message_text(v: &PatternValidator, e: &ValidationError) -> String {
+/// `rngMessageText`, in HTML wording or, for documents parsed as XML, in XML
+/// wording.
+pub fn message_text(v: &PatternValidator, e: &ValidationError, html: bool) -> String {
     let mut t = Text {
         out: String::with_capacity(96),
         v,
+        html,
     };
     match e {
         ValidationError::BadAttributeValue {

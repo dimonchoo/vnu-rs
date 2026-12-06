@@ -2,14 +2,31 @@
 //! Jing's `PatternValidator`.
 
 use super::attributes::{filter_attributes, permute_attributes, sax_attribute};
-use super::{CUSTOM_ELEMENTS_NS, XHTML_NS, datatypes, html5_schema, messages, ns_uri};
+use super::{
+    CUSTOM_ELEMENTS_NS, XHTML_NS, datatypes, html5_schema, messages, ns_uri, svg_schema,
+    xhtml5_schema,
+};
+use crate::schema::xml_events::XmlAttribute;
 use crate::treebuilder::Ns;
 use vnu_core::VNuMessage;
 use vnu_relaxng::{Attribute, PatternValidator, ValidationError};
 
+/// The v.Nu preset that validates a document: its schema, the wrappers
+/// `VerifierServletTransaction` puts around it, and the wording of its messages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Preset {
+    /// `html5.rnc` behind the HTML parser.
+    Html,
+    /// `xhtml5-all.rnc` behind the XML parser, with the same wrappers as HTML.
+    Xhtml,
+    /// `svg-xhtml5-rdf-mathml.rnc`, wrapped by the role filter only.
+    Svg,
+}
+
 pub struct SchemaValidator {
     /// `None` when the embedded schema cannot be loaded.
     validator: Option<PatternValidator>,
+    preset: Preset,
     /// `TemplateElementDroppingContentHandlerWrapper.numberOfTemplatesDeep`.
     templates_deep: usize,
     errors: Vec<ValidationError>,
@@ -18,23 +35,61 @@ pub struct SchemaValidator {
     /// comment or the end of the document.
     pending_text: String,
     pending_at: (usize, usize),
+    /// Reports in HTML wording whatever the preset, as upstream's TestRunner reads
+    /// messages (`getDisplayMessage` names no namespaces).
+    html_wording: bool,
+    /// The HTML wording of each message reported in XML wording since the last
+    /// [`Self::clear_html_wordings`], for the rules that repeat one in HTML wording.
+    html_wordings: Vec<String>,
 }
 
 impl Default for SchemaValidator {
     fn default() -> Self {
-        Self {
-            validator: html5_schema().map(|schema| {
-                PatternValidator::new(schema, &datatypes::Html5DatatypeLibraryFactory)
-            }),
-            templates_deep: 0,
-            errors: Vec::new(),
-            pending_text: String::new(),
-            pending_at: (1, 1),
-        }
+        Self::new(Preset::Html)
     }
 }
 
 impl SchemaValidator {
+    pub fn new(preset: Preset) -> Self {
+        let schema = match preset {
+            Preset::Html => html5_schema(),
+            Preset::Xhtml => xhtml5_schema(),
+            Preset::Svg => svg_schema(),
+        };
+        Self {
+            validator: schema.map(|schema| {
+                PatternValidator::new(schema, &datatypes::Html5DatatypeLibraryFactory)
+            }),
+            preset,
+            templates_deep: 0,
+            errors: Vec::new(),
+            pending_text: String::new(),
+            pending_at: (1, 1),
+            html_wording: false,
+            html_wordings: Vec::new(),
+        }
+    }
+
+    /// Reports every message in HTML wording, as upstream's TestRunner reads them.
+    pub fn with_html_wording(mut self, html_wording: bool) -> Self {
+        self.html_wording = html_wording;
+        self
+    }
+
+    /// The HTML wording of the messages reported in XML wording since the last
+    /// [`Self::clear_html_wordings`].
+    pub fn html_wordings(&self) -> &[String] {
+        &self.html_wordings
+    }
+
+    pub fn clear_html_wordings(&mut self) {
+        self.html_wordings.clear();
+    }
+
+    pub fn preset(&self) -> Preset {
+        self.preset
+    }
+
     /// `startDocument`.
     pub fn reset(&mut self) {
         if let Some(v) = &mut self.validator {
@@ -58,11 +113,48 @@ impl SchemaValidator {
         self.report(line, col, out);
     }
 
+    /// An element from the HTML tree builder, named as nu htmlparser reports it.
     pub fn start_element(
         &mut self,
         ns: Ns,
         name: &str,
         attrs: &[(String, String)],
+        valueless: &[String],
+        at: (usize, usize),
+        out: &mut Vec<VNuMessage>,
+    ) {
+        let atts = attrs
+            .iter()
+            .filter_map(|(attr_name, value)| sax_attribute(ns, attr_name, value))
+            .collect();
+        self.start(ns_uri(ns), name, atts, valueless, at, out);
+    }
+
+    /// An element from the XML parser, its names already resolved.
+    pub fn start_xml_element(
+        &mut self,
+        ns_uri: &str,
+        local: &str,
+        attrs: &[XmlAttribute],
+        at: (usize, usize),
+        out: &mut Vec<VNuMessage>,
+    ) {
+        let atts = attrs
+            .iter()
+            .map(|a| Attribute {
+                namespace_uri: &a.ns_uri,
+                local_name: &a.local,
+                value: &a.value,
+            })
+            .collect();
+        self.start(ns_uri, local, atts, &[], at, out);
+    }
+
+    fn start(
+        &mut self,
+        uri: &str,
+        name: &str,
+        mut atts: Vec<Attribute<'_>>,
         valueless: &[String],
         (line, col): (usize, usize),
         out: &mut Vec<VNuMessage>,
@@ -71,32 +163,44 @@ impl SchemaValidator {
         if self.validator.is_none() {
             return;
         }
-        let mut uri = ns_uri(ns);
-        // NamespaceChangingContentHandlerWrapper
-        if ns == Ns::Html && name.contains('-') {
-            uri = CUSTOM_ELEMENTS_NS;
-        }
-        // TemplateElementDroppingContentHandlerWrapper
-        if uri == XHTML_NS && name == "template" {
-            self.templates_deep += 1;
-            if self.templates_deep != 1 {
+        let html_wrappers = self.preset != Preset::Svg;
+        let mut uri = uri;
+        if html_wrappers {
+            // NamespaceChangingContentHandlerWrapper
+            if uri == XHTML_NS && name.contains('-') {
+                uri = CUSTOM_ELEMENTS_NS;
+            }
+            if self.drops_start(uri, name) {
                 return;
             }
-        } else if self.templates_deep > 0 {
-            return;
         }
-        let mut atts: Vec<Attribute<'_>> = Vec::with_capacity(attrs.len());
-        for (attr_name, value) in attrs {
-            if let Some(att) = sax_attribute(ns, attr_name, value) {
-                atts.push(att);
-            }
-        }
-        permute_attributes(ns, name, &mut atts);
-        filter_attributes(uri, &mut atts, valueless, line, col, out);
+        permute_attributes(uri, name, &mut atts);
+        filter_attributes(uri, &mut atts, valueless, html_wrappers, line, col, out);
         if let Some(v) = &mut self.validator {
             v.start_element(uri, name, &atts);
         }
         self.report(line, col, out);
+    }
+
+    /// `TemplateElementDroppingContentHandlerWrapper.startElement`: true when the
+    /// element is a nested `template` or inside one.
+    fn drops_start(&mut self, uri: &str, name: &str) -> bool {
+        if uri == XHTML_NS && name == "template" {
+            self.templates_deep += 1;
+            self.templates_deep != 1
+        } else {
+            self.templates_deep > 0
+        }
+    }
+
+    /// `TemplateElementDroppingContentHandlerWrapper.endElement`.
+    fn drops_end(&mut self, uri: &str, name: &str) -> bool {
+        if uri == XHTML_NS && name == "template" {
+            self.templates_deep = self.templates_deep.saturating_sub(1);
+            self.templates_deep != 0
+        } else {
+            self.templates_deep > 0
+        }
     }
 
     /// Whether the schema reports nothing in the current element's subtree.
@@ -112,13 +216,18 @@ impl SchemaValidator {
         col: usize,
         out: &mut Vec<VNuMessage>,
     ) {
+        self.end_xml_element(ns_uri(ns), name, (line, col), out);
+    }
+
+    pub fn end_xml_element(
+        &mut self,
+        uri: &str,
+        local: &str,
+        (line, col): (usize, usize),
+        out: &mut Vec<VNuMessage>,
+    ) {
         self.flush_characters(out);
-        if ns == Ns::Html && name == "template" {
-            self.templates_deep = self.templates_deep.saturating_sub(1);
-            if self.templates_deep != 0 {
-                return;
-            }
-        } else if self.templates_deep > 0 {
+        if self.preset != Preset::Svg && self.drops_end(uri, local) {
             return;
         }
         if let Some(v) = &mut self.validator {
@@ -146,7 +255,11 @@ impl SchemaValidator {
         }
         v.take_errors(&mut self.errors);
         for e in self.errors.drain(..) {
-            let text = messages::message_text(v, &e);
+            let html = self.preset == Preset::Html || self.html_wording;
+            let text = messages::message_text(v, &e, html);
+            if !html {
+                self.html_wordings.push(messages::message_text(v, &e, true));
+            }
             let warning = messages::is_role_directory_warning(v, &e) || messages::is_warning(&e);
             out.push(if messages::is_typo_info(&e) {
                 VNuMessage::info(text, line, col)

@@ -232,10 +232,12 @@ impl Rule for ObsoleteRule {
         let unknown = !name_lower.contains('-')
             && !crate::schema::elements::is_standard_html_element(&name_lower);
         let legacy = LEGACY_ELEMENTS_UNKNOWN_TO_JAVA.contains(&name_lower);
-        // XHTML: Java reports these after the schema's parent error, which later
-        // rules stand in for here (the custom elements rule reports an unknown
-        // element), so this rule skips them rather than report them first.
-        if !ctx.is_xhtml && (unknown || legacy) {
+        // XHTML without the schema: Java reports these after the schema's parent
+        // error, which later rules stand in for here (the custom elements rule
+        // reports an unknown element), so this rule skips them rather than report
+        // them first.
+        let schema_runs = !ctx.is_xhtml || ctx.xml_schema;
+        if schema_runs && (unknown || legacy) {
             msgs.push(VNuMessage::error(
                 format!(
                     "The “{}” element is a completely-unknown element that is not allowed anywhere in any HTML content.",
@@ -248,7 +250,7 @@ impl Rule for ObsoleteRule {
         if let Some((_, suggestion)) = OBSOLETE_ELEMENTS
             .iter()
             .find(|(n, _)| *n == name_lower)
-            .filter(|_| !(ctx.is_xhtml && legacy))
+            .filter(|_| schema_runs || !legacy)
         {
             let separator = if suggestion.is_empty() { "" } else { " " };
             msgs.push(VNuMessage::error(

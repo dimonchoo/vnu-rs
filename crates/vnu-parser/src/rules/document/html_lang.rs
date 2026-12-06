@@ -14,7 +14,8 @@ impl Rule for HtmlLangRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
 
-        if let Some(xml_lang) = tag.get_attr("xml:lang") {
+        // An XML parser puts `xml:lang` in the XML namespace: never in no namespace.
+        if let Some(xml_lang) = tag.get_attr("xml:lang").filter(|_| !ctx.xml_schema) {
             let lang = tag.get_attr("lang");
             let is_foreign_or_xhtml =
                 ctx.is_xhtml || ctx.is_descendant_of("svg") || ctx.is_descendant_of("math");

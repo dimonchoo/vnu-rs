@@ -184,6 +184,8 @@ pub struct ValidationContext<'a> {
     /// True when the document goes through the HTML tree builder (not XHTML or SVG,
     /// which Java parses as XML).
     pub html_parser: bool,
+    /// True when v.Nu's XML checks (IDs and the preset's schema) run on the document.
+    pub xml_schema: bool,
     pub id_to_tag: std::collections::HashMap<String, String>,
     /// `id_to_tag` without the ids inside `template` contents, which Java's
     /// `Assertions` never sees.
@@ -204,6 +206,7 @@ impl<'a> ValidationContext<'a> {
             body_seen: false,
             is_xhtml: false,
             html_parser: false,
+            xml_schema: false,
             id_to_tag: std::collections::HashMap::new(),
             assertion_ids: std::collections::HashMap::new(),
             line_index: None,

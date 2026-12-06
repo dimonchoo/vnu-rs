@@ -1,19 +1,34 @@
-//! Parses the vendored HTML RELAX NG schema (`schema/`, see its README) and writes the
-//! compiled form to `$OUT_DIR/html5.rngc` for `include_bytes!`. The root is
-//! `http://s.validator.nu/html5-all.rnc`, the schema v.Nu uses for `text/html`.
+//! Parses the vendored RELAX NG schemas (`schema/`, see its README) and writes the
+//! compiled forms to `$OUT_DIR` for `include_bytes!`: `html5.rngc` from
+//! `http://s.validator.nu/html5-all.rnc` (v.Nu's schema for `text/html`), `xhtml5.rngc`
+//! from `xhtml5-all.rnc` (`application/xhtml+xml`) and `svg.rngc` from
+//! `svg-xhtml5-rdf-mathml.rnc` (`image/svg+xml`).
 
 use std::path::{Path, PathBuf};
 
-/// `schemaDriverBase` and friends from upstream `build/build.py`.
-const HTML5FULL: &str = r#"default namespace = "http://www.w3.org/1999/xhtml"
-include "common.rnc" {
+/// `schemaDriverNamespace` from upstream `build/build.py`.
+const NAMESPACE: &str = "default namespace = \"http://www.w3.org/1999/xhtml\"\n";
+
+/// `schemaDriverToggle_Html5`.
+const TOGGLE_HTML5: &str = r#"include "common.rnc" {
         XMLonly = notAllowed
         HTMLonly = empty
         v5only = empty
         nonHTMLizable = notAllowed
         nonRoundtrippable = notAllowed
 }
-start = html.elem
+"#;
+
+/// `schemaDriverToggle_Xhtml5xhtml`.
+const TOGGLE_XHTML5XHTML: &str = r#"include "common.rnc" {
+        XMLonly = empty
+        HTMLonly = notAllowed
+        v5only = empty
+}
+"#;
+
+/// `schemaDriverBase` and `schemaDriverHtml5NoMicrodata`.
+const DRIVER_BODY: &str = r#"start = html.elem
 include "phrase.rnc"
 include "block.rnc"
 include "sectional.rnc"
@@ -40,15 +55,34 @@ include "meta.rnc" {
                  )
             )
 }
-include "its20-html5.rnc"
-common.attrs &= its-html-attributes
-include "microdata.rnc"
 "#;
+
+/// The drivers `build.py` generates into `html5/` (`buildSchemaDriverHtml5RDFa`,
+/// `buildSchemaDriverXhtml5xhtml`, `buildSchemaDriverXhtml5xhtmlRDFa`).
+fn generated_driver(uri: &str) -> Option<String> {
+    const MICRODATA: &str = "include \"microdata.rnc\"\n";
+    const RDFA: &str = "include \"rdfa.rnc\"\n";
+    const ITS: &str = "include \"its20-html5.rnc\"\ncommon.attrs &= its-html-attributes\n";
+    let xhtml5full = || format!("{NAMESPACE}{TOGGLE_XHTML5XHTML}{DRIVER_BODY}{MICRODATA}");
+    match uri {
+        "html5/html5full-rdfa.rnc" => Some(format!(
+            "{NAMESPACE}{TOGGLE_HTML5}{DRIVER_BODY}{ITS}{MICRODATA}{RDFA}"
+        )),
+        "html5/xhtml5full-xhtml.rnc" => Some(xhtml5full()),
+        "html5/xhtml5full-xhtml-rdfa.rnc" => Some(format!("{}{RDFA}", xhtml5full())),
+        _ => None,
+    }
+}
 
 /// Where a file of upstream's `build/schema` comes from in `schema/`.
 fn source_path(schema_dir: &Path, build_path: &str) -> Option<PathBuf> {
     let mapped = match build_path {
-        "html5-all.rnc" | "html5-svg-mathml.rnc" => format!(".drivers/{build_path}"),
+        "html5-all.rnc"
+        | "html5-svg-mathml.rnc"
+        | "xhtml5-all.rnc"
+        | "xhtml5-svg-mathml.rnc"
+        | "svg-xhtml5-rdf-mathml.rnc" => format!(".drivers/{build_path}"),
+        "rdf/rdf.rnc" => ".drivers/rdf.rnc".to_string(),
         "html5/legacy.rnc" => ".drivers/legacy.rnc".to_string(),
         "html5/its20-html5.rnc" | "html5/its20-html5-types.rnc" => {
             format!("its2/{}", &build_path["html5/".len()..])
@@ -85,21 +119,28 @@ fn main() {
 
     let loader = |href: &str, base: &str| -> Result<(String, String), String> {
         let uri = resolve(href, base);
-        // buildSchemaDriverHtml5RDFa: html5full.rnc plus rdfa.rnc.
-        if uri == "html5/html5full-rdfa.rnc" {
-            return Ok((uri, format!("{HTML5FULL}include \"rdfa.rnc\"\n")));
+        if let Some(text) = generated_driver(&uri) {
+            return Ok((uri, text));
         }
         let path = source_path(&schema_dir, &uri).ok_or_else(|| format!("no schema file {uri}"))?;
         let text =
             std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         Ok((uri, text))
     };
-    // VerifierServletTransaction.HTML5_SCHEMA: preset 3, "HTML + SVG + MathML + RDFa".
-    let schema = vnu_relaxng::Schema::parse("html5-all.rnc", &loader)
-        .unwrap_or_else(|e| panic!("cannot compile the HTML schema:\n{e}"));
-    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("html5.rngc");
-    std::fs::write(&out, schema.to_bytes().expect("serialize the schema"))
-        .expect("write compiled schema");
+    // resources/presets.txt: preset 3 "HTML + SVG + MathML + RDFa" (text/html, also
+    // VerifierServletTransaction.HTML5_SCHEMA), preset 7 for the XHTML namespace and
+    // "SVG + URL + HTML + MathML" for the SVG namespace.
+    for (root, file) in [
+        ("html5-all.rnc", "html5.rngc"),
+        ("xhtml5-all.rnc", "xhtml5.rngc"),
+        ("svg-xhtml5-rdf-mathml.rnc", "svg.rngc"),
+    ] {
+        let schema = vnu_relaxng::Schema::parse(root, &loader)
+            .unwrap_or_else(|e| panic!("cannot compile {root}:\n{e}"));
+        let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join(file);
+        std::fs::write(&out, schema.to_bytes().expect("serialize the schema"))
+            .expect("write compiled schema");
+    }
 
     write_subtag_registry(&manifest);
 }

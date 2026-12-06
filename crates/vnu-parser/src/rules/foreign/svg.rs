@@ -66,10 +66,11 @@ impl Rule for ForeignSvgRule {
             }
         }
 
-        // 2. SVG xmlns checks (the tree builder's checkAttributes for HTML parsing)
+        // 2. SVG xmlns checks (the tree builder's checkAttributes for HTML parsing;
+        //    an XML parser takes `xmlns` attributes as namespace declarations)
         let in_foreign_object =
             ctx.is_descendant_of("foreignObject") || ctx.is_descendant_of("foreignobject");
-        let xmlns_attrs = if ctx.html_parser {
+        let xmlns_attrs = if ctx.html_parser || ctx.xml_schema {
             &[][..]
         } else {
             &tag.attrs[..]

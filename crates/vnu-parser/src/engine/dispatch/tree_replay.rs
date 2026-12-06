@@ -70,7 +70,7 @@ impl StreamingValidator<'_> {
                             );
                         }
                     }
-                    drop_duplicates(&mut self.messages, schema_from, rules_from);
+                    drop_duplicates(&mut self.messages, &[], schema_from, rules_from);
                     if self.schema.is_suppressing() {
                         drop_suppressed_child_errors(&mut self.messages, rules_from);
                     }
@@ -89,7 +89,7 @@ impl StreamingValidator<'_> {
                         let found = rule.on_end_tag(&self.ctx, &name, line, col);
                         append_messages(&mut self.messages, found);
                     }
-                    drop_duplicates(&mut self.messages, schema_from, rules_from);
+                    drop_duplicates(&mut self.messages, &[], schema_from, rules_from);
                     // Checks that wait for the end of an element report at its start tag.
                     self.range_tag_messages(schema_from);
                     self.ctx.open_elements.pop();
@@ -106,7 +106,7 @@ impl StreamingValidator<'_> {
 /// reports them from the schema only, and Jing reports nothing more below an
 /// element that was not allowed. Java's own bad `role` error, on `img`, has no
 /// final period and stays.
-fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules_from: usize) {
+pub(super) fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules_from: usize) {
     let mut index = 0;
     messages.retain(|m| {
         index += 1;
@@ -127,10 +127,15 @@ fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules_from: usiz
 
 /// Drops the rule messages of one event (`messages[rules_from..]`) that repeat a
 /// schema message of the same event (`messages[schema_from..rules_from]`), in either
-/// of its wordings. The datatype rules leave HTML documents to the schema, but the
+/// of its wordings, or `html_wordings`: the HTML wording of the event's schema
+/// messages in XML wording. The datatype rules leave HTML documents to the schema, but the
 /// content-model, ARIA, media and SVG rules still repeat some schema errors there.
-/// XHTML documents skip the schema, so this is a no-op for them.
-fn drop_duplicates(messages: &mut Vec<VNuMessage>, schema_from: usize, rules_from: usize) {
+pub(super) fn drop_duplicates(
+    messages: &mut Vec<VNuMessage>,
+    html_wordings: &[String],
+    schema_from: usize,
+    rules_from: usize,
+) {
     if schema_from == rules_from || rules_from == messages.len() {
         return;
     }
@@ -139,7 +144,9 @@ fn drop_duplicates(messages: &mut Vec<VNuMessage>, schema_from: usize, rules_fro
         let text = messages[i].message.as_str();
         let dup = messages[schema_from..rules_from]
             .iter()
-            .any(|m| m.message == text || display_wording(&m.message) == text);
+            .map(|m| m.message.as_str())
+            .chain(html_wordings.iter().map(String::as_str))
+            .any(|m| m == text || display_wording(m) == text);
         if !dup {
             messages.swap(keep, i);
             keep += 1;

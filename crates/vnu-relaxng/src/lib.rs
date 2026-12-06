@@ -22,7 +22,7 @@ pub use datatype::{
     DatatypeLibraryFactory, DatatypeRef,
 };
 pub use name::Name;
-pub use pattern::is_xml_name;
+pub use pattern::{is_xml_name, is_xml_ncname};
 pub use pattern_validator::{
     Attribute, DEFAULT_MAX_PATTERNS, PATTERN_BYTES, PatternValidator, ValidationError,
     set_max_patterns,

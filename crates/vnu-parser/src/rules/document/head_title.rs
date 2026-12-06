@@ -31,8 +31,12 @@ impl Rule for HeadTitleRule {
             self.current_title = Some((tag.line, tag.col, false));
         }
 
-        // HTML: the schema reports the missing “title” at Java's position.
-        if tag.name.eq_ignore_ascii_case("body") && ctx.is_xhtml && !ctx.title_seen && !self.emitted
+        // The schema, when it runs, reports the missing “title” at Java's position.
+        if tag.name.eq_ignore_ascii_case("body")
+            && ctx.is_xhtml
+            && !ctx.xml_schema
+            && !ctx.title_seen
+            && !self.emitted
         {
             self.emitted = true;
             return vec![VNuMessage::error(
@@ -93,7 +97,7 @@ impl Rule for HeadTitleRule {
         if ctx.mode == crate::context::DocumentMode::Svg {
             return vec![];
         }
-        if ctx.is_xhtml && !ctx.title_seen && !self.emitted {
+        if ctx.is_xhtml && !ctx.xml_schema && !ctx.title_seen && !self.emitted {
             self.emitted = true;
             let (line, col) = ctx
                 .open_elements

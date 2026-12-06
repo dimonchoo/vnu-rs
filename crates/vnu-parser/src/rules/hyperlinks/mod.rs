@@ -36,9 +36,9 @@ impl Rule for HyperlinksRule {
     fn on_start_tag(&mut self, ctx: &ValidationContext, tag: &ElementContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let name_lower = tag.name.to_ascii_lowercase();
-        // The schema checks everything here but the "map" ancestor in HTML
-        // documents; XHTML skips it.
-        let by_schema = !ctx.is_xhtml;
+        // The schema checks everything here but the "map" ancestor, in XHTML
+        // documents too once their XML schema runs.
+        let by_schema = !ctx.is_xhtml || ctx.xml_schema;
 
         if let Some(rel) = tag.get_attr("rel").filter(|_| !by_schema) {
             let typo = match rel {

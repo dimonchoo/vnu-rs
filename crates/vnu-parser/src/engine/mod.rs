@@ -39,6 +39,8 @@ pub struct ValidatorEngine {
     line_index: LineIndex,
     /// Kept between documents: its derivative memos are a cache.
     schema: Option<SchemaValidator>,
+    /// See [`Self::with_html_wording`].
+    html_wording: bool,
 }
 
 impl Default for ValidatorEngine {
@@ -71,7 +73,15 @@ impl ValidatorEngine {
             stray_rule_indices,
             line_index: LineIndex::default(),
             schema: None,
+            html_wording: false,
         }
+    }
+
+    /// Reports XHTML and SVG schema messages in HTML wording, with no namespace
+    /// labels, as upstream's TestRunner reads them (`getDisplayMessage`).
+    pub fn with_html_wording(mut self, html_wording: bool) -> Self {
+        self.html_wording = html_wording;
+        self
     }
 
     pub fn validate_as(&mut self, text: &str, mode: CheckMode) -> VNuReport {
@@ -118,16 +128,19 @@ impl ValidatorEngine {
         let char_indices = std::mem::take(&mut self.char_rule_indices);
         let stray_indices = std::mem::take(&mut self.stray_rule_indices);
         let sink = StreamingSink {
-            inner: RefCell::new(StreamingValidator::with_indices(
-                html,
-                active_rules,
-                &self.line_index,
-                char_indices,
-                stray_indices,
-                self.schema.take().unwrap_or_default(),
-                xhtml,
-                buffer_ends,
-            )),
+            inner: RefCell::new(
+                StreamingValidator::with_indices(
+                    html,
+                    active_rules,
+                    &self.line_index,
+                    char_indices,
+                    stray_indices,
+                    self.schema.take().unwrap_or_default(),
+                    xhtml,
+                    buffer_ends,
+                )
+                .with_html_wording(self.html_wording),
+            ),
         };
 
         let tok = Tokenizer::new(sink, TokenizerOpts::default());

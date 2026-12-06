@@ -34,7 +34,8 @@ pub fn is_name(s: &str) -> bool {
     chars.next().is_some_and(is_name_start) && chars.all(is_name_char)
 }
 
-fn is_ncname(s: &str) -> bool {
+/// Namespaces in XML `NCName` (`Naming.isNcname`).
+pub fn is_ncname(s: &str) -> bool {
     !s.contains(':') && is_name(s)
 }
 
