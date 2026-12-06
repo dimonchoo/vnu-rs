@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" id="Layer_1" x="0px" y="0px" viewBox="0 0 36 36" style="enable-background:new 0 0 36 36;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:#005DE8;}
+	.st1{fill:none;stroke:#FFFFFF;stroke-linecap:square;}
+	.st2{fill:#85B6FF;}
+	.st3{fill:none;stroke:#85B6FF;}
+</style><circle class="st0 nav-icon-circle" cx="18" cy="18" r="18"></circle><path class="st1" d="M23.9,14H12.1v10.4H24V14H23.9z"></path><rect x="16.9" y="18" class="st2" width="2.3" height="2.3"></rect><path class="st3" d="M18,8.6c1.7,0,3.2,1.4,3.2,3.2V14h-6.3"></path><path class="st3" d="M18,8.6c-1.7,0-3.2,1.4-3.2,3.2v2.7"></path></svg>

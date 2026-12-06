@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="era-chart__svg" viewBox="0 0 600 440" preserveAspectRatio="none" aria-hidden="true">
+			<line class="era-chart__rule" x1="0" x2="600" y1="84" y2="84" vector-effect="non-scaling-stroke"></line><path class="era-chart__line" d="M0 440 L72.2 338.3 L90.2 326.4 L209.8 346.3 L268.4 232.2 L288.7 207.8 L365.4 207.8 L392.5 219.8 L406 203.4 L442.1 192.4 L453.4 174.7 L475.9 95.1 L480.5 84 L498.5 75.2 L543.6 57.5 L577.4 39.8 L600 0"></path></svg>

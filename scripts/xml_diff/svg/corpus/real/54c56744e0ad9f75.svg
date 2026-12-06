@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2" class="absolute text-sec2-lightest dark:text-sec2-darker" :style="{ 'left': ($store.WebAudio.duration &gt; 0 ? (marker * 100 / $store.WebAudio.duration) : 0) + '%' }" role="img" aria-hidden="true">
+                        <rect width="4" height="2" class="fill-current"></rect></svg>
