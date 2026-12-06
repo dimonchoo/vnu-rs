@@ -10,7 +10,6 @@ use crate::schema::relaxng::SchemaValidator;
 use crate::syntax::SyntaxTracker;
 use crate::treebuilder::{TokenizerState, TreeEvent};
 use html5ever::tokenizer::Doctype;
-use std::borrow::Cow;
 use std::rc::Rc;
 use vnu_core::VNuMessage;
 
@@ -436,7 +435,7 @@ impl<'a> StreamingValidator<'a> {
 
     pub fn on_null_character(&mut self, _line: usize, _col: usize) {}
 
-    pub fn on_parse_error(&mut self, _err: Cow<'static, str>, _line: usize, _col: usize) {
+    pub fn on_parse_error(&mut self) {
         if self.halted() {
             return;
         }

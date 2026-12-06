@@ -70,9 +70,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
             Token::NullCharacterToken => {
                 self.inner.borrow_mut().on_null_character(line, 1);
             }
-            Token::ParseError(err) => {
-                self.inner.borrow_mut().on_parse_error(err, line, 1);
-            }
+            Token::ParseError(_) => self.inner.borrow_mut().on_parse_error(),
             Token::EOFToken => self.inner.borrow_mut().end_text_chunk(),
         }
 
