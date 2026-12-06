@@ -7,3 +7,4 @@ description = "Port of Jing's RELAX NG derivative validator and compact-syntax s
 
 [dependencies]
 regex.workspace = true
+vnu-xml = { path = "../vnu-xml" }

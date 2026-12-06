@@ -6,27 +6,13 @@
 //! A type or facet this port cannot build (an unsupported regex, an unknown type) is
 //! `None`, and the caller falls back to accepting every string.
 
-mod naming_tables;
 mod regex;
 
 use super::datatype::{Datatype, DatatypeException, normalize_whitespace};
-use naming_tables::{NAME_ONLY, NAME_START};
 use std::cmp::Ordering;
 use std::sync::OnceLock;
-
-fn in_table(table: &[(char, char)], c: char) -> bool {
-    table.iter().any(|&(a, b)| a <= c && c <= b)
-}
-
-/// `Naming.isNameStartChar` (BMP only, as Jing works on UTF-16 units).
-fn is_name_start(c: char) -> bool {
-    in_table(NAME_START, c)
-}
-
-/// `Naming.isNameChar`.
-fn is_name_char(c: char) -> bool {
-    is_name_start(c) || in_table(NAME_ONLY, c)
-}
+// `Naming.isNameStartChar` and `Naming.isNameChar` (BMP only, as Jing works on UTF-16 units).
+use vnu_xml::names::{is_name_char, is_name_start};
 
 /// XML 1.0 `Name` (`Naming.isName`); also used for v.Nu's `XmlName` datatype.
 pub fn is_name(s: &str) -> bool {

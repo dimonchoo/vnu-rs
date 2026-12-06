@@ -1362,6 +1362,14 @@ name = "vnu-relaxng"
 version = "0.1.0"
 dependencies = [
  "regex",
+ "vnu-xml",
+]
+
+[[package]]
+name = "vnu-xml"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
