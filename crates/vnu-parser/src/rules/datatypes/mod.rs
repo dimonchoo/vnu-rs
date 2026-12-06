@@ -1,4 +1,5 @@
 pub mod microdata;
+mod microdata_items;
 pub use crate::schema::relaxng::datatypes::media_query;
 pub mod time_text;
 pub mod tokens;
@@ -9,6 +10,7 @@ use crate::rule::Rule;
 use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 use media_query::media_query_list_error;
 use microdata::validate_microdata;
+use microdata_items::MicrodataItems;
 use usemap::validate_usemap;
 use vnu_core::VNuMessage;
 
@@ -17,9 +19,7 @@ pub struct DatatypesRule {
     autofocus_scoping_roots: std::collections::HashSet<Option<(usize, usize)>>,
     pending_usemap_checks: Vec<(String, usize, usize)>,
     defined_map_names: std::collections::HashSet<String>,
-    pending_itemref_checks: Vec<(String, usize, usize)>,
-    all_itemref_ids: std::collections::HashSet<String>,
-    pending_itemprop_checks: Vec<(usize, usize, Option<String>)>,
+    microdata_items: MicrodataItems,
 }
 
 impl Rule for DatatypesRule {
@@ -31,12 +31,10 @@ impl Rule for DatatypesRule {
         self.autofocus_scoping_roots.clear();
         self.pending_usemap_checks.clear();
         self.defined_map_names.clear();
-        self.pending_itemref_checks.clear();
-        self.all_itemref_ids.clear();
-        self.pending_itemprop_checks.clear();
+        self.microdata_items.clear();
     }
 
-    fn on_finish(&mut self, ctx: &ValidationContext) -> Vec<VNuMessage> {
+    fn on_finish(&mut self, _ctx: &ValidationContext) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         for (name, line, col) in &self.pending_usemap_checks {
             if !self.defined_map_names.contains(name) {
@@ -50,30 +48,7 @@ impl Rule for DatatypesRule {
                 ));
             }
         }
-        for (id, line, col) in &self.pending_itemref_checks {
-            if !ctx.id_to_tag.contains_key(id) {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "The “itemref” attribute referenced “{}”, but there is no element with an “id” attribute with that value.",
-                        id
-                    ),
-                    *line,
-                    *col,
-                ));
-            }
-        }
-        for (line, col, id_opt) in &self.pending_itemprop_checks {
-            let referenced = id_opt
-                .as_ref()
-                .is_some_and(|id| self.all_itemref_ids.contains(id));
-            if !referenced {
-                msgs.push(VNuMessage::error(
-                    "The “itemprop” attribute was specified, but the element is not a property of any item.",
-                    *line,
-                    *col,
-                ));
-            }
-        }
+        msgs.extend(self.microdata_items.check());
         msgs
     }
 
@@ -90,14 +65,8 @@ impl Rule for DatatypesRule {
                 &mut self.pending_usemap_checks,
                 &mut self.defined_map_names,
             );
-            validate_microdata(
-                ctx,
-                tag,
-                &mut self.all_itemref_ids,
-                &mut self.pending_itemref_checks,
-                &mut self.pending_itemprop_checks,
-                &mut msgs,
-            );
+            self.microdata_items.record(ctx, tag);
+            validate_microdata(tag, &mut msgs);
             return msgs;
         }
 
@@ -179,14 +148,8 @@ impl Rule for DatatypesRule {
             &mut self.defined_map_names,
         );
 
-        validate_microdata(
-            ctx,
-            tag,
-            &mut self.all_itemref_ids,
-            &mut self.pending_itemref_checks,
-            &mut self.pending_itemprop_checks,
-            &mut msgs,
-        );
+        self.microdata_items.record(ctx, tag);
+        validate_microdata(tag, &mut msgs);
 
         // map id and name consistency
         if el == "map" {

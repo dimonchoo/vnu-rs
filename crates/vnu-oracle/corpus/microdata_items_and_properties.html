@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Microdata</title></head>
+<body>
+<span itemprop="offers" itemscope itemtype="https://schema.org/Offer"><meta itemprop="url" content="a"><meta itemprop="price" content="0"></span>
+<div itemscope><span itemprop="name">A</span><div itemprop="sub" itemscope><span itemprop="inner">B</span></div></div>
+<div itemscope itemref="p1 p1 missing"></div>
+<div id="p1"><span itemprop="viaref">C</span></div>
+<div itemscope itemref="c2" id="c1"><div itemprop="x" itemscope id="c2" itemref="c1"></div></div>
+<p itemprop="lonely">D</p>
+<div id="p3" itemprop="refd">E</div><div itemscope itemref="p3"></div>
+<span itemref="p3">F</span>
+<svg><g itemprop="foreign"></g></svg>
+</body>
+</html>
