@@ -77,8 +77,9 @@ impl MicrodataItems {
     pub fn check(&self) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         let mut reached = HashSet::new();
+        let mut walked = HashSet::new();
         for &item in &self.items {
-            self.check_item(item, &mut Vec::new(), &mut reached, &mut msgs);
+            self.walk_item(item, &mut walked, &mut reached, &mut msgs);
         }
         for (index, node) in self.nodes.iter().enumerate() {
             if node.itemprop && !reached.contains(&index) {
@@ -92,17 +93,68 @@ impl MicrodataItems {
         msgs
     }
 
-    /// Java's `checkItem`: walks the properties of the item `root`, recursing
-    /// into the items among them. `parents` holds the items being walked.
-    fn check_item(
+    /// Java's `checkItem` for the top-level item `item`: walks its properties
+    /// and, nested, those of the items among them. Unlike Java it keeps its own
+    /// stack instead of recursing, and walks an item once however many paths
+    /// lead to it (Java walks it again for each), so a long or branching
+    /// `itemref` chain can neither overflow the stack nor take exponential time.
+    fn walk_item(
         &self,
-        root: usize,
-        parents: &mut Vec<usize>,
+        item: usize,
+        walked: &mut HashSet<usize>,
         reached: &mut HashSet<usize>,
         msgs: &mut Vec<VNuMessage>,
     ) {
+        walked.insert(item);
+        let mut active = HashSet::from([item]);
+        let mut stack = vec![self.start_walk(item, msgs)];
+        while let Some(walk) = stack.last_mut() {
+            let Some(current) = walk.pending.pop() else {
+                let root = &self.nodes[walk.root];
+                if walk.memory_error {
+                    msgs.push(VNuMessage::error(
+                        "The “itemref” attribute contained redundant references.",
+                        root.line,
+                        root.col,
+                    ));
+                }
+                active.remove(&walk.root);
+                stack.pop();
+                continue;
+            };
+            if !walk.memory.insert(current) {
+                walk.memory_error = true;
+                continue;
+            }
+            let node = &self.nodes[current];
+            if !node.itemscope {
+                walk.pending.extend(node.children.iter().copied());
+            }
+            if !node.itemprop {
+                continue;
+            }
+            reached.insert(current);
+            if !node.itemscope {
+                continue;
+            }
+            if active.contains(&current) {
+                msgs.push(VNuMessage::error(
+                    "The “itemref” attribute created a circular reference with another item.",
+                    node.line,
+                    node.col,
+                ));
+            } else if walked.insert(current) {
+                active.insert(current);
+                stack.push(self.start_walk(current, msgs));
+            }
+        }
+    }
+
+    /// The start of Java's `checkItem` for `root`: its children and the
+    /// elements its `itemref` names, reporting the names with no element.
+    fn start_walk(&self, root: usize, msgs: &mut Vec<VNuMessage>) -> Walk {
         let node = &self.nodes[root];
-        let mut pending: Vec<usize> = node.children.iter().copied().collect();
+        let mut pending = node.children.clone();
         for id in node.itemref.iter().flatten() {
             match self.ids.get(id) {
                 Some(&referenced) => pending.push(referenced),
@@ -115,42 +167,19 @@ impl MicrodataItems {
                 )),
             }
         }
-        let mut memory = HashSet::from([root]);
-        let mut memory_error = false;
-        while let Some(current) = pending.pop() {
-            if !memory.insert(current) {
-                memory_error = true;
-                continue;
-            }
-            let current_node = &self.nodes[current];
-            if !current_node.itemscope {
-                pending.extend(current_node.children.iter().copied());
-            }
-            if !current_node.itemprop {
-                continue;
-            }
-            reached.insert(current);
-            if !current_node.itemscope {
-                continue;
-            }
-            if parents.contains(&current) {
-                msgs.push(VNuMessage::error(
-                    "The “itemref” attribute created a circular reference with another item.",
-                    current_node.line,
-                    current_node.col,
-                ));
-            } else {
-                parents.push(root);
-                self.check_item(current, parents, reached, msgs);
-                parents.pop();
-            }
-        }
-        if memory_error {
-            msgs.push(VNuMessage::error(
-                "The “itemref” attribute contained redundant references.",
-                node.line,
-                node.col,
-            ));
+        Walk {
+            root,
+            pending,
+            memory: HashSet::from([root]),
+            memory_error: false,
         }
     }
+}
+
+/// One item being walked: Java's `checkItem` locals.
+struct Walk {
+    root: usize,
+    pending: Vec<usize>,
+    memory: HashSet<usize>,
+    memory_error: bool,
 }
