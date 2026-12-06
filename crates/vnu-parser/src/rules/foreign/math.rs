@@ -1,6 +1,5 @@
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
-use crate::schema::elements::MATHML_ELEMENTS;
 use vnu_core::VNuMessage;
 
 const MATH_CHILDREN_LIST: &str = "“abs”, “and”, “apply”, “approx”, “arccos”, “arccosh”, “arccot”, “arccoth”, “arccsc”, “arccsch”, “arcsec”, “arcsech”, “arcsin”, “arcsinh”, “arctan”, “arctanh”, “arg”, “bind”, “card”, “cartesianproduct”, “cbytes”, “ceiling”, “cerror”, “ci”, “cn”, “codomain”, “complexes”, “compose”, “conjugate”, “cos”, “cosh”, “cot”, “coth”, “cs”, “csc”, “csch”, “csymbol”, “curl”, “declare”, “determinant”, “diff”, “divergence”, “divide”, “domain”, “emptyset”, “eq”, “equivalent”, “eulergamma”, “exists”, “exp”, “exponentiale”, “factorial”, “factorof”, “false”, “floor”, “fn”, “forall”, “gcd”, “geq”, “grad”, “gt”, “ident”, “image”, “imaginary”, “imaginaryi”, “implies”, “in”, “infinity”, “int”, “integers”, “intersect”, “interval”, “inverse”, “lambda”, “laplacian”, “lcm”, “leq”, “limit”, “list”, “ln”, “log”, “lt”, “maction”, “maligngroup”, “malignmark”, “matrix”, “matrixrow”, “max”, “mean”, “median”, “menclose”, “merror”, “mfenced”, “mfrac”, “mi”, “min”, “minus”, “mlongdiv”, “mmultiscripts”, “mn”, “mo”, “mode”, “moment”, “mover”, “mpadded”, “mphantom”, “mroot”, “mrow”, “ms”, “mspace”, “msqrt”, “mstack”, “mstyle”, “msub”, “msubsup”, “msup”, “mtable”, “mtext”, “munder”, “munderover”, “naturalnumbers”, “neq”, “not”, “notanumber”, “notin”, “notprsubset”, “notsubset”, “or”, “outerproduct”, “partialdiff”, “pi”, “piecewise”, “plus”, “power”, “primes”, “product”, “prsubset”, “quotient”, “rationals”, “real”, “reals”, “reln”, “rem”, “root”, “scalarproduct”, “sdev”, “sec”, “sech”, “selector”, “semantics”, “set”, “setdiff”, “share”, “sin”, “sinh”, “subset”, “sum”, “tan”, “tanh”, “tendsto”, “times”, “transpose”, “true”, “union”, “variance”, “vector”, “vectorproduct”, “xor”";
@@ -67,24 +66,6 @@ impl Rule for ForeignMathRule {
                 .parent()
                 .map(|p| p.name.to_ascii_lowercase())
                 .unwrap_or_default();
-
-            // Foreign HTML element inside math
-            let is_html_tag = matches!(
-                name_lower.as_str(),
-                "div" | "p" | "span" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "a" | "table"
-            );
-            // Unknown element
-            let is_svg_root = name_lower == "svg" && parent_name == "annotation-xml";
-            if !MATHML_ELEMENTS.contains(&name_lower.as_str()) && !is_html_tag && !is_svg_root {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "Element “{}” not allowed as child of “{}” in this context.",
-                        name_lower, parent_name
-                    ),
-                    tag.line,
-                    tag.col,
-                ));
-            }
 
             // Hierarchical constraints
             if name_lower == "annotation" && parent_name != "semantics" {
