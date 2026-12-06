@@ -110,24 +110,26 @@ impl StreamingValidator<'_> {
 /// element that was not allowed. Java's own bad `role` error, on `img`, has no
 /// final period and stays.
 pub(crate) fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules_from: usize) {
-    let mut index = 0;
-    messages.retain(|m| {
-        index += 1;
+    if rules_from >= messages.len() {
+        return;
+    }
+    // Only the tail is filtered, so each call costs the event's own messages.
+    let mut rules = messages.split_off(rules_from);
+    rules.retain(|m| {
         let text = m.message.as_str();
-        index <= rules_from
-            || !(text.contains(" is missing a required instance of ")
-                || (text.starts_with("Element “")
-                    && (text.contains("” not allowed as child of “")
-                        || text
-                            .contains("” is missing one or more of the following attributes: ")
-                        || text.contains("” is missing required attribute “")))
-                || (text.starts_with("Attribute “")
-                    && text.contains("” not allowed on element “")
-                    && text.ends_with("” at this point."))
-                || (text.starts_with("Bad value “")
-                    && text.contains("” for attribute “role” on element “")
-                    && text.ends_with("”.")))
+        !(text.contains(" is missing a required instance of ")
+            || (text.starts_with("Element “")
+                && (text.contains("” not allowed as child of “")
+                    || text.contains("” is missing one or more of the following attributes: ")
+                    || text.contains("” is missing required attribute “")))
+            || (text.starts_with("Attribute “")
+                && text.contains("” not allowed on element “")
+                && text.ends_with("” at this point."))
+            || (text.starts_with("Bad value “")
+                && text.contains("” for attribute “role” on element “")
+                && text.ends_with("”.")))
     });
+    messages.append(&mut rules);
 }
 
 /// Drops the rule messages of one event (`messages[rules_from..]`) that repeat a
