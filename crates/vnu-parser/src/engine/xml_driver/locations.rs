@@ -73,7 +73,10 @@ impl LocationRecorder {
             };
             let last = (line, col);
             let first = (m.first_line.zip(m.first_column)).unwrap_or(last);
-            if first == last {
+            // A first line without a first column is a start the rule gave
+            // (`errorWithStart`) at the last location: Java keeps that point.
+            let given_point = m.first_line.is_some() && m.first_column.is_none();
+            if first == last && !given_point {
                 let start = if lines.contains(last) {
                     self.recorded
                         .range(..last)

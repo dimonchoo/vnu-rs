@@ -27,6 +27,10 @@ pub struct BodyStyleProblem {
     pub text: String,
     pub line_offset: usize,
     pub col_offset: usize,
+    /// Line and column offsets of the problem's last UTF-16 unit, which Java
+    /// gives as the inclusive end.
+    pub end_line_offset: usize,
+    pub end_col_offset: usize,
     /// Byte range of the problem in the CSS text.
     pub start: usize,
     pub end: usize,
@@ -57,26 +61,28 @@ impl BodyStyleTracker {
         problems
     }
 
-    /// Line and column offsets of each problem's start. Problems come in
-    /// source order, so one forward pass counts them all; a start before the
-    /// previous one restarts the count from the beginning.
+    /// Line and column offsets of each problem's start and end, in UTF-16
+    /// units like Java's `lineAndColumn`. Problems come in source order, so one
+    /// forward pass counts the starts; a start before the previous one
+    /// restarts the count from the beginning.
     fn set_offsets(css: &str, problems: &mut [BodyStyleProblem]) {
         let (mut at, mut line_offset, mut col_offset) = (0, 0, 0);
         for p in problems {
             if p.start < at {
                 (at, line_offset, col_offset) = (0, 0, 0);
             }
-            for c in css[at..p.start].chars() {
-                if c == '\n' {
-                    line_offset += 1;
-                    col_offset = 0;
-                } else {
-                    col_offset += 1;
-                }
-            }
+            (line_offset, col_offset) = advance(&css[at..p.start], line_offset, col_offset);
             at = p.start;
             p.line_offset = line_offset;
             p.col_offset = col_offset;
+            let last = css[..p.end]
+                .char_indices()
+                .next_back()
+                .map_or(p.start, |(i, _)| i.max(p.start));
+            let (end_line, end_col) = advance(&css[p.start..last], line_offset, col_offset);
+            let width = css[last..p.end].chars().next().map_or(1, char::len_utf16);
+            p.end_line_offset = end_line;
+            p.end_col_offset = end_col + width - 1;
         }
     }
 
@@ -233,6 +239,8 @@ impl BodyStyleTracker {
             text,
             line_offset: 0,
             col_offset: 0,
+            end_line_offset: 0,
+            end_col_offset: 0,
             start: safe_start,
             end: safe_end,
         }
@@ -246,15 +254,20 @@ impl BodyStyleTracker {
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         for p in problems {
-            let range = origin
-                .as_deref_mut()
-                .and_then(|origin| origin.range(p.start, p.end));
-            let line = style_line + p.line_offset;
-            let col = if p.line_offset == 0 {
-                style_col + p.col_offset
-            } else {
-                p.col_offset + 1
+            // Java `reportBodyStyleProblems`: the sheet's first line is offset
+            // by the start tag's column.
+            let place = |line_offset: usize, col_offset: usize| {
+                let col = col_offset + 1 + if line_offset == 0 { style_col } else { 0 };
+                (style_line + line_offset, col)
             };
+            let (first_line, first_column, last_line, last_column) = origin
+                .as_deref_mut()
+                .and_then(|origin| origin.range(p.start, p.end))
+                .unwrap_or_else(|| {
+                    let (line, col) = place(p.line_offset, p.col_offset);
+                    let (end_line, end_col) = place(p.end_line_offset, p.end_col_offset);
+                    (line, col, end_line, end_col)
+                });
 
             let text = match p.kind {
                 ProblemKind::StyleRule => format!(
@@ -271,19 +284,28 @@ impl BodyStyleTracker {
                 ),
             };
 
-            let mut msg = VNuMessage::error(text, line, col);
-            if let Some((first_line, first_column, last_line, last_column)) = range {
-                msg.first_line = Some(first_line);
-                // One character is a point: Java gives it only a last position.
-                msg.first_column = ((first_line, first_column) != (last_line, last_column))
-                    .then_some(first_column);
-                msg.last_line = Some(last_line);
-                msg.last_column = Some(last_column);
-            }
+            let mut msg = VNuMessage::error(text, last_line, last_column);
+            msg.first_line = Some(first_line);
+            // One character is a point: Java gives it only a last position.
+            msg.first_column =
+                ((first_line, first_column) != (last_line, last_column)).then_some(first_column);
             msgs.push(msg);
         }
         msgs
     }
+}
+
+/// The line and column offsets past `text`, from `line` and `col`.
+fn advance(text: &str, mut line: usize, mut col: usize) -> (usize, usize) {
+    for c in text.chars() {
+        if c == '\n' {
+            line += 1;
+            col = 0;
+        } else {
+            col += c.len_utf16();
+        }
+    }
+    (line, col)
 }
 
 impl StyleSource<'_> {
