@@ -387,6 +387,44 @@ mod tests {
         );
     }
 
+    /// Builds a DTD where each entity references the one before it `fanout` times.
+    fn nested_entities(levels: usize, fanout: usize, seed: &str) -> String {
+        let mut doc = format!("<!DOCTYPE a [<!ENTITY e0 '{seed}'>");
+        for level in 1..levels {
+            let refs = format!("&e{};", level - 1).repeat(fanout);
+            doc.push_str(&format!("<!ENTITY e{level} '{refs}'>"));
+        }
+        doc.push_str(&format!("]><a>&e{};</a>", levels - 1));
+        doc
+    }
+
+    const EXPANSION_FATAL: &str =
+        "Entity expansion too large. Stopping to protect against denial of service attacks.";
+
+    #[test]
+    fn billion_laughs_is_fatal() {
+        let found = diagnostics(&nested_entities(10, 10, "lol"));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].ends_with(EXPANSION_FATAL), "{found:?}");
+    }
+
+    #[test]
+    fn quadratic_blowup_is_fatal() {
+        let big = "x".repeat(50_000);
+        let refs = "&big;".repeat(50_000);
+        let doc = format!("<!DOCTYPE a [<!ENTITY big '{big}'>]><a b='{refs}'/>");
+        let found = diagnostics(&doc);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].ends_with(EXPANSION_FATAL), "{found:?}");
+    }
+
+    #[test]
+    fn modest_expansion_is_allowed() {
+        assert!(diagnostics(&nested_entities(4, 10, "lol")).is_empty());
+        let doc = format!("<a>{}</a>", "&amp;".repeat(100_000));
+        assert!(diagnostics(&doc).is_empty());
+    }
+
     #[test]
     fn lt_in_attribute_is_fatal() {
         assert_eq!(

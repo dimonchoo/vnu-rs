@@ -18,6 +18,11 @@ pub(super) const CHUNK: usize = 60;
 /// The room of the document's window buffer.
 const WINDOW_ROOM: usize = CHUNK + 4;
 
+/// The units entity expansion may add to any document (CWE-776, Billion Laughs).
+const EXPANSION_FLOOR: usize = 1 << 23;
+/// The units entity expansion may add per byte of a document larger than that.
+const EXPANSION_PER_BYTE: usize = 8;
+
 /// The locator: the last character read and the one before it.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Loc {
@@ -232,6 +237,13 @@ impl<H: XmlHandler> Parser<'_, H> {
     pub(super) fn push_input(&mut self, name: Option<Rc<str>>, units: Vec<u16>) -> Step<()> {
         if self.entity_names.len() > 16 {
             return Err(self.fatal(messages::ENTITY_TOO_DEEP.to_string()));
+        }
+        // Not in the Java parser, which bounds only the nesting depth: the total text
+        // that expansion adds is capped too, against exponential and quadratic blowup.
+        self.expanded_units = self.expanded_units.saturating_add(units.len());
+        let limit = EXPANSION_FLOOR.max(self.bytes.len().saturating_mul(EXPANSION_PER_BYTE));
+        if self.expanded_units > limit {
+            return Err(self.fatal(messages::ENTITY_EXPANSION_LIMIT.to_string()));
         }
         if let Some(name) = &name {
             if self.entity_names.iter().flatten().any(|open| open == name) {

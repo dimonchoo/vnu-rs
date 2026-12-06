@@ -63,6 +63,8 @@ pub(crate) struct Parser<'a, H: XmlHandler> {
     suspended: Vec<Input>,
     /// The entity each open input belongs to (`None` for re-read text).
     entity_names: Vec<Option<Rc<str>>>,
+    /// The units all pushed inputs held, checked against the expansion limit.
+    expanded_units: usize,
     next_serial: u32,
     /// Whether `%` starts a parameter-entity reference here.
     expand_pe: bool,
@@ -115,6 +117,7 @@ impl<'a, H: XmlHandler> Parser<'a, H> {
             input: Input::document(),
             suspended: Vec::new(),
             entity_names: vec![Some(Rc::from("[document]"))],
+            expanded_units: 0,
             next_serial: 1,
             expand_pe: false,
             pe_is_error: false,

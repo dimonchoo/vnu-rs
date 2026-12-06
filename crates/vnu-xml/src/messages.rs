@@ -282,6 +282,9 @@ pub(crate) const RECURSIVE_ENTITY: &str = "recursive reference to entity";
 /// WFC: No Recursion (a nesting limit).
 pub(crate) const ENTITY_TOO_DEEP: &str =
     "Entity recursion too deep. Stopping to protect against denial of service attacks.";
+/// A total expansion limit; the Java parser has none.
+pub(crate) const ENTITY_EXPANSION_LIMIT: &str =
+    "Entity expansion too large. Stopping to protect against denial of service attacks.";
 /// WFC: No External Entity References.
 pub(crate) const EXTERNAL_IN_ATTRIBUTE: &str = "reference to external entity in attribute value.";
 /// WFC: Parsed Entity.
