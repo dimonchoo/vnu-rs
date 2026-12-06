@@ -66,48 +66,6 @@ impl Rule for ForeignSvgRule {
             }
         }
 
-        // 2. SVG xmlns checks (the tree builder's checkAttributes for HTML parsing;
-        //    an XML parser takes `xmlns` attributes as namespace declarations)
-        let in_foreign_object =
-            ctx.is_descendant_of("foreignObject") || ctx.is_descendant_of("foreignobject");
-        let xmlns_attrs = if ctx.html_parser || ctx.xml_schema {
-            &[][..]
-        } else {
-            &tag.attrs[..]
-        };
-        for (attr_name, attr_val) in xmlns_attrs.iter() {
-            let attr_lower = attr_name.to_ascii_lowercase();
-            if attr_lower == "xmlns" {
-                if !in_foreign_object && attr_val != "http://www.w3.org/2000/svg" {
-                    msgs.push(VNuMessage::error(
-                        format!(
-                            "Bad value “{}” for the attribute “xmlns” (only “http://www.w3.org/2000/svg” permitted here).",
-                            attr_val
-                        ),
-                        tag.line,
-                        tag.col,
-                    ));
-                }
-            } else if attr_lower == "xmlns:xlink" || attr_lower == "xmlns:link" {
-                if attr_val != "http://www.w3.org/1999/xlink" {
-                    msgs.push(VNuMessage::error(
-                        format!(
-                            "Bad value “{}” for the attribute “xmlns:link” (only “http://www.w3.org/1999/xlink” permitted here).",
-                            attr_val
-                        ),
-                        tag.line,
-                        tag.col,
-                    ));
-                }
-            } else if attr_lower.starts_with("xmlns:") {
-                msgs.push(VNuMessage::error(
-                    format!("Attribute “{}” not allowed here.", attr_name),
-                    tag.line,
-                    tag.col,
-                ));
-            }
-        }
-
         // 3. Required attributes on SVG elements
         if (el == "feconvolvematrix" || el == "feConvolveMatrix") && !tag.has_attr("order") {
             msgs.push(VNuMessage::error(

@@ -1,11 +1,8 @@
-pub mod attribute_normalization;
 pub mod dispatch;
 pub mod highlight;
-pub mod html_stack;
 pub mod read_buffers;
 pub mod scan_policy;
 pub mod sink_adapter;
-pub mod stack_policy;
 pub mod tag_column;
 pub mod tag_locator;
 pub mod tree_adapter;
@@ -43,7 +40,6 @@ impl CheckMode {
 pub struct ValidatorEngine {
     rules: Vec<Box<dyn Rule>>,
     char_rule_indices: Vec<usize>,
-    stray_rule_indices: Vec<usize>,
     line_index: LineIndex,
     /// Kept between documents: its derivative memos are a cache.
     schema: Option<SchemaValidator>,
@@ -69,16 +65,9 @@ impl ValidatorEngine {
             .filter(|(_, r)| r.handles_character_tokens())
             .map(|(i, _)| i)
             .collect();
-        let stray_rule_indices = rules
-            .iter()
-            .enumerate()
-            .filter(|(_, r)| r.handles_stray_end_tags())
-            .map(|(i, _)| i)
-            .collect();
         Self {
             rules,
             char_rule_indices,
-            stray_rule_indices,
             line_index: LineIndex::default(),
             schema: None,
             html_wording: false,
@@ -105,7 +94,7 @@ impl ValidatorEngine {
         transport: Transport,
     ) -> VNuReport {
         match mode {
-            CheckMode::Html => self.validate_document(text, false, buffer_ends(text, transport)),
+            CheckMode::Html => self.validate_document(text, buffer_ends(text, transport)),
             CheckMode::Xhtml => self.validate_xml(text.as_bytes(), None, true),
             CheckMode::Css => {
                 self.line_index.reset(text);
@@ -140,7 +129,7 @@ impl ValidatorEngine {
     }
 
     /// `buffer_ends`: where Java's read buffers end, see [`read_buffers`].
-    fn validate_document(&mut self, html: &str, xhtml: bool, buffer_ends: Vec<usize>) -> VNuReport {
+    fn validate_document(&mut self, html: &str, buffer_ends: Vec<usize>) -> VNuReport {
         let mut report = VNuReport::new();
         self.line_index.reset(html);
 
@@ -151,21 +140,15 @@ impl ValidatorEngine {
         // Take rules and cached indices temporarily for streaming validation
         let active_rules = std::mem::take(&mut self.rules);
         let char_indices = std::mem::take(&mut self.char_rule_indices);
-        let stray_indices = std::mem::take(&mut self.stray_rule_indices);
         let sink = StreamingSink {
-            inner: RefCell::new(
-                StreamingValidator::with_indices(
-                    html,
-                    active_rules,
-                    &self.line_index,
-                    char_indices,
-                    stray_indices,
-                    self.schema.take().unwrap_or_default(),
-                    xhtml,
-                    buffer_ends,
-                )
-                .with_html_wording(self.html_wording),
-            ),
+            inner: RefCell::new(StreamingValidator::with_indices(
+                html,
+                active_rules,
+                &self.line_index,
+                char_indices,
+                self.schema.take().unwrap_or_default(),
+                buffer_ends,
+            )),
         };
 
         let tok = Tokenizer::new(sink, TokenizerOpts::default());
@@ -178,7 +161,6 @@ impl ValidatorEngine {
         // Reclaim rules, cached indices, and messages
         let mut inner = tok.sink.inner.into_inner();
         let char_indices = std::mem::take(&mut inner.char_rule_indices);
-        let stray_indices = std::mem::take(&mut inner.stray_rule_indices);
         let halted_at = inner.halted_at();
         let (_ctx, rules, messages, mut scan_policy, schema) = inner.finish();
         self.schema = Some(schema);
@@ -188,7 +170,6 @@ impl ValidatorEngine {
 
         self.rules = rules;
         self.char_rule_indices = char_indices;
-        self.stray_rule_indices = stray_indices;
         report.messages.extend(messages);
 
         // Java stops at "Cannot recover after last error": nothing after that token

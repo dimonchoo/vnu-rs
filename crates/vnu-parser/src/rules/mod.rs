@@ -26,10 +26,7 @@ pub use content_model::ContentModelRule;
 pub use custom_elements::CustomElementsRule;
 pub use datatypes::DatatypesRule;
 pub use datatypes::time_text::TimeTextRule;
-pub use document::{
-    CspRule, DuplicateIdRule, HeadTitleRule, HtmlLangRule, MetadataRule, RdfaRule,
-    XmlStylesheetRule,
-};
+pub use document::{CspRule, HeadTitleRule, HtmlLangRule, MetadataRule, XmlStylesheetRule};
 pub use figure::FigureRule;
 pub use foreign::{ForeignMathRule, ForeignSvgRule, UncheckedSubtreeRule};
 pub use forms::{FormsRule, InputRule, LabelRule, SelectRule};
@@ -60,7 +57,6 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(MediaRule::default()),
         Box::new(HyperlinksRule),
         Box::new(NestingRule::default()),
-        Box::new(DuplicateIdRule::default()),
         Box::new(FormsRule::default()),
         Box::new(InputRule::default()),
         Box::new(SelectRule::default()),
@@ -87,7 +83,6 @@ pub fn rules_with_options(enable_langdetect: bool) -> Vec<Box<dyn Rule>> {
         Box::new(ForeignMathRule::default()),
         Box::new(ForeignSvgRule::default()),
         Box::new(UncheckedSubtreeRule::default()),
-        Box::new(RdfaRule),
         Box::new(CspRule::default()),
     ]);
     rules.push(Box::new(LangDetectRule::new(enable_langdetect)));

@@ -29,7 +29,7 @@ fn stamp(msgs: &mut [VNuMessage], stamped: &mut usize, line_index: &LineIndex, o
 /// Reports Java's tokenizer errors for `src`. Each message gets the location of the
 /// construct that caused it, so the caller can merge the messages into the token
 /// stream in document order.
-pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>) {
+pub fn scan_syntax(src: &str, line_index: &LineIndex, msgs: &mut Vec<VNuMessage>) {
     let from = msgs.len();
     let mut stamped = msgs.len();
     let mut start = 0;
@@ -115,7 +115,7 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
                 continue;
             }
 
-            let advanced = tags::handle_tag_open(bytes, i, xhtml, line_index, msgs).max(1);
+            let advanced = tags::handle_tag_open(bytes, i, line_index, msgs).max(1);
             if let Some(name) = raw_text_start_tag(bytes, i) {
                 // Script and style source is not markup. A "<" inside it is not a tag.
                 i = raw_element_end(bytes, i + advanced, name);
@@ -144,12 +144,10 @@ pub fn scan_syntax(src: &str, xhtml: bool, line_index: &LineIndex, msgs: &mut Ve
     eof::check_eof(src, open_comments, close_comments, msgs);
     stamp(msgs, &mut stamped, line_index, len);
     keep_first_private_use_warning(src, line_index, msgs, from);
-    if !xhtml {
-        let checked = checked_chars(src)
-            .map(|(offset, m)| placed(m, line_index, offset))
-            .collect();
-        merge_by_position(msgs, from, checked);
-    }
+    let checked = checked_chars(src)
+        .map(|(offset, m)| placed(m, line_index, offset))
+        .collect();
+    merge_by_position(msgs, from, checked);
 }
 
 const NOT_XML_FORM_FEED: &str = "This document is not mappable to XML 1.0 without data loss due to U+000c which is not a legal XML 1.0 character.";

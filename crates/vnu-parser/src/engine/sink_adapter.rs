@@ -1,5 +1,4 @@
 use super::dispatch::StreamingValidator;
-use crate::context::DocumentMode;
 use crate::treebuilder::TokenizerState;
 use html5ever::tokenizer::states::RawKind;
 use html5ever::tokenizer::{TagKind, Token, TokenSink, TokenSinkResult};
@@ -17,35 +16,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
     }
 
     fn process_token(&self, token: Token, line_number: u64) -> TokenSinkResult<()> {
-        let mut raw_kind = match &token {
-            Token::TagToken(tag) if tag.kind == TagKind::StartTag && !tag.self_closing => {
-                let n = tag.name.as_ref();
-                if n.eq_ignore_ascii_case("script") {
-                    Some(TokenSinkResult::RawData(RawKind::ScriptData))
-                } else if n.eq_ignore_ascii_case("style")
-                    || n.eq_ignore_ascii_case("iframe")
-                    || n.eq_ignore_ascii_case("xmp")
-                    || n.eq_ignore_ascii_case("noembed")
-                    || n.eq_ignore_ascii_case("noframes")
-                {
-                    Some(TokenSinkResult::RawData(RawKind::Rawtext))
-                } else if n.eq_ignore_ascii_case("textarea")
-                    || (n.eq_ignore_ascii_case("title")
-                        && !{
-                            let v = self.inner.borrow();
-                            v.ctx.mode == DocumentMode::Svg || v.ctx.is_descendant_of("svg")
-                        })
-                {
-                    Some(TokenSinkResult::RawData(RawKind::Rcdata))
-                } else if n.eq_ignore_ascii_case("plaintext") {
-                    Some(TokenSinkResult::Plaintext)
-                } else {
-                    None
-                }
-            }
-            _ => None,
-        };
-
+        let mut raw_kind = None;
         let line = line_number as usize;
         match token {
             Token::DoctypeToken(d) => {
@@ -55,7 +26,7 @@ impl<'a> TokenSink for StreamingSink<'a> {
             }
             Token::TagToken(tag) => match tag.kind {
                 TagKind::StartTag => {
-                    let mut attrs: Vec<(String, String)> = tag
+                    let attrs: Vec<(String, String)> = tag
                         .attrs
                         .into_iter()
                         .map(|a| (String::from(&*a.name.local), String::from(&*a.value)))
@@ -64,7 +35,6 @@ impl<'a> TokenSink for StreamingSink<'a> {
                     let mut inner = self.inner.borrow_mut();
                     inner.end_text_chunk();
                     let (start_line, col) = inner.locate_start_tag(line, tag.name.as_ref());
-                    inner.normalizer.normalize_attributes(line, &mut attrs);
                     let state = inner.on_start_tag(
                         String::from(&*tag.name),
                         attrs,
@@ -72,18 +42,14 @@ impl<'a> TokenSink for StreamingSink<'a> {
                         start_line,
                         col,
                     );
-                    // The tree builder knows the insertion mode and namespace, so its
-                    // choice replaces the name-based guess above.
-                    if inner.tree_active() {
-                        raw_kind = state.map(|s| match s {
-                            TokenizerState::Rcdata => TokenSinkResult::RawData(RawKind::Rcdata),
-                            TokenizerState::Rawtext => TokenSinkResult::RawData(RawKind::Rawtext),
-                            TokenizerState::ScriptData => {
-                                TokenSinkResult::RawData(RawKind::ScriptData)
-                            }
-                            TokenizerState::Plaintext => TokenSinkResult::Plaintext,
-                        });
-                    }
+                    // The tree builder knows the insertion mode and namespace, so it
+                    // picks the tokenizer state.
+                    raw_kind = state.map(|s| match s {
+                        TokenizerState::Rcdata => TokenSinkResult::RawData(RawKind::Rcdata),
+                        TokenizerState::Rawtext => TokenSinkResult::RawData(RawKind::Rawtext),
+                        TokenizerState::ScriptData => TokenSinkResult::RawData(RawKind::ScriptData),
+                        TokenizerState::Plaintext => TokenSinkResult::Plaintext,
+                    });
                 }
                 TagKind::EndTag => {
                     let mut inner = self.inner.borrow_mut();

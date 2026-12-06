@@ -1,12 +1,11 @@
 pub mod allowed;
 pub mod values;
 
-use super::types::VALID_INPUT_TYPES;
 use crate::context::{ElementContext, ValidationContext};
 use crate::rule::Rule;
 use crate::rules::aria::implicit_role::is_html_element;
 use allowed::*;
-use values::{validate_autocomplete, validate_input_values};
+use values::validate_autocomplete;
 use vnu_core::VNuMessage;
 
 #[derive(Default)]
@@ -51,25 +50,11 @@ impl Rule for InputRule {
             return Vec::new();
         }
         let mut msgs = Vec::new();
-        // The schema checks the type-specific attributes and values, in XHTML
-        // documents too once their XML schema runs.
-        let by_schema = !ctx.is_xhtml || ctx.xml_schema;
-
         let effective_type = super::types::effective_input_type(tag);
         // Assertions `inputTypeVal`: the raw value, lowercased.
         let input_type_val = tag
             .get_attr("type")
             .map_or_else(|| "text".to_string(), str::to_lowercase);
-        if let Some(t) = tag.get_attr("type").filter(|_| !by_schema) {
-            let t_lower = t.to_ascii_lowercase();
-            if !VALID_INPUT_TYPES.contains(&t_lower.as_str()) {
-                msgs.push(VNuMessage::error(
-                    format!("Bad value “{}” for attribute “type” on element “input”.", t),
-                    tag.line,
-                    tag.col,
-                ));
-            }
-        }
 
         // 1. Element-level special rules
         if effective_type == "button" {
@@ -81,14 +66,6 @@ impl Rule for InputRule {
                     tag.col,
                 ));
             }
-        }
-
-        if !by_schema && effective_type == "image" && tag.get_attr("alt").is_none() {
-            msgs.push(VNuMessage::error(
-                "Element “input” is missing required attribute “alt”.",
-                tag.line,
-                tag.col,
-            ));
         }
 
         if let Some(name) = tag.get_attr("name") {
@@ -105,41 +82,6 @@ impl Rule for InputRule {
         for (attr, _) in tag.attrs.iter() {
             let attr_lower = attr.to_ascii_lowercase();
 
-            // Layer 1 overrides
-            if !by_schema
-                && effective_type == "hidden"
-                && matches!(
-                    attr_lower.as_str(),
-                    "list"
-                        | "maxlength"
-                        | "minlength"
-                        | "pattern"
-                        | "placeholder"
-                        | "readonly"
-                        | "required"
-                        | "size"
-                )
-            {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "Attribute “{}” not allowed on element “input” at this point.",
-                        attr
-                    ),
-                    tag.line,
-                    tag.col,
-                ));
-                continue;
-            }
-
-            if !by_schema && matches!(effective_type, "number" | "range") && attr_lower == "size" {
-                msgs.push(VNuMessage::error(
-                    "Attribute “size” not allowed on element “input” at this point.",
-                    tag.line,
-                    tag.col,
-                ));
-                continue;
-            }
-
             // Schematron INPUT_ATTRIBUTES
             if let Some(allowed) = get_input_attribute_allowed(&attr_lower) {
                 if !allowed.contains(&input_type_val.as_str()) {
@@ -152,23 +94,7 @@ impl Rule for InputRule {
                         tag.line,
                         tag.col,
                     ));
-                    continue;
                 }
-            }
-
-            if is_global_or_common_attr(&attr_lower) {
-                continue;
-            }
-
-            if !by_schema && !is_attr_allowed_for_type(&attr_lower, effective_type) {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "Attribute “{}” not allowed on element “input” at this point.",
-                        attr
-                    ),
-                    tag.line,
-                    tag.col,
-                ));
             }
         }
 
@@ -199,9 +125,6 @@ impl Rule for InputRule {
         }
 
         // 3. Attribute values format validation
-        if !by_schema {
-            validate_input_values(tag, effective_type, &mut msgs);
-        }
         validate_autocomplete(tag, &input_type_val, &mut msgs);
 
         // 4. Track list and form references

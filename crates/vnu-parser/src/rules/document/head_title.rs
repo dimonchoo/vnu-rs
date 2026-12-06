@@ -4,7 +4,6 @@ use vnu_core::VNuMessage;
 
 #[derive(Default)]
 pub struct HeadTitleRule {
-    emitted: bool,
     current_title: Option<(usize, usize, bool)>,
 }
 
@@ -18,7 +17,6 @@ impl Rule for HeadTitleRule {
     }
 
     fn reset(&mut self) {
-        self.emitted = false;
         self.current_title = None;
     }
 
@@ -29,21 +27,6 @@ impl Rule for HeadTitleRule {
 
         if tag.name.eq_ignore_ascii_case("title") && !ctx.is_descendant_of("svg") {
             self.current_title = Some((tag.line, tag.col, false));
-        }
-
-        // The schema, when it runs, reports the missing “title” at Java's position.
-        if tag.name.eq_ignore_ascii_case("body")
-            && ctx.is_xhtml
-            && !ctx.xml_schema
-            && !ctx.title_seen
-            && !self.emitted
-        {
-            self.emitted = true;
-            return vec![VNuMessage::error(
-                "Element “head” is missing a required instance of child element “title”.",
-                tag.line,
-                tag.col,
-            )];
         }
         vec![]
     }
@@ -89,26 +72,6 @@ impl Rule for HeadTitleRule {
             if text.chars().any(|c| !c.is_ascii_whitespace()) {
                 *has_content = true;
             }
-        }
-        vec![]
-    }
-
-    fn on_finish(&mut self, ctx: &ValidationContext) -> Vec<VNuMessage> {
-        if ctx.mode == crate::context::DocumentMode::Svg {
-            return vec![];
-        }
-        if ctx.is_xhtml && !ctx.xml_schema && !ctx.title_seen && !self.emitted {
-            self.emitted = true;
-            let (line, col) = ctx
-                .open_elements
-                .last()
-                .map(|e| (e.line, e.col))
-                .unwrap_or((1, 1));
-            return vec![VNuMessage::error(
-                "Element “head” is missing a required instance of child element “title”.",
-                line,
-                col,
-            )];
         }
         vec![]
     }

@@ -147,11 +147,6 @@ fn check_mime_type(name: &str, s: &str, script: bool) -> Result<(), DatatypeExce
     Err(bad(name, message))
 }
 
-/// The `MimeType` check, for the hand-written rules.
-pub fn is_valid_mime_type(s: &str) -> bool {
-    check_mime_type("MIME type", s, false).is_ok()
-}
-
 pub struct MimeType;
 
 impl Html5Datatype for MimeType {
@@ -251,8 +246,8 @@ mod tests {
 
     #[test]
     fn mime_types() {
-        assert!(is_valid_mime_type("text/html; charset=\"utf-8\""));
-        assert!(!is_valid_mime_type("text/html "));
+        assert!(check_mime_type("MIME type", "text/html; charset=\"utf-8\"", false).is_ok());
+        assert!(check_mime_type("MIME type", "text/html ", false).is_err());
         assert_eq!(
             ScriptType
                 .check("text/javascript;x=y")

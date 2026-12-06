@@ -289,7 +289,6 @@ impl<'a, 'r> XmlDriver<'a, 'r> {
             "html" => self.ctx.html_seen = true,
             "head" => self.ctx.head_seen = true,
             "body" => self.ctx.body_seen = true,
-            "title" => self.ctx.title_seen = true,
             _ => {}
         }
         if let Some(id) = elem.get_attr("id") {

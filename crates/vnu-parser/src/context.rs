@@ -178,12 +178,8 @@ pub struct ValidationContext<'a> {
     pub doctype_seen: bool,
     pub html_seen: bool,
     pub head_seen: bool,
-    pub title_seen: bool,
     pub body_seen: bool,
     pub is_xhtml: bool,
-    /// True when the document goes through the HTML tree builder (not XHTML or SVG,
-    /// which Java parses as XML).
-    pub html_parser: bool,
     /// True when v.Nu's XML checks (IDs and the preset's schema) run on the document.
     pub xml_schema: bool,
     pub id_to_tag: std::collections::HashMap<String, String>,
@@ -202,10 +198,8 @@ impl<'a> ValidationContext<'a> {
             doctype_seen: false,
             html_seen: false,
             head_seen: false,
-            title_seen: false,
             body_seen: false,
             is_xhtml: false,
-            html_parser: false,
             xml_schema: false,
             id_to_tag: std::collections::HashMap::new(),
             assertion_ids: std::collections::HashMap::new(),

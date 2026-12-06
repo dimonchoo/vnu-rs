@@ -34,20 +34,6 @@ pub trait Rule: Send + Sync {
         vec![]
     }
 
-    fn on_stray_end_tag(
-        &mut self,
-        _ctx: &ValidationContext,
-        _name: &str,
-        _line: usize,
-        _col: usize,
-    ) -> Vec<VNuMessage> {
-        vec![]
-    }
-
-    fn handles_stray_end_tags(&self) -> bool {
-        false
-    }
-
     fn on_characters(
         &mut self,
         _ctx: &ValidationContext,

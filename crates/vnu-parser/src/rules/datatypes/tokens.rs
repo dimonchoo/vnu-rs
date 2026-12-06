@@ -1,78 +1,6 @@
 use crate::schema::relaxng::datatypes::AutocompleteDetails;
 use crate::schema::relaxng::messages::vnu_bad_attr_value_text;
 
-pub const SANDBOX_KEYWORDS: &[&str] = &[
-    "allow-downloads",
-    "allow-forms",
-    "allow-modals",
-    "allow-orientation-lock",
-    "allow-pointer-lock",
-    "allow-popups",
-    "allow-popups-to-escape-sandbox",
-    "allow-presentation",
-    "allow-same-origin",
-    "allow-scripts",
-    "allow-top-navigation",
-    "allow-top-navigation-by-user-activation",
-    "allow-top-navigation-to-custom-protocols",
-];
-
-// Browsing context name or keyword
-pub fn is_valid_browsing_context(val: &str) -> bool {
-    if val.is_empty() {
-        return false;
-    }
-    if let Some(rest) = val.strip_prefix('_') {
-        matches!(
-            rest.to_ascii_lowercase().as_str(),
-            "blank" | "self" | "parent" | "top"
-        )
-    } else {
-        true
-    }
-}
-
-// Simple color: #rrggbb (case-insensitive hex, length 7)
-pub fn is_valid_simple_color(val: &str) -> bool {
-    if val.len() != 7 || !val.starts_with('#') {
-        return false;
-    }
-    val[1..].chars().all(|c| c.is_ascii_hexdigit())
-}
-
-// Positive integer (no sign, digits only, > 0)
-pub fn is_valid_positive_integer(val: &str) -> bool {
-    if val.is_empty() || !val.chars().all(|c| c.is_ascii_digit()) {
-        return false;
-    }
-    match val.parse::<u64>() {
-        Ok(n) => n > 0,
-        _ => false,
-    }
-}
-
-// Positive float (> 0)
-pub fn is_valid_positive_float(val: &str) -> bool {
-    if val.is_empty() || val.starts_with('-') || val.starts_with('+') {
-        return false;
-    }
-    match val.parse::<f64>() {
-        Ok(n) => n > 0.0 && n.is_finite(),
-        _ => false,
-    }
-}
-
-// Any valid HTML5 floating point number
-pub fn is_valid_float(val: &str) -> bool {
-    if val.is_empty() || val.starts_with('+') {
-        return false;
-    }
-    match val.parse::<f64>() {
-        Ok(n) => n.is_finite(),
-        _ => false,
-    }
-}
-
 /// The schema's error for an `autocomplete` value that is not `on`, `off` or
 /// `AutocompleteDetailsAny`. `w:string "on"` compares the ASCII-lowercased
 /// value, untrimmed; the Assertions on/off check for `input` is exact.
@@ -99,25 +27,6 @@ pub const RESERVED_CUSTOM_ELEMENT_NAMES: &[&str] = &[
     "font-face-uri",
     "missing-glyph",
 ];
-
-// Custom element name
-pub fn is_valid_custom_element_name(val: &str) -> bool {
-    if val.is_empty() {
-        return false;
-    }
-    let first = val.chars().next().unwrap();
-    if !first.is_ascii_lowercase() {
-        return false;
-    }
-    if !val.contains('-')
-        || val
-            .chars()
-            .any(|c| c.is_ascii_uppercase() || c.is_ascii_whitespace())
-    {
-        return false;
-    }
-    !RESERVED_CUSTOM_ELEMENT_NAMES.contains(&val)
-}
 
 // BCP 47 language tag validation
 pub fn is_valid_bcp47_lang_tag(val: &str) -> bool {

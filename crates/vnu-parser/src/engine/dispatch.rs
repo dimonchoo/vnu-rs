@@ -1,33 +1,29 @@
-use crate::context::{DocumentMode, ElementContext, LineIndex, ValidationContext};
+use crate::context::{ElementContext, LineIndex, ValidationContext};
 use crate::engine::append_messages;
-use crate::engine::html_stack::{apply_implicit_closures, ensure_in_body_for_tag, is_void_element};
 use crate::engine::read_buffers::BufferEnds;
 use crate::engine::scan_policy::ScanPolicy;
 use crate::engine::tag_locator::{TagLocator, TextChunk};
 use crate::engine::tree_adapter::TreeAdapter;
 use crate::rule::Rule;
+use crate::schema::is_void_element;
 use crate::schema::relaxng::SchemaValidator;
 use crate::syntax::SyntaxTracker;
-use crate::treebuilder::{Ns, TokenizerState, TreeEvent};
+use crate::treebuilder::{TokenizerState, TreeEvent};
 use html5ever::tokenizer::Doctype;
 use std::borrow::Cow;
 use std::rc::Rc;
 use vnu_core::VNuMessage;
 
 pub(super) mod tree_replay;
-mod xml_feed;
 
 pub struct StreamingValidator<'a> {
     pub ctx: ValidationContext<'a>,
     pub rules: Vec<Box<dyn Rule>>,
     pub char_rule_indices: Vec<usize>,
-    pub stray_rule_indices: Vec<usize>,
     pub messages: Vec<VNuMessage>,
     pub scan_policy: ScanPolicy,
     pub in_script_or_style: bool,
-    pub first_tag_seen: bool,
     pub line_index: &'a LineIndex,
-    pub normalizer: super::attribute_normalization::XhtmlAttributeNormalizer,
     tag_cursor_line: usize,
     tag_cursor_byte: usize,
     tags: TagLocator<'a>,
@@ -44,8 +40,6 @@ pub struct StreamingValidator<'a> {
     tree_events: Vec<TreeEvent>,
     /// RELAX NG validation of the tree the builder emits, like Jing behind v.Nu.
     pub schema: SchemaValidator,
-    /// The checks of documents Java parses as XML.
-    xml: xml_feed::XmlFeed,
 }
 
 impl<'a> StreamingValidator<'a> {
@@ -54,34 +48,25 @@ impl<'a> StreamingValidator<'a> {
         rules: Vec<Box<dyn Rule>>,
         line_index: &'a LineIndex,
         char_rule_indices: Vec<usize>,
-        stray_rule_indices: Vec<usize>,
         mut schema: SchemaValidator,
-        xhtml: bool,
         buffer_ends: Vec<usize>,
     ) -> Self {
         schema.reset();
         let mut ctx = ValidationContext::new(source);
         ctx.line_index = Some(line_index);
-        ctx.is_xhtml = xhtml;
-        let normalizer =
-            super::attribute_normalization::XhtmlAttributeNormalizer::build(source, xhtml);
         Self {
             ctx,
             rules,
             char_rule_indices,
-            stray_rule_indices,
             messages: Vec::new(),
             scan_policy: ScanPolicy {
-                xhtml,
                 // Java `checkChar` reports these wherever they are.
                 tracker: SyntaxTracker {
-                    needs_scan: !xhtml && crate::syntax::scanner::has_checked_char(source),
+                    needs_scan: crate::syntax::scanner::has_checked_char(source),
                 },
             },
             in_script_or_style: false,
-            first_tag_seen: false,
             line_index,
-            normalizer,
             tag_cursor_line: 0,
             tag_cursor_byte: 0,
             tags: TagLocator::new(source, line_index),
@@ -92,20 +77,7 @@ impl<'a> StreamingValidator<'a> {
             tree: TreeAdapter::default(),
             tree_events: Vec::new(),
             schema,
-            xml: xml_feed::XmlFeed::default(),
         }
-    }
-
-    /// Reports the XML schema's messages in HTML wording, see
-    /// [`SchemaValidator::with_html_wording`].
-    pub fn with_html_wording(mut self, html_wording: bool) -> Self {
-        self.xml.html_wording = html_wording;
-        self
-    }
-
-    /// True while the tree builder reports tree-construction errors.
-    pub fn tree_active(&self) -> bool {
-        self.tree.active()
     }
 
     /// True when the current node is foreign, so `<![CDATA[` opens a CDATA section.
@@ -113,14 +85,14 @@ impl<'a> StreamingValidator<'a> {
         self.tree.in_foreign()
     }
 
-    /// True once the tree builder cannot recover or XML checking stopped.
+    /// True once the tree builder cannot recover.
     fn halted(&self) -> bool {
-        self.tree.halted() || self.xml.stopped_at.is_some()
+        self.tree.halted()
     }
 
     /// Byte offset just past the token that stopped the parse ("Cannot recover").
     pub fn halted_at(&self) -> Option<usize> {
-        let (line, col) = self.tree.halted_at().or(self.xml.stopped_at)?;
+        let (line, col) = self.tree.halted_at()?;
         let source = self.ctx.source;
         let start = (self.line_index.line_offset(line) + col.saturating_sub(1)).min(source.len());
         Some(
@@ -269,7 +241,7 @@ impl<'a> StreamingValidator<'a> {
             self.in_script_or_style = true;
         }
 
-        let mut elem = ElementContext {
+        let elem = ElementContext {
             name: name_str.clone(),
             attrs: Rc::from(attrs),
             line,
@@ -279,25 +251,12 @@ impl<'a> StreamingValidator<'a> {
             ns: None,
         };
 
-        if !self.first_tag_seen {
-            self.first_tag_seen = true;
-            // Java parses XHTML and SVG with an XML parser: no HTML tree construction.
-            let xml = name_str.eq_ignore_ascii_case("svg") || self.ctx.is_xhtml;
-            self.tree.decide(xml, &mut self.messages);
-            self.ctx.html_parser = self.tree.active();
-            if name_str.eq_ignore_ascii_case("svg") {
-                self.ctx.mode = DocumentMode::Svg;
-            }
-        }
-
         if name_str.eq_ignore_ascii_case("html") {
             self.ctx.html_seen = true;
         } else if name_str.eq_ignore_ascii_case("head") {
             self.ctx.head_seen = true;
         } else if name_str.eq_ignore_ascii_case("body") {
             self.ctx.body_seen = true;
-        } else if name_str.eq_ignore_ascii_case("title") {
-            self.ctx.title_seen = true;
         }
 
         let state = self.tree.start_tag(
@@ -308,80 +267,17 @@ impl<'a> StreamingValidator<'a> {
             col,
             &mut self.messages,
         );
-        if self.tree.active() {
-            if let Some(id) = elem.get_attr("id") {
-                if !self.ctx.in_template_contents() {
-                    self.ctx
-                        .assertion_ids
-                        .insert(id.to_string(), name_str.clone());
-                }
-                self.ctx.id_to_tag.insert(id.to_string(), name_str);
-            }
-            self.replay_tree_events(line, col);
-            self.tree.take_after_events(&mut self.messages);
-            return if self.halted() { None } else { state };
-        }
-        // XHTML and SVG: the hand-made stack below stands in for the XML parser.
-
-        if self.ctx.mode == DocumentMode::Html {
-            if let Some(m) = ensure_in_body_for_tag(&mut self.ctx, &name_str, line, col) {
-                self.messages.push(m);
-            }
-        }
-
         if let Some(id) = elem.get_attr("id") {
-            let tag = elem.name.to_ascii_lowercase();
             if !self.ctx.in_template_contents() {
-                self.ctx.assertion_ids.insert(id.to_string(), tag.clone());
+                self.ctx
+                    .assertion_ids
+                    .insert(id.to_string(), name_str.clone());
             }
-            self.ctx.id_to_tag.insert(id.to_string(), tag);
+            self.ctx.id_to_tag.insert(id.to_string(), name_str);
         }
-
-        // Implicit end tags for optional HTML5 elements
-        if let Some(m) =
-            apply_implicit_closures(&mut self.ctx.open_elements, &name_str, true, line, col)
-        {
-            self.messages.push(m);
-        }
-
-        // The XML parser's events go through v.Nu's XML checks before the rules.
-        let schema_from = self.messages.len();
-        if let Some((ns, local)) = self.xml_start_element(&name_str, &elem.attrs, (line, col)) {
-            // SVG and MathML names keep their case in XML, as the rules expect.
-            if ns != Ns::Html {
-                elem.name = local;
-            }
-            elem.ns = Some(ns);
-        }
-        if self.halted() {
-            return None;
-        }
-        let rules_from = self.messages.len();
-        let in_template = self.ctx.in_template_contents();
-        for rule in &mut self.rules {
-            if !rule.skipped_in(in_template) && rule.interested_in_start_tag(&elem) {
-                append_messages(&mut self.messages, rule.on_start_tag(&self.ctx, &elem));
-            }
-        }
-        let html_wordings = self.xml.html_wordings();
-        tree_replay::drop_duplicates(&mut self.messages, html_wordings, schema_from, rules_from);
-        if self.xml.is_suppressing() {
-            tree_replay::drop_suppressed_child_errors(&mut self.messages, rules_from);
-        }
-        if self_closing {
-            self.xml_end_element(&elem.name, (line, col));
-        }
-
-        super::stack_policy::handle_self_closing_and_stack(
-            &mut self.ctx,
-            &mut self.rules,
-            elem,
-            self_closing,
-            line,
-            col,
-            &mut self.messages,
-        );
-        state
+        self.replay_tree_events(line, col);
+        self.tree.take_after_events(&mut self.messages);
+        if self.halted() { None } else { state }
     }
 
     pub fn on_end_tag(&mut self, name_str: &str, line: usize, col: usize) {
@@ -390,19 +286,12 @@ impl<'a> StreamingValidator<'a> {
         }
         let from = self.messages.len();
         self.tree.end_tag(name_str, line, col, &mut self.messages);
-        if self.tree.active() {
-            self.replay_tree_events(line, col);
-        }
-        let schema_from = self.messages.len();
-        self.xml_end_element(name_str, (line, col));
-        let rules_from = self.messages.len();
-        self.end_tag_checks(name_str, line, col);
-        let html_wordings = self.xml.html_wordings();
-        tree_replay::drop_duplicates(&mut self.messages, html_wordings, schema_from, rules_from);
+        self.replay_tree_events(line, col);
+        self.end_tag_checks(name_str);
         self.range_tag_messages(from);
     }
 
-    fn end_tag_checks(&mut self, name_str: &str, line: usize, col: usize) {
+    fn end_tag_checks(&mut self, name_str: &str) {
         if self.halted() {
             return;
         }
@@ -412,18 +301,6 @@ impl<'a> StreamingValidator<'a> {
         self.scan_policy
             .tracker
             .on_end_tag(name_str, is_void_element(name_str));
-        if self.tree.active() {
-            return;
-        }
-        super::stack_policy::handle_end_tag(
-            &mut self.ctx,
-            &mut self.rules,
-            &self.stray_rule_indices,
-            name_str,
-            line,
-            col,
-            &mut self.messages,
-        );
     }
 
     pub fn on_characters(&mut self, text: &str, line: usize, _col: usize) {
@@ -495,20 +372,14 @@ impl<'a> StreamingValidator<'a> {
             .characters(text, line, &mut self.messages, |caused| {
                 tags.range_text_messages(line, caused)
             });
-        if self.tree.active() {
-            let from = self.messages.len();
-            self.replay_tree_events(line, 1);
-            self.tags
-                .range_text_messages(line, &mut self.messages[from..]);
-        }
+        let from = self.messages.len();
+        self.replay_tree_events(line, 1);
+        self.tags
+            .range_text_messages(line, &mut self.messages[from..]);
         if self.halted() {
             return;
         }
-        if self.tree.active() {
-            self.schema.characters(text, line, 1);
-        } else {
-            self.xml_characters(text, line);
-        }
+        self.schema.characters(text, line, 1);
         self.scan_policy
             .tracker
             .on_characters(text, self.in_script_or_style);
@@ -565,24 +436,12 @@ impl<'a> StreamingValidator<'a> {
 
     pub fn on_null_character(&mut self, _line: usize, _col: usize) {}
 
-    pub fn on_parse_error(&mut self, err: Cow<'static, str>, line: usize, _col: usize) {
+    pub fn on_parse_error(&mut self, _err: Cow<'static, str>, _line: usize, _col: usize) {
         if self.halted() {
             return;
         }
         // html5ever's own wording never matches Java's. The error only marks the
         // document for the syntax rescan, which reports Java's messages.
-        let err_str: &str = &err;
-        if self.ctx.is_xhtml
-            && (err_str.contains("XML processing instruction in HTML")
-                || (err_str == "Bad character"
-                    && self
-                        .line_index
-                        .line_snippet(self.ctx.source, line)
-                        .trim_start()
-                        .starts_with("<?xml")))
-        {
-            return;
-        }
         self.scan_policy.tracker.on_parse_error();
     }
 
@@ -600,11 +459,8 @@ impl<'a> StreamingValidator<'a> {
         self.tree.eof(end.line, end.col, &mut self.messages);
         // Java reports the end of file at the document's last character.
         self.tags.range_eof_messages(&mut self.messages[from..]);
-        if self.tree.active() {
-            self.replay_tree_events(end.line, end.col);
-        }
+        self.replay_tree_events(end.line, end.col);
         if !self.halted() {
-            self.xml_end_document((end.line, end.col));
             let from = self.messages.len();
             for rule in &mut self.rules {
                 self.messages.extend(rule.on_finish(&self.ctx));
@@ -612,7 +468,7 @@ impl<'a> StreamingValidator<'a> {
             self.range_tag_messages(from);
         }
 
-        if let Some(unclosed) = self.ctx.open_elements.iter().find(|e| {
+        if self.ctx.open_elements.iter().any(|e| {
             ![
                 "html", "body", "head", "p", "li", "dt", "dd", "tr", "td", "th",
             ]
@@ -620,13 +476,6 @@ impl<'a> StreamingValidator<'a> {
             .any(|&t| t.eq_ignore_ascii_case(&e.name))
         }) {
             self.scan_policy.tracker.needs_scan = true;
-            if !self.tree.active() && !self.halted() {
-                self.messages.push(VNuMessage::error(
-                    "End of file seen and there were open elements.".to_string(),
-                    unclosed.line,
-                    unclosed.col,
-                ));
-            }
         }
 
         (

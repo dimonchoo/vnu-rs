@@ -225,7 +225,7 @@ mod tests {
     fn test_svg_standalone_validation() {
         let mut engine = ValidatorEngine::default();
         let valid_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"40\"/></svg>";
-        let valid_report = engine.validate(valid_svg);
+        let valid_report = engine.validate_as(valid_svg, CheckMode::Svg);
         assert!(valid_report.is_valid());
         assert!(
             valid_report
@@ -236,7 +236,7 @@ mod tests {
 
         let missing_ns_svg =
             "<svg viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"40\"/></svg>";
-        let err_report = engine.validate(missing_ns_svg);
+        let err_report = engine.validate_as(missing_ns_svg, CheckMode::Svg);
         assert!(!err_report.is_valid());
         assert!(
             err_report

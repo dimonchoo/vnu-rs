@@ -114,58 +114,6 @@ pub fn is_attr_allowed_for_type(attr: &str, input_type: &str) -> bool {
     }
 }
 
-pub fn is_global_or_common_attr(attr: &str) -> bool {
-    if attr.starts_with("data-")
-        || attr.starts_with("aria-")
-        || attr.starts_with("on")
-        || attr.starts_with("xmlns")
-        || attr.starts_with("xml:")
-    {
-        return true;
-    }
-    matches!(
-        attr,
-        "type"
-            | "name"
-            | "disabled"
-            | "form"
-            | "autofocus"
-            | "id"
-            | "class"
-            | "style"
-            | "title"
-            | "lang"
-            | "dir"
-            | "hidden"
-            | "tabindex"
-            | "accesskey"
-            | "contenteditable"
-            | "spellcheck"
-            | "translate"
-            | "inputmode"
-            | "enterkeyhint"
-            | "inert"
-            | "popover"
-            | "slot"
-            | "is"
-            | "role"
-            | "itemid"
-            | "itemprop"
-            | "itemref"
-            | "itemscope"
-            | "itemtype"
-            | "about"
-            | "content"
-            | "datatype"
-            | "inlist"
-            | "prefix"
-            | "property"
-            | "resource"
-            | "typeof"
-            | "vocab"
-    )
-}
-
 pub fn render_type_list(types: &[&str]) -> String {
     let mut s = String::new();
     let len = types.len();

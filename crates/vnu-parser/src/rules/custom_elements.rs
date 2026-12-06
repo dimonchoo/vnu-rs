@@ -51,17 +51,6 @@ impl Rule for CustomElementsRule {
                 tag.line,
                 tag.col,
             ));
-            // The obsolete elements rule reports this whenever the schema runs.
-            if ctx.is_xhtml && !ctx.xml_schema {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "The “{}” element is a completely-unknown element that is not allowed anywhere in any HTML content.",
-                        tag.name
-                    ),
-                    tag.line,
-                    tag.col,
-                ));
-            }
         }
 
         msgs

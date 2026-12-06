@@ -5,7 +5,6 @@ use vnu_core::VNuMessage;
 #[derive(Default)]
 pub struct ScanPolicy {
     pub tracker: SyntaxTracker,
-    pub xhtml: bool,
 }
 
 impl ScanPolicy {
@@ -18,7 +17,7 @@ impl ScanPolicy {
             return;
         }
         let mut scanned = Vec::new();
-        crate::syntax::scan_syntax(html, self.xhtml, line_index, &mut scanned);
+        crate::syntax::scan_syntax(html, line_index, &mut scanned);
         if scanned.is_empty() {
             return;
         }

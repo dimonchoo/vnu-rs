@@ -138,19 +138,6 @@ impl<'a> TagLocator<'a> {
         crate::syntax::tags::valueless_attributes(self.source.as_bytes(), lt)
     }
 
-    /// The element and attribute names of the start tag at (line, byte column) as
-    /// written in the source, see [`crate::syntax::tags::source_names`].
-    pub fn source_names(&self, line: usize, col: usize) -> Option<(String, Vec<String>)> {
-        if !self.spans.contains_key(&(line, col)) {
-            return None;
-        }
-        let lt = self.line_index.line_offset(line) + col - 1;
-        Some(crate::syntax::tags::source_names(
-            self.source.as_bytes(),
-            lt,
-        ))
-    }
-
     /// Whether the start tag at (line, byte column) has a quote or `=` inside an
     /// unquoted attribute value.
     pub fn has_char_in_unquoted_value(&self, line: usize, col: usize) -> bool {
