@@ -63,7 +63,9 @@ impl TreeAdapter {
         }
     }
 
-    pub fn doctype(&mut self, d: &Doctype, line: usize, col: usize, out: &mut Vec<VNuMessage>) {
+    /// The doctype's messages stay in the tree builder: Java reports them at the
+    /// token after the doctype.
+    pub fn doctype(&mut self, d: &Doctype, line: usize, col: usize) {
         if !self.live() {
             return;
         }
@@ -75,7 +77,6 @@ impl TreeAdapter {
             line,
             col,
         );
-        self.drain(line, col, out);
     }
 
     /// `name` is lowercase (html5ever lowercases tag names).
