@@ -126,16 +126,6 @@ impl Rule for ForeignSvgRule {
         for (attr_name, _) in tag.attrs.iter() {
             let attr_lower = attr_name.to_ascii_lowercase();
 
-            if attr_lower == "xml:id" {
-                msgs.push(VNuMessage::error(
-                    format!(
-                        "Attribute “xml:id” not allowed on element “{}” at this point.",
-                        el
-                    ),
-                    tag.line,
-                    tag.col,
-                ));
-            }
             if attr_lower == "xml:base" {
                 msgs.push(VNuMessage::error(
                     format!(
