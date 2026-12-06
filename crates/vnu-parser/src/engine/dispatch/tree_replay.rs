@@ -90,6 +90,9 @@ impl StreamingValidator<'_> {
                         append_messages(&mut self.messages, found);
                     }
                     drop_duplicates(&mut self.messages, &[], schema_from, rules_from);
+                    if self.schema.is_suppressing() {
+                        drop_suppressed_child_errors(&mut self.messages, rules_from);
+                    }
                     // Checks that wait for the end of an element report at its start tag.
                     self.range_tag_messages(schema_from);
                     self.ctx.open_elements.pop();
@@ -100,9 +103,9 @@ impl StreamingValidator<'_> {
     }
 }
 
-/// Drops the rules' "not allowed as child", missing-attribute, attribute "not
-/// allowed on element" and bad `role` value errors (`messages[rules_from..]`)
-/// inside a subtree the schema suppresses. Java
+/// Drops the rules' "not allowed as child", missing-attribute, missing-child,
+/// attribute "not allowed on element" and bad `role` value errors
+/// (`messages[rules_from..]`) inside a subtree the schema suppresses. Java
 /// reports them from the schema only, and Jing reports nothing more below an
 /// element that was not allowed. Java's own bad `role` error, on `img`, has no
 /// final period and stays.
@@ -112,10 +115,12 @@ pub(crate) fn drop_suppressed_child_errors(messages: &mut Vec<VNuMessage>, rules
         index += 1;
         let text = m.message.as_str();
         index <= rules_from
-            || !((text.starts_with("Element “")
-                && (text.contains("” not allowed as child of “")
-                    || text.contains("” is missing one or more of the following attributes: ")
-                    || text.contains("” is missing required attribute “")))
+            || !(text.contains(" is missing a required instance of ")
+                || (text.starts_with("Element “")
+                    && (text.contains("” not allowed as child of “")
+                        || text
+                            .contains("” is missing one or more of the following attributes: ")
+                        || text.contains("” is missing required attribute “")))
                 || (text.starts_with("Attribute “")
                     && text.contains("” not allowed on element “")
                     && text.ends_with("” at this point."))
