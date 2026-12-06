@@ -41,7 +41,7 @@ enum ScriptKind {
 
 #[derive(Default)]
 pub struct ScriptingRule {
-    current_script: Option<(ScriptKind, usize, usize, String)>,
+    current_script: Option<(ScriptKind, String)>,
 }
 
 impl Rule for ScriptingRule {
@@ -68,7 +68,7 @@ impl Rule for ScriptingRule {
         _line: usize,
         _col: usize,
     ) -> Vec<VNuMessage> {
-        if let Some((_, _, _, ref mut buf)) = self.current_script {
+        if let Some((_, ref mut buf)) = self.current_script {
             buf.push_str(text);
         }
         vec![]
@@ -87,12 +87,7 @@ impl Rule for ScriptingRule {
         // checker does not.
         if ctx.in_template_contents() {
             if script_type.eq_ignore_ascii_case("speculationrules") {
-                self.current_script = Some((
-                    ScriptKind::SpeculationRules,
-                    tag.line,
-                    tag.col,
-                    String::new(),
-                ));
+                self.current_script = Some((ScriptKind::SpeculationRules, String::new()));
             }
             return msgs;
         }
@@ -149,7 +144,7 @@ impl Rule for ScriptingRule {
         let is_data_block = !is_import_map && !is_speculation_rules && !is_module && !is_classic;
 
         if is_import_map {
-            self.current_script = Some((ScriptKind::ImportMap, tag.line, tag.col, String::new()));
+            self.current_script = Some((ScriptKind::ImportMap, String::new()));
             if has_src {
                 msgs.push(VNuMessage::error(
                     "A “script” element with a “type” attribute whose value is “importmap” must not have a “src” attribute.",
@@ -181,12 +176,7 @@ impl Rule for ScriptingRule {
                 }
             }
         } else if is_speculation_rules {
-            self.current_script = Some((
-                ScriptKind::SpeculationRules,
-                tag.line,
-                tag.col,
-                String::new(),
-            ));
+            self.current_script = Some((ScriptKind::SpeculationRules, String::new()));
             if has_src {
                 msgs.push(VNuMessage::error(
                     "A “script” element with a “type” attribute whose value is “speculationrules” must not have a “src” attribute.",
@@ -333,15 +323,16 @@ impl Rule for ScriptingRule {
         &mut self,
         _ctx: &ValidationContext,
         name: &str,
-        _line: usize,
-        _col: usize,
+        line: usize,
+        col: usize,
     ) -> Vec<VNuMessage> {
         let mut msgs = Vec::new();
         if !name.eq_ignore_ascii_case("script") {
             return msgs;
         }
 
-        if let Some((kind, line, col, text)) = self.current_script.take() {
+        // Java checks the content at `endElement`, so it reports at the end tag.
+        if let Some((kind, text)) = self.current_script.take() {
             match kind {
                 ScriptKind::ImportMap => {
                     validate_importmap(&text, line, col, &mut msgs);
