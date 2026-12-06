@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="position: absolute; width: 0; height: 0;" aria-hidden="true">
+    <!-- Icon Background Symbol (Light Card) -->
+    <symbol id="textured-background-light-1785124446874_12vm">
+        <g clip-path="url(#clip0_light_1785124446874_12vm)">
+        <path d="M94.2084 0C88.5161 0.000189508 53.3126 1.24943 27.4623 31.1788C0.671122 62.1974 6.7292e-05 91.8766 0 94.7695V94.7704C3.53379e-06 94.9222 0.00185513 95 0.00185513 95H95V0.0103071C95 0.0103071 94.7273 1.71958e-05 94.211 0H94.2084Z"></path><rect width="89.5482" height="48.8333" transform="matrix(-1 0 0 1 93.2734 55.2354)" fill="url(#pattern0_light_1785124446874_12vm)" fill-opacity="0.7"></rect><rect x="2" y="25.5156" width="112.43" height="67.4294" fill="url(#pattern1_light_1785124446874_12vm)" fill-opacity="0.7"></rect></g></symbol><!-- Definitions -->
+  <defs>
+    <!-- Light Pattern Transforms -->
+    <pattern id="pattern0_light_1785124446874_12vm" patternContentUnits="objectBoundingBox" width="1" height="1">
+      <use xlink:href="#image0_1785124446874_12vm" transform="matrix(0.000609018 0 0 0.00109148 -0.0444652 0.0602833)"></use></pattern><pattern id="pattern1_light_1785124446874_12vm" patternContentUnits="objectBoundingBox" width="1" height="1">
+      <use xlink:href="#image0_1785124446874_12vm" transform="matrix(0.000633146 0 0 0.000790466 0.0711556 0.0547625)"></use></pattern><!-- Clip Paths -->
+    <clipPath id="clip0_light_1785124446874_12vm">
+      <rect width="95" height="95" fill="white"></rect></clipPath><image id="image0_1785124446874_12vm" width="1715" height="1267" preserveAspectRatio="none" xlink:href="https://a.sfdcstatic.com/shared/images/pbc/textured-clouds.png"></image></defs></svg>

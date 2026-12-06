@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="icon icon--check" viewBox="0 0 22 22">
+    <title>Check Icon</title><g data-name="Layer 2">
+        <circle class="icon_bg" cx="11" cy="11" r="11" fill="#fff"></circle></g><g data-name="Layer 1">
+        <path class="fill_color" d="M17.25,7.5c-.15,0-.46.15-.61.15L9.87,14.4,7.15,11.7a.73.73,0,0,0-1.05,0,.92.92,0,0,0,.15,1.05L10,16.5l7.83-7.8A1.51,1.51,0,0,0,18,8.25.71.71,0,0,0,17.25,7.5Z" transform="translate(-1.01 -0.75)"></path></g></svg>
