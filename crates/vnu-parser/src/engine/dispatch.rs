@@ -170,7 +170,7 @@ impl<'a> StreamingValidator<'a> {
             return;
         }
         let from = self.messages.len();
-        self.tree.doctype(&d, line, col);
+        self.tree.doctype(&d, line, col, &mut self.messages);
         self.scan_policy
             .tracker
             .on_doctype(&d, self.ctx.doctype_seen);

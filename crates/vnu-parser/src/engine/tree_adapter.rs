@@ -9,6 +9,9 @@ use vnu_core::VNuMessage;
 pub struct TreeAdapter {
     tree: TreeBuilder,
     halted_at: Option<(usize, usize)>,
+    /// Until the first start tag, Java reports the messages of a doctype or end tag at
+    /// the token after it.
+    start_tag_seen: bool,
 }
 
 impl Default for TreeAdapter {
@@ -18,6 +21,7 @@ impl Default for TreeAdapter {
         Self {
             tree,
             halted_at: None,
+            start_tag_seen: false,
         }
     }
 }
@@ -63,9 +67,7 @@ impl TreeAdapter {
         }
     }
 
-    /// The doctype's messages stay in the tree builder: Java reports them at the
-    /// token after the doctype.
-    pub fn doctype(&mut self, d: &Doctype, line: usize, col: usize) {
+    pub fn doctype(&mut self, d: &Doctype, line: usize, col: usize, out: &mut Vec<VNuMessage>) {
         if !self.live() {
             return;
         }
@@ -77,6 +79,9 @@ impl TreeAdapter {
             line,
             col,
         );
+        if self.start_tag_seen {
+            self.drain(line, col, out);
+        }
     }
 
     /// `name` is lowercase (html5ever lowercases tag names).
@@ -92,6 +97,7 @@ impl TreeAdapter {
         if !self.live() {
             return None;
         }
+        self.start_tag_seen = true;
         let state = self.tree.start_tag(name, attrs, self_closing, line, col);
         self.drain(line, col, out);
         state
@@ -102,7 +108,9 @@ impl TreeAdapter {
             return;
         }
         self.tree.end_tag(name, line, col);
-        self.drain(line, col, out);
+        if self.start_tag_seen {
+            self.drain(line, col, out);
+        }
     }
 
     /// `locate` gives the messages the text caused their position.
