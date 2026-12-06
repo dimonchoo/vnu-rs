@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="branch-icon__svg" focusable="false" preserveAspectRatio="xMidYMid meet" width="20" height="20" viewBox="0 0 20 20" fill="none">
+  <g clip-path="url(#branch-icon-53-clip0_933_11183)">
+    <path d="M14.984 6.34984V3.4415C14.984 2.52484 14.2507 1.6665 13.334 1.6665H5.00065C4.08398 1.6665 3.33398 2.4165 3.33398 3.33317V16.6665C3.33398 17.5832 4.08398 18.3332 5.00065 18.3332H13.334" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+    <path d="M17.2085 12.3584V14.9501C17.2085 15.1251 17.1418 15.2834 17.0168 15.4084C16.8918 15.5334 16.7335 15.6001 16.5585 15.6001H13.9668" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+    <path d="M17.209 9.5665V8.9165" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+    <path d="M10.434 15.5415H11.084" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+    <path d="M13.3251 8.9165H11.3834C11.0251 8.9165 10.7334 9.20817 10.7334 9.5665V11.5082C10.7334 11.8665 11.0251 12.1582 11.3834 12.1582H13.3251C13.6834 12.1582 13.9751 11.8665 13.9751 11.5082V9.5665C13.9751 9.20817 13.6834 8.9165 13.3251 8.9165Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+  </g>
+  <defs>
+    <clipPath id="branch-icon-53-clip0_933_11183">
+      <rect width="20" height="20" fill="white"/>
+    </clipPath>
+  </defs>
+</svg>

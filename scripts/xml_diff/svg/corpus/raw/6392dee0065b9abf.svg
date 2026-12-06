@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0" id="avatar_rich_svg_graphics_wrapper">
+  <defs>
+    <clipPath id="AvatarHeptagonSvgClip" clipPathUnits="objectBoundingBox">
+      <path d="M 0.316 0.0391 A 0.1164 0.1164 90 0 1 0.4285 0.0089 l 0.3784 0.1014 a 0.1164 0.1164 90 0 1 0.0823 0.0823 l 0.1014 0.3784 a 0.1164 0.1164 90 0 1 -0.0302 0.1125 L 0.6836 0.9605 a 0.1164 0.1164 90 0 1 -0.1125 0.0302 l -0.3784 -0.1014 a 0.1164 0.1164 90 0 1 -0.0823 -0.0823 L 0.0089 0.4285 a 0.1164 0.1164 90 0 1 0.0302 -0.1125 L 0.316 0.0391 Z"></path>
+    </clipPath>
+    <clipPath id="AvatarDecorationCircleClip42">
+      <path d="
+        M 21 0
+        a 21 21 0 0 1 0 42
+        a 21 21 0 0 1 0 -42
+        v 2
+        a 19 19 0 0 0 0 38
+        a 19 19 0 0 0 0 -38
+      "/>
+    </clipPath>
+    <clipPath id="AvatarDecorationNftClip42">
+      <path d="M12.5153 2.85774C14.2837 1.08937 16.8612 0.398735 19.2768 1.046L32.4693 4.58093C34.885 5.2282 36.7718 7.11503 37.4191 9.53068L40.954 22.7232C41.6013 25.1388 40.9106 27.7163 39.1423 29.4847L29.4847 39.1423C27.7163 40.9106 25.1388 41.6013 22.7232 40.954L9.53068 37.4191C7.11504 36.7718 5.2282 34.885 4.58093 32.4693L1.04601 19.2768C0.398736 16.8612 1.08936 14.2837 2.85774 12.5153L12.5153 2.85774"/>
+    </clipPath>
+    <mask id="AvatarDecorationNftMask38">
+      <rect fill="white" x="0" y="0" width="42" height="42" />
+      <path d="M 13.0512 4.8577 C 14.8196 3.0894 17.3971 2.3987 19.8127 3.046 L 31.0052 6.045 C 33.4209 6.6923 35.3077 8.5791 35.955 10.9948 L 38.954 22.1873 C 39.6013 24.6029 38.9106 27.1804 37.1423 28.9488 L 28.9488 37.1423 C 27.1804 38.9106 24.6029 39.6013 22.1873 38.954 L 10.9948 35.955 C 8.5791 35.3077 6.6923 33.4209 6.045 31.0052 L 3.046 19.8127 C 2.3987 17.3971 3.0894 14.8196 4.8577 13.0512 L 13.0512 4.8577"/>
+    </mask>
+    <linearGradient id="avatar_hept_underlay_fill" x1="0" y1="0" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2EE6A8" />
+      <stop offset="0.34375" stop-color="#3399FF" />
+      <stop offset="0.692708" stop-color="#9933FF" />
+      <stop offset="1" stop-color="#FF3399" />
+    </linearGradient>
+  </defs>
+</svg>
